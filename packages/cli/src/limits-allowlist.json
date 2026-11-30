@@ -234,6 +234,7 @@
     "text.scorePlayerName.min",
     "text.socialReactionEmoji.max",
     "text.socialReactionEmoji.min",
+    "text.sponsorAccountEmail.max",
     "text.studioWaitlistEmail.max",
     "text.studioWaitlistEmail.min",
     "text.studioWaitlistMessage.max",

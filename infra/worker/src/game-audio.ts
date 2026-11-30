@@ -2481,8 +2481,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     sheet.textContent = faces + '\n' + rules.join('\n') + (scrollRules.length ? '\n' + scrollRules.join('\n') : '');
     root.insertBefore(sheet, root.firstChild);
     }
-    const open = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">'
-      + '<foreignObject x="0" y="0" width="100%" height="100%">');
+    // Under a pinch zoom only the visual viewport's part of the copy is rasterized: the
+    // viewBox is that part of the layout, and the foreignObject still holds the whole
+    // copy at layout size under it.
+    const open = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="' + (job.crop ? job.crop.x + ' ' + job.crop.y + ' ' + width + ' ' + height : '0 0 ' + width + ' ' + height) + '">'
+      + '<foreignObject x="0" y="0" width="' + (job.crop ? job.crop.layoutW : '100%') + '" height="' + (job.crop ? job.crop.layoutH : '100%') + '">');
     const close = encodeURIComponent('</foreignObject></svg>');
     // A data: URL and not a blob: one. Chrome taints a canvas for a foreignObject drawn
     // from a blob: address and not from a data: one, measured in the test beside this.
@@ -2666,14 +2669,39 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const rec = __OG_RECORDING__;
   const recordId = /^[A-Za-z0-9_-]{16,64}$/;
   let recording = null;
+  // The part of this frame the player can see, as the parent last told it (its pinch
+  // zoom crops the frame in ways this frame's own visualViewport never shows).
+  let bridgeView = null;
+  const parseBridgeView = (view) => {
+    if (!view || typeof view !== 'object') return null;
+    const { left, top, width, height, scale } = view;
+    if (![left, top, width, height, scale].every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
+    if (width < 8 || height < 8 || left < 0 || top < 0 || scale < 0.2 || scale > 10) return null;
+    return { left, top, width, height, scale, zoomed: true, fromBridge: true };
+  };
   const tellRecord = (session, body, transfer) => {
     try { host.postMessage(Object.assign({ og: 1, type: 'record', id: session.id }, body), session.origin, transfer || []); } catch { /* The page went away. */ }
   };
   const evenOf = (value) => Math.max(2, Math.round(value / 2) * 2);
   // The long side gets the long edge whichever way the game faces: 1920x1080 for a wide
   // game, 1080x1920 for a tall one, and each shrinks until the short side fits too.
+  // What the player is looking at: under a pinch zoom the visual viewport is a part of
+  // the layout viewport, magnified, and a recording of the whole layout shows the game
+  // shrunk in its top-left with the rest black (Rust Cannon in its frame, 29 Nov 2026).
+  // Unzoomed, this is the layout viewport itself and nothing below behaves any differently.
+  const viewRect = () => {
+    if (bridgeView) return bridgeView;
+    try {
+      const vv = typeof visualViewport !== 'undefined' ? visualViewport : null;
+      if (vv && vv.width > 0 && vv.height > 0 && Math.abs((vv.scale || 1) - 1) > 0.01) {
+        return { left: vv.offsetLeft || 0, top: vv.offsetTop || 0, width: vv.width, height: vv.height, scale: vv.scale || 1, zoomed: true };
+      }
+    } catch { /* No visual viewport to ask: the layout is the view. */ }
+    return { left: 0, top: 0, width: innerWidth, height: innerHeight, scale: 1, zoomed: false };
+  };
   const outputSize = (edge, shortEdge) => {
-    const aspect = Math.max(0.25, Math.min(4, (innerWidth || 16) / (innerHeight || 9)));
+    const view = viewRect();
+    const aspect = Math.max(0.25, Math.min(4, (view.width || 16) / (view.height || 9)));
     let width = aspect >= 1 ? edge : edge * aspect;
     let height = aspect >= 1 ? edge / aspect : edge;
     if (Math.min(width, height) > shortEdge) {
@@ -2710,7 +2738,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // the playback cost, since Firefox on Mac and Linux and some older Android phones cannot
     // play the file; the site, iPhone, Mac and Chrome or Edge on Windows can.
     if (!compactOnly) {
-      const physical = Math.max(innerWidth || 0, innerHeight || 0) * (devicePixelRatio || 1);
+      const view = viewRect();
+      const physical = Math.max(view.width || 0, view.height || 0) * view.scale * (devicePixelRatio || 1);
       const edges = physical >= rec.hevcScreenPx ? [rec.hevcEdge, rec.hevcShortEdge] : [rec.edge, rec.shortEdge];
       sizes.push({ size: outputSize(edges[0], edges[1]), edges: edges, bitrate: edges[0] === rec.hevcEdge ? rec.hevcBitsPerSecond : rec.hevcCompactBitsPerSecond,
         hardware: ['prefer-hardware'], codecs: ['hvc1.1.6.L153.B0', 'hvc1.1.6.L150.B0', 'hvc1.1.6.L123.B0'] });
@@ -3566,6 +3595,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         stop: new AbortController(), active: 0, queue: [] };
       const scene = session.scene;
       const sceneId = session.sceneId;
+      // A view that moved or changed its zoom since the held drawing was cut redraws the
+      // whole page: its layers were rasterized for another part of the layout.
+      const viewNow = viewRect();
+      const viewKey = viewNow.zoomed ? viewNow.left + ',' + viewNow.top + ',' + viewNow.width + 'x' + viewNow.height : '';
+      if (viewKey !== (dom.viewKey || '')) dom.changedAll = true;
       const only = affectedLayers(session, scene);
       job.onlyLayers = only;
       // Words alone changed: write them into the held copy and decode only their layers,
@@ -3591,11 +3625,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       dom.changed.clear();
       dom.changedAttr.clear();
       dom.changedAll = false;
-      const width = Math.max(1, Math.round((innerWidth || 1) * session.scale));
-      const height = Math.max(1, Math.round((innerHeight || 1) * session.scale));
+      const view = viewRect();
+      if (view.zoomed) job.crop = { x: view.left, y: view.top, layoutW: innerWidth, layoutH: innerHeight };
+      const width = Math.max(1, Math.round((view.width || 1) * session.scale));
+      const height = Math.max(1, Math.round((view.height || 1) * session.scale));
       let images = [];
       try {
-        const pictures = await withBudget(drawPage(patches ? new Map() : await stillsFor(session), innerWidth, innerHeight, job, layersFor(scene)), job);
+        const pictures = await withBudget(drawPage(patches ? new Map() : await stillsFor(session), view.width, view.height, job, layersFor(scene)), job);
         // Painted once, here, so each frame copies pixels rather than laying out HTML again. Onto
         // a canvas of this document's: Chrome marks an ImageBitmap made from a drawn page as
         // foreign, and keeps a canvas it is drawn on readable (the screenshot relies on it).
@@ -3661,6 +3697,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         dom.sceneEls = scene.map((item) => item.el);
         dom.sceneId = sceneId;
         dom.any = images.some(Boolean);
+        dom.viewKey = viewKey;
         if (!only) dom.lastFull = performance.now();
         if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
       }
@@ -3926,8 +3963,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const dom = session.dom;
     if (!session.scene.length && !dom.any) return;
     const { width, height } = session.size;
-    const pageWidth = innerWidth || width;
-    const pageHeight = innerHeight || height;
+    const view = viewRect();
+    const pageWidth = view.width || width;
+    const pageHeight = view.height || height;
     const scale = Math.min(width / pageWidth, height / pageHeight);
     session.scale = scale;
     const left = (width - pageWidth * scale) / 2;
@@ -3948,7 +3986,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       context.fillStyle = session.ground;
       context.fillRect(0, 0, width, height);
       const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, pageHeight * scale); };
-      const paintMedia = (item) => { if (item && drawMedia(session, now, context, item, left, top, scale)) drawn.push(item.el); };
+      // A view told by the parent is in layout coordinates, where a canvas's own rect
+      // also sits; the frame's own pinch already puts its rects in the view's.
+      const mediaLeft = view.fromBridge ? left - view.left * scale : left;
+      const mediaTop = view.fromBridge ? top - view.top * scale : top;
+      const paintMedia = (item) => { if (item && drawMedia(session, now, context, item, mediaLeft, mediaTop, scale)) drawn.push(item.el); };
       // A baked canvas is read only when the page is drawn, which may fall wholly between
       // its paintings: it is looked at here too, so a held copy exists by then (Greptile).
       for (const item of session.baked) if (item.el instanceof HTMLCanvasElement) pickSource(session, item, now);
@@ -4018,7 +4060,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // arrive mid-start, before the session has an encoder or a canvas.
     try { await teardownRecord(session); } catch { /* Let go below. */ }
     session.closed = true;
-    if (recording === session) recording = null;
+    if (recording === session) { recording = null; bridgeView = null; }
     tellRecord(session, { op: 'stopped', reason: reason });
   };
   const teardownRecord = async (session) => {
@@ -4161,7 +4203,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     if (data.type === 'record') {
       if (typeof data.id !== 'string' || !recordId.test(data.id)) return;
-      if (data.op === 'start') void startRecord(event.origin, data);
+      if (data.op === 'start') { bridgeView = parseBridgeView(data.view); void startRecord(event.origin, data); }
+      else if (data.op === 'view' && recording && recording.id === data.id) { bridgeView = parseBridgeView(data.view); markDirty(recording); }
       else if (data.op === 'stop' && recording && recording.id === data.id) void stopRecord(recording, 'asked');
       // A save asks for what is waiting first, so a replay ends on the frame that was on
       // screen when the player pressed, not up to flushMs before it.

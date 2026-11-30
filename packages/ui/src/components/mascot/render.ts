@@ -566,6 +566,39 @@ function drawnInDocument(key: string): Still | null {
   }
 }
 
+/** The cells a still draws, as a box in cells: `right` and `bottom` one past the last. */
+export type MascotBox = { left: number; top: number; right: number; bottom: number };
+
+/* Per still, by the paths `mascotPaths` keeps for it, so a page of forty faces measures each look
+   once. A still pushed out of the path memory comes back as a new array and is measured again,
+   to the same answer. */
+const drawnBoxes = new WeakMap<object, MascotBox | null>();
+
+/**
+ * The box of the cells a still draws, or null for one that draws nothing: where the face actually
+ * is in its grid. Ears, hats and wide, low bodies leave it off the grid's middle, which is how a
+ * small face is centred in its circle (`MascotAvatar`) and how `LiveMascot` and the estate's
+ * arrival header centre theirs (`mascotAlignment`). Read from the runs `mascotPaths` writes,
+ * `M<x> <y>h<width>...`, which cover exactly the cells `paintMascot` paints.
+ */
+export function mascotDrawnBox(look: MascotLook, size: number, dark = false): MascotBox | null {
+  const paths = mascotPaths(look, size, dark);
+  if (drawnBoxes.has(paths)) return drawnBoxes.get(paths) ?? null;
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const { d } of paths) {
+    for (const run of d.matchAll(/M(\d+) (\d+)h(\d+)/g)) {
+      const x = Number(run[1]), y = Number(run[2]), width = Number(run[3]);
+      if (x < left) left = x;
+      if (x + width > right) right = x + width;
+      if (y < top) top = y;
+      if (y + 1 > bottom) bottom = y + 1;
+    }
+  }
+  const box = left === Infinity ? null : { left, top, right, bottom };
+  drawnBoxes.set(paths, box);
+  return box;
+}
+
 /**
  * The still character as SVG paths, one per colour, each a run-length list of
  * one-cell-tall rectangles in a `0 0 size size` box covering `mascotFrame(look)`.

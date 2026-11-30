@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "696cef033aba3d8f63896712595de60e5c99055a"
+    "commit": "09c65d98b5489eb94b5c983951dabd6c58f3b9f9"
   },
-  "digest": "a1ace70707c3c28818f9d5343178272cbc895768b7656f272b58c52c4577f8de",
+  "digest": "af4f0aaa7cc0773837d686f9285a9e434392eebdc1616a1841e75d4440c03514",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -195,8 +195,8 @@
     },
     {
       "path": "infra/worker/src/game-audio.ts",
-      "bytes": 225315,
-      "sha256": "47e8376b25b6db61457959f27219d6a08dd1c3dafb25dc049a1ad8cb7fde1b25",
+      "bytes": 246238,
+      "sha256": "caf13dbd92ac3c1eb2df25a9689466a9b2e779ad6f9f2ccf012997a71e4dbf13",
       "executable": false
     },
     {
@@ -441,8 +441,8 @@
     },
     {
       "path": "packages/cli/src/limits-allowlist.json",
-      "bytes": 9268,
-      "sha256": "54b8afac1670f05de71897f6a15553e60c1a92cc103fbcc88a112c7680c9294e",
+      "bytes": 9304,
+      "sha256": "2b625992b04947b0f13d5600a930095858d1f64fe827e8d85da524b6d20567de",
       "executable": false
     },
     {
@@ -2967,20 +2967,20 @@
     },
     {
       "path": "packages/shared/limits.browser.json",
-      "bytes": 51644,
-      "sha256": "60adac90ac4f100c31a333d6125b1485cbabf2b53e0f8c021bb53f975abcece5",
+      "bytes": 51698,
+      "sha256": "226e11d7ca380d49fba1c10b78c8cb60ad93748214efaf703efb18efb31ed9e9",
       "executable": false
     },
     {
       "path": "packages/shared/limits.json",
-      "bytes": 69293,
-      "sha256": "7a2c5e14e81c4780ae5463ec0abdaf6ab1dc3014a6cca0a0425117886ec0d041",
+      "bytes": 69347,
+      "sha256": "d48a1caec64680ea40ff34c0e39e72eaf8fc68b37911b87f282ea5d38fabb509",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
-      "bytes": 69293,
-      "sha256": "7a2c5e14e81c4780ae5463ec0abdaf6ab1dc3014a6cca0a0425117886ec0d041",
+      "bytes": 69347,
+      "sha256": "d48a1caec64680ea40ff34c0e39e72eaf8fc68b37911b87f282ea5d38fabb509",
       "executable": false
     },
     {
@@ -4809,8 +4809,8 @@
     },
     {
       "path": "packages/ui/src/components/mascot-art.ts",
-      "bytes": 3370,
-      "sha256": "bb29c34774c611009b5dc3c14789b83025401b5b48d35d0a229b47ec326872c4",
+      "bytes": 3406,
+      "sha256": "ff3db95cdf1c10fc5a44143866065498f19d053a987587fd9adc1e4150a7ea06",
       "executable": false
     },
     {
@@ -4869,8 +4869,8 @@
     },
     {
       "path": "packages/ui/src/components/mascot/render.ts",
-      "bytes": 26093,
-      "sha256": "1cf1c7563f2b07be4bcfb458294fb2ed9e8bdc321733211ba4445f4d72382199",
+      "bytes": 27755,
+      "sha256": "2a8cf58b036f51c6ade45cf464fd34681d142ecbc500b200b1b339d935d4b90f",
       "executable": false
     },
     {

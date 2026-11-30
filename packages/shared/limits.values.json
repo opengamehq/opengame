@@ -1024,8 +1024,8 @@
       "raiseAfterLooks": 30,
       "stopAfterLooks": 4,
       "lowerDropSeconds": 10,
-      "bitsPerSecond": 12000000,
-      "compactBitsPerSecond": 6000000,
+      "bitsPerSecond": 14000000,
+      "compactBitsPerSecond": 8000000,
       "audioBitsPerSecond": 160000,
       "keyframeSeconds": 2,
       "pieceSeconds": 10,
@@ -1056,12 +1056,14 @@
       "domStepSlowMs": 16,
       "domBackoffMs": 10000,
       "domRefreshMs": 2000,
+      "heldMs": 700,
+      "heldMinArea": 16384,
       "reshapeMs": 800,
       "hevcEdge": 2560,
       "hevcShortEdge": 1440,
       "hevcScreenPx": 2400,
-      "hevcBitsPerSecond": 12000000,
-      "hevcCompactBitsPerSecond": 7000000,
+      "hevcBitsPerSecond": 14000000,
+      "hevcCompactBitsPerSecond": 11000000,
       "cloud": {
         "keepDays": 7,
         "perPersonBytesMax": 2147483648,
@@ -1075,7 +1077,7 @@
         "uploadStaleHours": 24
       },
       "publish": {
-        "bitsPerSecond": 12000000,
+        "bitsPerSecond": 14000000,
         "minBitsPerSecond": 2500000,
         "audioBitsPerSecond": 160000,
         "maxEdge": 2560,
@@ -1202,6 +1204,9 @@
     },
     "studioWaitlistEmail": {
       "min": 3,
+      "max": 320
+    },
+    "sponsorAccountEmail": {
       "max": 320
     },
     "studioWaitlistMessage": {

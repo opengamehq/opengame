@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-36-the-page-s-own-pictures";
+export const GAME_AUDIO_VERSION = "audio-37-every-layer-of-the-page";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -142,13 +142,74 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // root declared in markup (shadowrootmode) is never attached through here, so input in
   // one is still judged by its host.
   const closedHosts = new WeakSet();
+  // EVERY SHADOW ROOT, OPEN OR CLOSED (28 Nov 2026). The recording draws the page as the
+  // player sees it (WHAT THE PLAYER SEES, below), and a web component's inside is in its
+  // shadow root: until audio-37 the copy walked light DOM alone, so a HUD built of custom
+  // elements (Lit, Shoelace, a model viewer) came out as empty boxes, and a closed root, which
+  // no script can read back, could never be drawn at all. Every root is attached through here,
+  // before any game script runs, so each one is kept: a closed one against its host, and every
+  // one weakly in a list the recording looks through for canvases and changes. A root declared
+  // in markup (shadowrootmode) is never attached through here; an open one is still reached by
+  // its host's shadowRoot, and a closed one is not.
+  const closedRoots = new WeakMap();
+  const shadowRoots = [];
+  let shadowAttached = null;
   const nativeAttachShadow = typeof Element === 'function' ? Element.prototype.attachShadow : undefined;
   if (nativeAttachShadow) {
     Element.prototype.attachShadow = function(...args) {
       const shadow = nativeAttachShadow.apply(this, args);
-      if (args[0] && args[0].mode === 'closed') closedHosts.add(this);
+      if (args[0] && args[0].mode === 'closed') { closedHosts.add(this); closedRoots.set(this, shadow); }
+      if (typeof WeakRef === 'function') {
+        shadowRoots.push(new WeakRef(shadow));
+        // A page that makes and drops custom elements all the time would grow the list for as
+        // long as nothing records, so it is pruned of collected roots as it doubles.
+        if (shadowRoots.length >= shadowsPruneAt) { liveRoots(); shadowsPruneAt = Math.max(256, shadowRoots.length * 2); }
+      }
+      if (shadowAttached) shadowAttached(shadow);
       return shadow;
     };
+  }
+  let shadowsPruneAt = 256;
+  const shadowOf = (element) => element.shadowRoot || closedRoots.get(element) || null;
+  // The roots whose hosts are in the document now, and the list pruned of collected ones.
+  const liveRoots = () => {
+    const live = [];
+    for (let at = shadowRoots.length - 1; at >= 0; at--) {
+      const root = shadowRoots[at].deref();
+      if (!root) { shadowRoots.splice(at, 1); continue; }
+      if (root.host && root.host.isConnected) live.push(root);
+    }
+    return live;
+  };
+  const isShadow = (node) => typeof ShadowRoot === 'function' && node instanceof ShadowRoot;
+  // FONTS MADE IN SCRIPT (28 Nov 2026). A face made with new FontFace(name, bytes) is in
+  // document.fonts with no rule in any sheet saying where its file is, so the copy drew its text
+  // in the fallback face. What each one was made from is kept as it is made: the bytes, copied
+  // (the game may let go of its buffer), up to the size a copied file may be, or the source text.
+  const madeFaces = new WeakMap();
+  // The stand-in reads as the native everywhere a game could look: its name and source text
+  // through the toString table below, and face.constructor, which is pointed at it.
+  let fontFaceStandIn = null;
+  const nativeFontFace = typeof FontFace === 'function' ? FontFace : null;
+  if (nativeFontFace && typeof Proxy === 'function') {
+    try {
+      fontFaceStandIn = new Proxy(nativeFontFace, {
+        construct(target, args, newTarget) {
+          const face = Reflect.construct(target, args, newTarget);
+          try {
+            const source = args[1];
+            const bytes = source instanceof ArrayBuffer ? source : ArrayBuffer.isView(source) ? source.buffer : null;
+            if (typeof source === 'string') madeFaces.set(face, { text: source, base: document.baseURI });
+            else if (bytes && (ArrayBuffer.isView(source) ? source.byteLength : bytes.byteLength) <= shot.domSourceBytesMax) {
+              madeFaces.set(face, { bytes: ArrayBuffer.isView(source) ? bytes.slice(source.byteOffset, source.byteOffset + source.byteLength) : bytes.slice(0) });
+            }
+          } catch { /* Kept or not, the face is the game's as it asked. */ }
+          return face;
+        },
+      });
+      globalThis.FontFace = fontFaceStandIn;
+      Object.defineProperty(nativeFontFace.prototype, 'constructor', { value: fontFaceStandIn, writable: true, configurable: true, enumerable: false });
+    } catch { /* A browser that will not let it be replaced keeps its own. */ }
   }
   const canMove = (box, dx, dy) => {
     if (dy) return dy < 0 ? box.scrollTop > 0 : box.scrollTop + box.clientHeight < box.scrollHeight - 1;
@@ -847,6 +908,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // The scroll guard's attachShadow went in above, before this table existed, and passes
   // for the native the same way. Nothing a game runs can come between the two.
   if (nativeAttachShadow) passFor(Element.prototype.attachShadow, nativeAttachShadow);
+  // And the FontFace stand-in, as a constructor whose name and length are the native's already.
+  if (fontFaceStandIn) natives.set(fontFaceStandIn, nativeFontFace);
   // The same for the paint reading's transferControlToOffscreen, where it was replaced.
   if (canvasProto && typeof nativeHandOff === 'function' && canvasProto.transferControlToOffscreen !== nativeHandOff) passFor(canvasProto.transferControlToOffscreen, nativeHandOff);
   const nativeConnect = AudioNode.prototype.connect;
@@ -1409,9 +1472,27 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const answerShot = (origin, id, body) => {
     try { host.postMessage(Object.assign({ og: 1, type: 'capture', id: id }, body), origin); } catch { /* The page went away. */ }
   };
+  // Every element of these kinds in the document and in the shadow roots its hosts hold.
+  // An open root declared in markup (<template shadowrootmode>) never went through the
+  // patched attachShadow, so it is not in liveRoots: hosts are looked through for one as
+  // well, or a canvas in such a root is hidden in the page copy and never drawn live.
+  const everywhere = (selector) => {
+    const found = [...document.querySelectorAll(selector)];
+    const roots = liveRoots();
+    const seen = new Set(roots);
+    const queue = [document, ...roots];
+    for (let at = 0; at < queue.length; at++) {
+      for (const element of queue[at].querySelectorAll('*')) {
+        const root = element.shadowRoot;
+        if (root && !seen.has(root)) { seen.add(root); roots.push(root); queue.push(root); }
+      }
+    }
+    for (const root of roots) found.push(...root.querySelectorAll(selector));
+    return found;
+  };
   const visibleCanvases = () => {
     const found = [];
-    document.querySelectorAll('canvas').forEach((canvas, order) => {
+    everywhere('canvas').forEach((canvas, order) => {
       const rect = canvas.getBoundingClientRect();
       if (!canvas.width || !canvas.height || rect.width < 1 || rect.height < 1) return;
       if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) return;
@@ -1804,7 +1885,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // without it. all does not reset direction or unicode-bidi, so those are named.
     host.setAttribute('style', ['all:initial', 'direction:ltr', 'unicode-bidi:normal', 'position:fixed', 'left:0', 'top:0', 'width:0', 'height:0',
       'overflow:hidden', 'visibility:hidden', 'contain:strict', 'pointer-events:none'].map((rule) => rule + ' !important').join(';'));
-    const shadow = host.attachShadow({ mode: 'closed' });
+    // Through the browser's own attachShadow, so the probe is never taken for one of the page's.
+    const shadow = (nativeAttachShadow || host.attachShadow).call(host, { mode: 'closed' });
     const root = createHtml('span');
     root.setAttribute('style', 'visibility:visible !important');
     shadow.appendChild(root);
@@ -1907,18 +1989,52 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // APIs spell a value would cause, every rule of that family goes, as before.
   const faceKey = (family, style, weight, range) => [family, style || 'normal', weight || 'normal', range || 'U+0-10FFFF']
     .map((part) => String(part).trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
+  // A face made in script (FONTS MADE IN SCRIPT, above) as a rule of its own, its bytes carried
+  // as a data: address, read once per face and kept, since its bytes never change.
+  const madeFaceData = new WeakMap();
+  const madeFaceRule = async (face, job) => {
+    const made = madeFaces.get(face);
+    if (!made) return '';
+    let source;
+    if (made.bytes) {
+      // A face larger than what is left of the drawing's budget draws in the fallback face, as
+      // it did before, rather than leave the whole page out of the clip as too much to carry.
+      if (made.bytes.byteLength > room(job) / 2) return '';
+      source = madeFaceData.get(face);
+      if (source === undefined) {
+        source = await asDataUrl(new Blob([made.bytes]));
+        madeFaceData.set(face, source);
+      }
+      // Checked again with nothing awaited before the spend, so two faces read side by side cannot
+      // both pass the check and then overshoot the budget together.
+      if (!source || made.bytes.byteLength > room(job) / 2) return '';
+      spend(job, source.length);
+      source = 'url(' + source + ')';
+    } else source = made.text;
+    const rule = '@font-face{font-family:' + JSON.stringify(familyOf(face.family)) + ';src:' + source + ';font-style:' + face.style + ';font-weight:' + face.weight
+      + ';font-stretch:' + face.stretch + ';unicode-range:' + face.unicodeRange + '}';
+    return made.bytes ? rule : inlineCss(rule, job, made.base);
+  };
   const fontFaces = async (job) => {
     const loaded = new Set();
     const faces = new Set();
+    const made = [];
     try {
       document.fonts.forEach((face) => {
         if (face.status !== 'loaded') return;
+        if (madeFaces.has(face)) { made.push(face); return; }
         const family = familyOf(face.family);
         loaded.add(family);
         faces.add(faceKey(family, face.style, face.weight, face.unicodeRange));
       });
     } catch { /* No font loading API. */ }
-    if (!loaded.size) return '';
+    // One after another, so each is measured against what the ones before it spent.
+    const madeRules = (async () => {
+      const rules = [];
+      for (const face of made) rules.push(await madeFaceRule(face, job).catch(() => ''));
+      return rules;
+    })();
+    if (!loaded.size) return (await madeRules).join('\n');
     const found = [];
     const walk = (list, base, depth) => {
       if (depth > 8) return;
@@ -1943,7 +2059,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     const matched = new Set(found.filter((item) => faces.has(item.key)).map((item) => item.family));
     const rules = found.filter((item) => faces.has(item.key) || !matched.has(item.family)).map((item) => inlineCss(item.rule.cssText, job, item.base));
-    return (await Promise.all(rules)).join('\n');
+    return (await Promise.all(rules)).concat(await madeRules).join('\n');
   };
   // Whether an element's own box puts anything on screen, so a layer holding nothing but
   // transparent boxes is not drawn at all.
@@ -2116,6 +2232,20 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // it), and drawn once per layer that holds anything, every other layer hidden. Those
   // pictures go between the canvases and videos, which are drawn fresh every frame, so a
   // loading screen, a menu or a HUD in HTML sits where the player saw it, over or under them.
+  // What the browser lays out under an element, which is the composed tree: a host's shadow
+  // root in place of its own children (EVERY SHADOW ROOT, above), and a slot's assigned nodes
+  // in place of its fallback, so a light-DOM child no slot takes is not drawn, as it is not shown.
+  // A page whose shadow trees take it past the element cap is drawn from its light DOM, as before
+  // audio-37, rather than not at all (job.lightOnly, refreshDom).
+  const shownChildren = (node, job) => {
+    const shadow = job && job.lightOnly ? null : shadowOf(node);
+    if (shadow) { if (job) job.walkedShadow = true; return shadow.childNodes; }
+    if (node.localName === 'slot' && typeof node.assignedNodes === 'function' && node.getRootNode() !== document) {
+      const assigned = node.assignedNodes();
+      if (assigned.length) return assigned;
+    }
+    return node.childNodes;
+  };
   const drawPage = async (snapshots, width, height, job, layers) => {
     // A document with no window: elements made in it are never upgraded by the game's
     // custom element definitions and never load anything, so copying runs no game code.
@@ -2128,11 +2258,25 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // Each still is already at the size it is drawn at (see takeShot), so encoding it costs
     // what the picture needs and no more.
     const stills = new Map();
-    for (const [node, still] of snapshots) {
+    if (layers && !job.cachedClone) {
+      // A recording's stills are encoded by the browser off this script's turn (toBlob), all at
+      // once, rather than one after another on the game's thread.
+      const made = await Promise.all([...snapshots].map(([node, still]) => new Promise((done) => {
+        try { still.toBlob(done, 'image/webp', 0.92); } catch { done(null); }
+      }).then((blob) => (blob ? asDataUrl(blob) : null)).then((data) => { still.width = 0; still.height = 0; return [node, data]; })));
+      for (const [node, data] of made) {
+        if (!data) continue;
+        spend(job, data.length);
+        stills.set(node, data);
+      }
       if (late()) throw new Error('over budget');
-      const data = still.toDataURL('image/webp', 0.92);
-      spend(job, data.length);
-      stills.set(node, data);
+    } else {
+      for (const [node, still] of snapshots) {
+        if (late()) throw new Error('over budget');
+        const data = still.toDataURL('image/webp', 0.92);
+        spend(job, data.length);
+        stills.set(node, data);
+      }
     }
     let elements = 0;
     const waits = [];
@@ -2142,15 +2286,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // nothing in, which moves nothing else, since nothing else is laid out around it.
     const paintsIn = new WeakMap();
     const loose = new WeakSet();
+    // Where each copied node sits in the copy, kept with the copy (refreshDom) so a change
+    // to words alone can be written into it without walking the page again.
+    const cloneMap = layers ? new WeakMap() : null;
     const bit = (at) => at > 30 ? -1 : 1 << at;
     // A generator, so a recording can walk the page a few milliseconds at a time (walkSliced,
     // below) while the screenshot still walks it in one go, exactly as before (walkWhole).
     const copy = function* (node, scrolled, parent) {
-      if (node.nodeType === 3) { spend(job, node.nodeValue.length); return inert.createTextNode(node.nodeValue); }
+      if (node.nodeType === 3) { spend(job, node.nodeValue.length); const made = inert.createTextNode(node.nodeValue); if (cloneMap) cloneMap.set(node, made); return made; }
       if (node.nodeType !== 1 || node === probe.host) return null;
       const tag = node.localName;
       if (SKIPPED.test(tag)) return null;
-      if (++elements > shot.domElementsMax) throw new Error(CROWDED);
+      if (++elements > shot.domElementsMax) { job.crowdedBy = 'elements'; throw new Error(CROWDED); }
       yield;
       if (late()) throw new Error('over budget');
       const style = getComputedStyle(node);
@@ -2164,7 +2311,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (node instanceof SVGSVGElement) {
         // Copied whole, so every element inside it counts, and so does its size.
         elements += node.getElementsByTagName('*').length;
-        if (elements > shot.domElementsMax) throw new Error(CROWDED);
+        if (elements > shot.domElementsMax) { job.crowdedBy = 'elements'; throw new Error(CROWDED); }
         const svg = inert.importNode(node, true);
         // Copied whole, its own style attributes and sheets keep their var(--x), which nothing
         // else in the copy defines now that copied elements carry no custom properties: so the
@@ -2179,11 +2326,15 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           paintsIn.set(svg, at === 'h' ? 0 : bit(at));
           if (outOfFlow(style)) loose.add(svg);
         }
+        if (cloneMap) cloneMap.set(node, svg);
         return svg;
       }
       if (node instanceof SVGElement) return null;
       let out;
-      const own = !layers ? null : node instanceof HTMLCanvasElement || node instanceof HTMLVideoElement || style.visibility !== 'visible' ? 'h' : layers.of(node);
+      // A canvas or video drawn live paints in no layer of the page; one baked into it (A FEW LIVE
+      // LAYERS, above) paints in the layer where it sits, as its picture.
+      const live = (node instanceof HTMLCanvasElement || node instanceof HTMLVideoElement) && !stills.has(node);
+      const own = !layers ? null : live || style.visibility !== 'visible' ? 'h' : layers.of(node);
       if (node instanceof HTMLCanvasElement || node instanceof HTMLVideoElement) {
         out = inert.createElement('img');
         const still = stills.get(node);
@@ -2233,7 +2384,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       }
       if (out.localName !== 'img' && !(node instanceof HTMLTextAreaElement)) {
         const inner = node.scrollTop || node.scrollLeft ? 'translate(' + -node.scrollLeft + 'px,' + -node.scrollTop + 'px) ' : '';
-        for (const child of node.childNodes) {
+        for (const child of shownChildren(node, job)) {
           const made = yield* copy(child, inner, style);
           if (!made) continue;
           if (layers && made.nodeType === 1) mask |= paintsIn.get(made) || 0;
@@ -2257,10 +2408,20 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         paintsIn.set(out, mask);
         if (outOfFlow(style)) loose.add(out);
       }
+      if (cloneMap) cloneMap.set(node, out);
       return out;
     };
     let root;
-    if (layers) {
+    let marks = { paintsIn: paintsIn, loose: loose };
+    let shown = null;
+    if (job.cachedClone) {
+      // The held copy itself, its words already brought up to date by the caller: no walk,
+      // no faces to fetch again, and its layer marks and used set as they were cut.
+      root = job.cachedClone.root;
+      marks = job.cachedClone.marks;
+      shown = job.cachedClone.shown;
+      for (const at of job.cachedClone.used) layers.used.add(at);
+    } else if (layers) {
       // A recording walks in slices of domSliceMs in idle time, so no one step holds the game's
       // thread long enough to cost it a frame: a page of a hundred elements took 35 to 40 ms to
       // read whole on a machine without a GPU (OG Snipes' start screen, 23 Nov 2026). The page
@@ -2273,11 +2434,42 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     if (!root) throw new Error('nothing to draw');
     job.walk = 0;
-    const [faces, rules] = await Promise.all([fontFaces(job), Promise.all(pseudo), Promise.all(waits)]);
+    const [faces, rules] = job.cachedClone ? ['', []] : await Promise.all([fontFaces(job), Promise.all(pseudo), Promise.all(waits)]);
     if (late() || job.stop.signal.aborted) throw new Error('over budget');
+    // The page's own scrollbar rules, unwrapped: a styled scrollbar (a thin brown one, in
+    // Mega Galaxy Garden's Chronicle) is a pseudo-element no computed style carries, and
+    // without its rules the copy draws the browser's own white one down the panel. A rule
+    // inside a media block is taken out of it: whether the copy is hovered is nobody's to
+    // ask, and the bar the player saw is the one to draw. A sheet that cannot be read (one
+    // from another origin) is skipped, as with the font faces.
+    if (!job.cachedClone) {
+    const scrollRules = [];
+    // A declaration may name a custom property (a theme's bar colour), which the copy
+    // does not carry: the root's own value is written in, or the rule's fallback.
+    const rootStyle = (() => { try { return getComputedStyle(document.documentElement); } catch { return null; } })();
+    const resolveVars = (text) => text.replace(/var\(\s*(--[A-Za-z0-9-_]+)\s*(?:,\s*([^()]*))?\)/g, (whole, name, fallback) => {
+      const value = rootStyle ? rootStyle.getPropertyValue(name).trim() : '';
+      return value || (fallback && fallback.trim()) || whole;
+    });
+    const collectScroll = (list) => {
+      for (const rule of list) {
+        if (rule.cssRules) { collectScroll(rule.cssRules); continue; }
+        if (!rule.selectorText || !rule.selectorText.includes('::-webkit-scrollbar')) continue;
+        // The copy carries no class or id, so a rule written for one column's bar would
+        // match nothing there: each selector is loosened to every element's bar, which is
+        // the one bar nearly every page that styles one means.
+        const loosened = rule.selectorText.split(',').map((part) => {
+          const at = part.indexOf('::-webkit-scrollbar');
+          return at < 0 ? null : '*' + part.slice(at).trim();
+        }).filter(Boolean).join(',');
+        if (loosened && rule.style && rule.style.cssText) scrollRules.push(loosened + '{' + resolveVars(rule.style.cssText) + '}');
+      }
+    };
+    try { for (const sheetFile of document.styleSheets) { try { collectScroll(sheetFile.cssRules); } catch { /* Not readable. */ } } } catch { /* No sheets. */ }
     const sheet = inert.createElement('style');
-    sheet.textContent = faces + '\n' + rules.join('\n');
+    sheet.textContent = faces + '\n' + rules.join('\n') + (scrollRules.length ? '\n' + scrollRules.join('\n') : '');
     root.insertBefore(sheet, root.firstChild);
+    }
     const open = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">'
       + '<foreignObject x="0" y="0" width="100%" height="100%">');
     const close = encodeURIComponent('</foreignObject></svg>');
@@ -2287,12 +2479,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (layers) {
       // One copy of the page, drawn once per layer with every other layer hidden. Hidden by
       // visibility, so each element keeps its box and its children lay out as they did.
-      if (layers.used.size > layers.maxLayers) throw new Error(CROWDED);
-      const shown = inert.createElement('style');
-      root.insertBefore(shown, root.firstChild);
+      if (layers.used.size > layers.maxLayers) { job.crowdedBy = 'layers'; throw new Error(CROWDED); }
+      if (!shown) { shown = inert.createElement('style'); root.insertBefore(shown, root.firstChild); }
+      if (!job.cachedClone) job.madeClone = { root: root, map: cloneMap, marks: marks, shown: shown, used: layers.used };
       const parts = [];
       const tally = { raw: 0 };
-      await walkSliced(markupOf(root, parts, tally, shown, { paintsIn: paintsIn, loose: loose }), job, performance.now(), false);
+      await walkSliced(markupOf(root, parts, tally, shown, marks), job, performance.now(), false);
       // Each layer is decoded in an idle task of its own, since the browser decodes a drawn
       // page on this thread in one go; each layer carries only its own pictures, so that go
       // is as short as the layer allows. job.windows keeps when each decode ran, for the
@@ -2300,6 +2492,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const pictures = [];
       for (let at = 0; at <= layers.count; at++) {
         if (!layers.used.has(at)) { pictures.push(null); continue; }
+        // A part drawing (affectedLayers) decodes only the layers that changed; the held
+        // pictures of the rest stand, and the caller knows null here means keep, there.
+        if (job.onlyLayers && !job.onlyLayers.has(at)) { pictures.push(null); continue; }
         await idleSlice();
         if (late() || job.stop.signal.aborted) throw new Error('over budget');
         // The browser's report of the last decode has come in by now: a long frame it says was
@@ -2400,7 +2595,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           snapshots.set(item.canvas, still);
           alone.context.drawImage(still, item.rect.left * scale, item.rect.top * scale, item.rect.width * scale, item.rect.height * scale);
         }
-        document.querySelectorAll('video').forEach((video) => {
+        everywhere('video').forEach((video) => {
           if (video.readyState < 2 || !video.videoWidth) return;
           const rect = video.getBoundingClientRect();
           if (rect.width < 1 || rect.height < 1 || rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) return;
@@ -2897,10 +3092,41 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // drawn (a box is drawn where it sits, at its size), and a blend mode set on HTML blends
   // only within its own layer.
   const FOLLOWS = 4;
+  // An element's parent in the composed tree: a shadow root's top elements sit in its host.
+  const parentOf = (node) => node.parentElement || (node.parentNode && isShadow(node.parentNode) ? node.parentNode.host : null);
+  // Whether b comes after a in paint order across shadow trees, which compareDocumentPosition
+  // does not answer for nodes in two trees. Each node is followed up through the hosts of the
+  // roots it sits in, and the two are compared in the deepest tree they share: a host paints
+  // before what its own shadow root holds, and two nodes in one tree compare as they stand.
+  // A node shown through a slot paints where the slot sits, not where it sits in the light
+  // tree, so the slot stands for it: compared against its host instead, a slotted canvas
+  // would paint over a HUD the root places after the slot, and the HUD would vanish.
+  const slotOf = (node) => {
+    for (let up = node; up && up.nodeType === 1; up = up.parentElement) if (up.assignedSlot) return up.assignedSlot;
+    return null;
+  };
+  const hostsOf = (node) => {
+    const first = slotOf(node) || node;
+    const chain = [first];
+    for (let root = first.getRootNode(); isShadow(root); root = root.host.getRootNode()) chain.push(root.host);
+    return chain;
+  };
+  const follows = (a, b) => {
+    const chainA = hostsOf(a), chainB = hostsOf(b);
+    for (let i = 0; i < chainA.length; i++) {
+      const tree = chainA[i].getRootNode();
+      for (let j = 0; j < chainB.length; j++) {
+        if (chainB[j].getRootNode() !== tree) continue;
+        if (chainA[i] === chainB[j]) return j > i;
+        return Boolean(chainA[i].compareDocumentPosition(chainB[j]) & FOLLOWS);
+      }
+    }
+    return false;
+  };
   const stackOf = (element, memo) => {
     if (!element || element === document.documentElement) return { tier: 0, fixed: false };
     if (memo.has(element)) return memo.get(element);
-    const above = stackOf(element.parentElement, memo);
+    const above = stackOf(parentOf(element), memo);
     let state = above;
     if (!above.fixed) {
       const style = getComputedStyle(element);
@@ -2913,33 +3139,114 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     memo.set(element, state);
     return state;
   };
-  const paintsBefore = (a, b) => a.tier < b.tier || (a.tier === b.tier && a.node !== b.node && Boolean(a.node.compareDocumentPosition(b.node) & FOLLOWS));
+  const paintsBefore = (a, b) => a.tier < b.tier || (a.tier === b.tier && a.node !== b.node && follows(a.node, b.node));
   const layersFor = (scene) => {
     const memo = new Map();
     const marks = scene.map((item) => ({ node: item.el, tier: item.tier }));
     return {
       count: marks.length,
       used: new Set(),
-      maxLayers: 6,
+      maxLayers: LAYERS_MAX,
       of: (node) => {
         // The root and the body paint the page's ground, under everything.
         if (node === document.documentElement || node === document.body) return 0;
-        const mine = { node: node, tier: stackOf(node.nodeType === 1 ? node : node.parentElement, memo).tier };
+        const mine = { node: node, tier: stackOf(node.nodeType === 1 ? node : parentOf(node), memo).tier };
         let at = 0;
         for (const mark of marks) if (paintsBefore(mark, mine)) at++;
         return at;
       },
     };
   };
+  // A FEW LIVE LAYERS, AND THE REST OF THE CANVASES IN THE PAGE (28 Nov 2026). Each canvas or
+  // video drawn live cuts the HTML into one more layer, and each layer is one more decode of the
+  // whole page; past LAYERS_MAX the page was too much to carry and its HTML was left out of the
+  // clip entirely. Mega Galaxy Garden draws each cardboard panel's texture on a canvas of its
+  // own under the panel's words, and on its naming screen six of them took every word, icon
+  // and button out of the clip. So once a drawing has run out of layers, the smallest canvases are
+  // drawn into the page instead (rescan), as pictures taken right after the game's frame, where
+  // they sit in the paint order exactly; the largest canvas is always live, and videos go last. What is drawn into
+  // the page moves only as often as the page is drawn, which a panel's texture never needs.
+  const LAYERS_MAX = 6;
+  const fitLayers = (scene) => {
+    // A turned one is always drawn into the page (turnedOf): in the copy the browser turns
+    // it as the player sees it, where drawing it live would set it straight.
+    const baked = new Set(scene.filter((item) => item.turned));
+    const rest = scene.filter((item) => !baked.has(item));
+    if (rest.length + 1 <= LAYERS_MAX) return { live: rest, baked: scene.filter((item) => baked.has(item)) };
+    const area = (item) => item.rect.width * item.rect.height;
+    const largest = rest.reduce((best, item) => (!best || area(item) > area(best) ? item : best), null);
+    const order = rest.filter((item) => item !== largest)
+      .sort((a, b) => Number(a.el instanceof HTMLVideoElement) - Number(b.el instanceof HTMLVideoElement) || area(a) - area(b));
+    for (const item of order.slice(0, rest.length + 1 - LAYERS_MAX)) baked.add(item);
+    return { live: scene.filter((item) => !baked.has(item)), baked: scene.filter((item) => baked.has(item)) };
+  };
+  // The baked canvases and videos as they stand, each copied at the size it is drawn in the
+  // recording, taken right after the game's frame (copyFrame) so a WebGL canvas still holds it.
+  const takeStills = (session) => {
+    const stills = new Map();
+    for (const item of session.baked) {
+      const el = item.el;
+      try {
+        if (el instanceof HTMLVideoElement && el.readyState < 2) continue;
+        const rect = el.getBoundingClientRect();
+        const still = makeCanvas();
+        still.width = Math.max(1, Math.round(rect.width * session.scale));
+        still.height = Math.max(1, Math.round(rect.height * session.scale));
+        still.getContext('2d').drawImage(el, 0, 0, still.width, still.height);
+        stills.set(el, still);
+      } catch { /* Not drawable now; left out of this drawing. */ }
+    }
+    return stills;
+  };
+  // Asked of the next frame the recording copies, or, where no frame comes (a game holding its
+  // loop on a menu), taken in a moment as the canvases stand.
+  const stillsFor = (session) => {
+    if (!session.baked.length) return Promise.resolve(new Map());
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; session.stillsDue = null; resolve(takeStills(session)); };
+      session.stillsDue = finish;
+      nativeSetTimeout.call(globalThis, finish, 250);
+    });
+  };
   const BLENDS = new Set(['multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity']);
   // A video from another origin would mark the picture as one the page may not read, and
   // every frame after it would be refused; one the game made itself, or fetched with CORS, is
   // drawn.
   const drawable = (video) => !video.currentSrc || video.crossOrigin !== null || Boolean(sameSite(video.currentSrc));
+  // Turned: the element or an ancestor turns it (a rotation or a skew, its own rotate, or a
+  // 3D transform), which drawing it into its box axis-aligned (drawMedia) would undo: a
+  // cardboard sheet skewed inside its panel would sit straight while its words lean, and a
+  // turned one would read the wrong way round. A moved or scaled one is not turned: its box
+  // already says where its picture goes. Once turned in a session, always: an animation that
+  // passes through straight must not set it trading places between baked and live.
+  const turnedOf = (session, el) => {
+    // A video stays live even turned: set straight it still plays, where baked it would
+    // change picture only as often as the page is drawn.
+    if (el instanceof HTMLVideoElement) return false;
+    if (session.turned.has(el)) return true;
+    for (let up = el; up; up = parentOf(up)) {
+      const style = getComputedStyle(up);
+      if (style.rotate && style.rotate !== 'none') { session.turned.add(el); return true; }
+      const matrix = /^(matrix|matrix3d)\(([^)]*)\)$/.exec(style.transform || '');
+      if (!matrix) continue;
+      const parts = matrix[2].split(',').map(Number);
+      // A shear or a flip: a half turn is a negative scale, with no shear in it. In a
+      // matrix3d (column-major) the parts that turn the picture in its plane or tilt it out
+      // of it count; a plain move in or out (translateZ(0), the wrapper half the web puts
+      // round a game canvas) does not, and neither does a scale.
+      const turned = matrix[1] === 'matrix3d'
+        ? Math.abs(parts[1]) > 1e-4 || Math.abs(parts[4]) > 1e-4 || parts[0] < 0 || parts[5] < 0
+          || Math.abs(parts[2]) > 1e-4 || Math.abs(parts[6]) > 1e-4 || Math.abs(parts[8]) > 1e-4 || Math.abs(parts[9]) > 1e-4 || Math.abs(parts[11]) > 1e-6
+        : Math.abs(parts[1]) > 1e-4 || Math.abs(parts[2]) > 1e-4 || parts[0] < 0 || parts[3] < 0;
+      if (turned) { session.turned.add(el); return true; }
+    }
+    return false;
+  };
   const sceneOf = (session) => {
     const memo = new Map();
     const found = [];
-    document.querySelectorAll('canvas,video').forEach((el) => {
+    everywhere('canvas,video').forEach((el) => {
       const video = el instanceof HTMLVideoElement;
       if (session.skip.has(el) || (video ? !el.videoWidth || !drawable(el) : !el.width || !el.height)) return;
       const rect = el.getBoundingClientRect();
@@ -2948,13 +3255,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (style.visibility !== 'visible') return;
       // Opacity multiplies down the tree, so a fading container fades the video in it.
       let alpha = Number(style.opacity);
-      for (let up = el.parentElement; up && alpha > 0.004; up = up.parentElement) alpha *= Number(getComputedStyle(up).opacity);
+      for (let up = parentOf(el); up && alpha > 0.004; up = parentOf(up)) alpha *= Number(getComputedStyle(up).opacity);
       if (!(alpha > 0.004)) return;
-      found.push({ el: el, rect: rect, alpha: Math.min(1, alpha), tier: stackOf(el, memo).tier, fit: style.objectFit, place: style.objectPosition,
+      found.push({ el: el, rect: rect, alpha: Math.min(1, alpha), tier: stackOf(el, memo).tier, turned: turnedOf(session, el), fit: style.objectFit, place: style.objectPosition,
         filter: style.filter && style.filter !== 'none' && !style.filter.includes('url(') ? style.filter : 'none',
         blend: BLENDS.has(style.mixBlendMode) ? style.mixBlendMode : 'source-over' });
     });
-    return found.sort((a, b) => a.tier - b.tier || (a.el.compareDocumentPosition(b.el) & FOLLOWS ? -1 : 1));
+    return found.sort((a, b) => a.tier - b.tier || (follows(a.el, b.el) ? -1 : 1));
   };
   const placeOf = (value) => {
     const parts = String(value || '').split(/\s+/);
@@ -3050,10 +3357,104 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // Windows are [from, to, slow]: slow when the step timed itself past domStepMaxMs on this thread
   // (a paint), which counts whatever the browser reports.
   const stalledDuring = (windows) => windows.some(([from, to, slow]) => slow || longFrames.some(([start, end]) => start < to && end > from));
+  // The layers the changes since the last drawing paint in, or null for the whole page:
+  // no drawing held yet, a scene it was not cut for, a change nobody counted, a subtree
+  // too big to walk for its layers, every layer touched anyway, or ten seconds since a
+  // whole drawing (one now and then mends whatever a part one's reckoning missed, a
+  // sibling moved by the change's layout among it).
+  const affectedLayers = (session, scene) => {
+    const dom = session.dom;
+    if (!dom.images.length || dom.changedAll || dom.sceneId !== session.sceneId || performance.now() - dom.lastFull > 10000 || !dom.changed.size) return null;
+    const layers = layersFor(scene);
+    const set = new Set();
+    // The layer a node painted in when the held drawing was cut, as well as the one it
+    // paints in now: a panel moved across a canvas (a z-index change) must be redrawn out
+    // of the layer holding its old picture as well as into its new one, or it stands in
+    // both (Greptile). The held copy carries the old layer on every copied element.
+    const was = (node) => {
+      const held = dom.cloneMap ? dom.cloneMap.get(node) : null;
+      const at = held && held.getAttribute ? held.getAttribute('data-l') : null;
+      if (at && at !== 'h') set.add(Number(at));
+    };
+    for (const node of dom.changed) {
+      set.add(layers.of(node));
+      was(node);
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      if (!el) continue;
+      set.add(layers.of(el));
+      was(el);
+      if (el.parentElement) { set.add(layers.of(el.parentElement)); was(el.parentElement); }
+      const below = el.querySelectorAll ? el.querySelectorAll('*') : [];
+      if (below.length > 256) return null;
+      for (const down of below) { set.add(layers.of(down)); was(down); }
+    }
+    return set.size && set.size < scene.length + 1 ? set : null;
+  };
+  // A change to words alone, written into the held copy where the copy has the node: a text
+  // node changed, or an element whose children are only words had them replaced (a line
+  // typed a character at a time, either way it is written). Anything else, a node the copy
+  // has not got, children that are not only words on either side, or no held copy, and the
+  // page is walked as usual. What comes back is [copy node, words, isElement] to write in.
+  const textPatches = (session, only) => {
+    const dom = session.dom;
+    if (!dom.cloneMap || !dom.cloneRoot || !dom.changed.size) return null;
+    // An attribute change (a style, a class, a picture's address) is not words: writing
+    // words into the held copy would leave that change behind in any layer decoded from
+    // it now, frozen until a whole drawing (Greptile). One in a layer not being decoded
+    // is no worse off than it was waiting for the next drawing anyway.
+    if (dom.changedAttr.size) {
+      const layers = layersFor(session.scene);
+      for (const node of dom.changedAttr) {
+        if (only.has(layers.of(node))) return null;
+        const held = dom.cloneMap.get(node);
+        const was = held && held.getAttribute ? held.getAttribute('data-l') : null;
+        if (was && was !== 'h' && only.has(Number(was))) return null;
+      }
+    }
+    // A box that painted nothing when the copy was cut (an empty subtitle line) is marked
+    // as painting in no layer, and a subtree out of the flow is left out of the layers its
+    // mark does not cover: words patched into either would never reach a layer's markup.
+    // Those walk again, and are marked for what they now paint (Greptile).
+    const heldPaints = (copyEl) => {
+      if (!copyEl || !copyEl.getAttribute) return false;
+      const at = copyEl.getAttribute('data-l');
+      if (!at || at === 'h') return false;
+      const bit = Number(at) > 30 ? -1 : 1 << Number(at);
+      for (let up = copyEl; up; up = up.parentElement) {
+        if (dom.cloneMarks && dom.cloneMarks.loose.has(up) && !((dom.cloneMarks.paintsIn.get(up) || 0) & bit)) return false;
+      }
+      return true;
+    };
+    const patches = [];
+    for (const node of dom.changed) {
+      if (node.nodeType === 3) {
+        const copyNode = dom.cloneMap.get(node);
+        if (!copyNode || !heldPaints(node.parentElement ? dom.cloneMap.get(node.parentElement) : null)) return null;
+        patches.push([copyNode, node.nodeValue, false, node.parentElement]);
+        continue;
+      }
+      if (node.nodeType !== 1 || !node.isConnected) return null;
+      const copyEl = dom.cloneMap.get(node);
+      if (!copyEl) return null;
+      if (![...node.childNodes].every((kid) => kid.nodeType === 3)) return null;
+      if (![...copyEl.childNodes].every((kid) => kid.nodeType === 3)) return null;
+      if (!heldPaints(copyEl)) return null;
+      patches.push([copyEl, node.textContent, true, node]);
+    }
+    return patches.length ? patches : null;
+  };
   const refreshDom = (session) => {
     const dom = session.dom;
     const now = performance.now();
-    if (dom.busy || dom.broken || session.stopped || now < dom.next) return;
+    // A scene the held drawing was not cut for gets one drawing at once, ahead of the
+    // spacing the last drawing's cost imposed: every frame until then is interleaved by
+    // guess (copyFrame). One, not a run of them: a drawing that fails leaves the scene
+    // uncut-for, and retrying it in a loop on a busy page would spend the game's thread
+    // until the stall count gave the HTML up altogether (Greptile). After that one, the
+    // usual waits apply until the scene changes again.
+    const uncut = dom.sceneId !== session.sceneId && dom.triedSceneId !== session.sceneId;
+    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut)) return;
+    if (uncut) dom.triedSceneId = session.sceneId;
     // The last redraw's decoding and painting, against the long frames reported since: by now
     // (domMinIntervalMs at least) the browser has delivered any that overlapped them. A clean
     // redraw starts the doubling again from domBackoffMs.
@@ -3082,20 +3483,48 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       watchLongFrames();
       const windows = [];
       const job = { deadline: performance.now() + rec.domDeadlineMs, sliceMs: rec.domSliceMs, sliceIdleMs: rec.domSliceIdleMs, spent: 0,
-        bytes: 0, slowest: 0, cache: dom.cache, files: dom.files, pictures: dom.pictures, sizes: dom.sizes, refused: dom.refused, scale: session.scale, windows: windows,
+        bytes: 0, slowest: 0, lightOnly: dom.lightOnly, cache: dom.cache, files: dom.files, pictures: dom.pictures, sizes: dom.sizes, refused: dom.refused, scale: session.scale, windows: windows,
         stop: new AbortController(), active: 0, queue: [] };
       const scene = session.scene;
       const sceneId = session.sceneId;
+      const only = affectedLayers(session, scene);
+      job.onlyLayers = only;
+      // Words alone changed: write them into the held copy and decode only their layers,
+      // without walking the page. A typed line then costs a markup pass and one layer.
+      const patches = only ? textPatches(session, only) : null;
+      if (patches) {
+        for (const [copyNode, words, isElement, realEl] of patches) {
+          if (isElement) copyNode.textContent = words;
+          else copyNode.nodeValue = words;
+          // The copy's boxes are the sizes they were walked at: a line that grows (or
+          // clears) must give its own box, and its ancestors', their sizes now, or the
+          // raster lays the new words out in the old box.
+          for (let up = realEl; up && up.nodeType === 1; up = up.parentElement) {
+            const held = dom.cloneMap.get(up);
+            if (!held || !held.style) continue;
+            const now = getComputedStyle(up);
+            held.style.width = now.width;
+            held.style.height = now.height;
+          }
+        }
+        job.cachedClone = { root: dom.cloneRoot, marks: dom.cloneMarks, shown: dom.cloneShown, used: dom.cloneUsed };
+      }
+      dom.changed.clear();
+      dom.changedAttr.clear();
+      dom.changedAll = false;
       const width = Math.max(1, Math.round((innerWidth || 1) * session.scale));
       const height = Math.max(1, Math.round((innerHeight || 1) * session.scale));
       let images = [];
       try {
-        const pictures = await withBudget(drawPage(new Map(), innerWidth, innerHeight, job, layersFor(scene)), job);
+        const pictures = await withBudget(drawPage(patches ? new Map() : await stillsFor(session), innerWidth, innerHeight, job, layersFor(scene)), job);
         // Painted once, here, so each frame copies pixels rather than laying out HTML again. Onto
         // a canvas of this document's: Chrome marks an ImageBitmap made from a drawn page as
         // foreign, and keeps a canvas it is drawn on readable (the screenshot relies on it).
         // Each layer in an idle task of its own, as each was decoded.
-        for (const picture of pictures) {
+        for (let at = 0; at < pictures.length; at++) {
+          const picture = pictures[at];
+          // A layer this drawing did not decode again keeps the held picture of it.
+          if (only && !only.has(at)) { images.push(dom.images[at] ?? null); continue; }
           if (!picture) { images.push(null); continue; }
           await idleSlice();
           if (session.stopped) break;
@@ -3112,27 +3541,50 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           job.slowest = Math.max(job.slowest || 0, paintedFor);
           if (paintedFor > rec.domStepMaxMs) throw new Error(SLOW);
         }
-        // A drawing one of whose steps held the thread for a frame or more is not repeated for
-        // domBackoffMs: a page that costs a frame to draw costs the game one now and then, not one
-        // every second (a thousand-element HUD decodes in about 34 ms without a GPU).
-        dom.next = performance.now() + Math.max(rec.domMinIntervalMs, job.spent * rec.domCostFactor, job.slowest > rec.domStepSlowMs ? rec.domBackoffMs : 0);
+        // A drawing one of whose steps held the thread for a frame or more is spaced by what
+        // that step cost, up to domBackoffMs: a page that costs a frame to draw costs the game
+        // one now and then, not one every second (a thousand-element HUD decodes in about
+        // 34 ms without a GPU). The flat domBackoffMs it was until 29 Nov 2026 put ten seconds
+        // between drawings on any busy page, and a line being typed arrived in snapshots.
+        dom.next = performance.now() + Math.max(rec.domMinIntervalMs, job.spent * rec.domCostFactor, job.slowest > rec.domStepSlowMs ? Math.min(rec.domBackoffMs, job.slowest * rec.domCostFactor) : 0);
       } catch (error) {
-        // Over the walk's time, over budget, or refused: the HTML is left out for a while,
-        // rather than a stale picture of it held over a page that has moved on. The files the
-        // walk was fetching were cut off, and the caches forget an empty answer, so none of
-        // them is kept as missing. A step that was slow is in windows, and the check at the
-        // next look applies the wait, doubling it as it recurs.
-        for (const layer of images) if (layer) { layer.width = 0; layer.height = 0; }
-        images = [];
-        dom.next = performance.now() + (error && error.message === SLOW ? 0 : rec.domBackoffMs);
+        // Over the walk's time, over budget, or refused: the last good drawing is KEPT, and
+        // the failed one's layers are dropped. It was left out whole until 29 Nov 2026,
+        // rather than a stale picture held over a page that has moved on, but on a busy game
+        // (Mega Galaxy Garden's Chronicle) a drawing that ran slow every few seconds took
+        // the whole HUD out of the clip each time and put it back at the next success: the
+        // flicker a player reported. A picture a few seconds old is what the player nearly
+        // always still sees; nothing at all never is. The files the walk was fetching were
+        // cut off, and the caches forget an empty answer, so none of them is kept as missing.
+        // A step that was slow is in windows, and the check at the next look applies the
+        // wait, doubling it as it recurs.
+        for (const layer of images) if (layer && !dom.images.includes(layer)) { layer.width = 0; layer.height = 0; }
+        images = null;
+        // Too many layers: drawn again at once, with the smallest canvases in the page (A FEW LIVE
+        // LAYERS). Too many elements only with shadow trees walked: drawn again at once from the
+        // light DOM. Either is asked once, so a page that is still too much waits as before.
+        dom.changedAll = true;
+        dom.dirty = true;
+        let again = false;
+        if (job.crowdedBy === 'layers' && !session.crowded) { session.crowded = true; session.lastScan = -Infinity; again = true; }
+        else if (job.crowdedBy === 'elements' && job.walkedShadow && !dom.lightOnly) { dom.lightOnly = true; again = true; }
+        if (again) dom.dirty = true;
+        dom.next = performance.now() + (again || (error && error.message === SLOW) ? 0 : rec.domBackoffMs);
       }
       dom.windows = windows;
       dom.busy = false;
       if (session.stopped || dom.broken) return;
-      releaseDom(dom);
-      dom.images = images;
-      dom.sceneId = sceneId;
-      dom.any = images.some(Boolean);
+      // A failed drawing (above) leaves the held one standing.
+      if (images) {
+        const kept = new Set(images);
+        for (const layer of dom.images) if (layer && !kept.has(layer)) { layer.width = 0; layer.height = 0; }
+        dom.images = images;
+        dom.sceneEls = scene.map((item) => item.el);
+        dom.sceneId = sceneId;
+        dom.any = images.some(Boolean);
+        if (!only) dom.lastFull = performance.now();
+        if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
+      }
       dom.last = performance.now();
     };
     const idle = globalThis.requestIdleCallback;
@@ -3140,32 +3592,70 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     else nativeSetTimeout.call(globalThis, () => void run(), 0);
   };
   // Any change to the page but the probe drawPage adds for itself, or a canvas or video
-  // resizing (drawn fresh each frame anyway), is a reason to draw the HTML again. The watch
-  // stops at the first one and starts again when the page is next drawn (refreshDom).
+  // resizing (drawn fresh each frame anyway), is a reason to draw the HTML again. A change
+  // the watch did not see (the scene itself changed, the stage resized, an animation runs)
+  // is every layer's reason, through markDirty.
   const markDirty = (session) => {
     session.dom.dirty = true;
+    session.dom.changedAll = true;
     if (session.watch) { session.watch.disconnect(); session.watch = null; }
   };
   const watchPage = (session) => {
     if (session.watch || session.stopped || typeof MutationObserver !== 'function') return;
     try {
       const watch = new MutationObserver((records) => {
+        if (session.watch !== watch) return;
+        // What changed is kept, not just that something did: a change in one place (a line
+        // being typed, a counter) redraws only the layers it paints in (affectedLayers),
+        // where a whole drawing each time spaces itself seconds apart by its cost and the
+        // words arrive in snapshots. The watch stays on between drawings for that; a flood
+        // of changes gives up counting and draws the whole page, as before.
         for (const record of records) {
           const target = record.target;
           if (record.type === 'attributes' && (target instanceof HTMLCanvasElement || target instanceof HTMLVideoElement)) continue;
           if (record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].every((node) => probeHosts.has(node))) continue;
-          if (session.watch === watch) markDirty(session);
-          return;
+          session.dom.dirty = true;
+          if (session.dom.changedAll) continue;
+          session.dom.changed.add(target);
+          if (record.type === 'attributes') session.dom.changedAttr.add(target);
+          if (record.type === 'childList') for (const node of record.removedNodes) if (node.nodeType === 1) session.dom.changed.add(node);
+          if (session.dom.changed.size > 64) { session.dom.changedAll = true; session.dom.changed.clear(); }
         }
       });
-      watch.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+      const what = { subtree: true, childList: true, attributes: true, characterData: true };
+      watch.observe(document, what);
+      // A change inside a shadow root is not seen from the document, so each root is watched
+      // too, and one attached while the watch runs is a change in itself.
+      for (const root of liveRoots()) watch.observe(root, what);
+      shadowAttached = () => { if (session.watch === watch) markDirty(session); };
       session.watch = watch;
     } catch { session.watch = null; }
   };
   const rescan = (session, now) => {
-    const scene = sceneOf(session);
+    const found = sceneOf(session);
+    const media = found.map((item) => item.el);
+    const sameMedia = media.length === session.media.length && media.every((el, at) => el === session.media[at]);
+    // Baking starts only once a drawing of this set of canvases has run out of layers, so a
+    // game of stacked canvases with its HTML on top keeps every canvas live; and the baked set
+    // holds while the canvases on screen are the same ones, so two of a size never trade places.
+    if (!sameMedia) session.crowded = false;
+    // Once the page's drawing has been given up as too slow, a baked canvas's only picture
+    // went with it: every canvas is live again, or the small ones vanish from the clip.
+    if (session.dom.broken) session.crowded = false;
+    let fitted;
+    if (session.dom.broken) fitted = { live: found, baked: [] };
+    else if (!session.crowded && !found.some((item) => item.turned)) fitted = { live: found, baked: [] };
+    else if (sameMedia && session.baked.length) {
+      const keep = new Set(session.baked.map((item) => item.el));
+      for (const item of found) if (item.turned) keep.add(item.el);
+      fitted = { live: found.filter((item) => !keep.has(item.el)), baked: found.filter((item) => keep.has(item.el)) };
+    } else fitted = fitLayers(found);
+    session.media = media;
+    const { live: scene, baked } = fitted;
     const before = session.scene;
-    if (scene.length !== before.length || scene.some((item, at) => item.el !== before[at].el || item.tier !== before[at].tier)) {
+    const bakedBefore = session.baked;
+    if (scene.length !== before.length || scene.some((item, at) => item.el !== before[at].el || item.tier !== before[at].tier)
+      || baked.length !== bakedBefore.length || baked.some((item, at) => item.el !== bakedBefore[at].el)) {
       markDirty(session);
       session.sceneId++;
     }
@@ -3180,6 +3670,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       session.reshapeSince = 0;
     }
     session.scene = scene;
+    session.baked = baked;
     session.ground = groundOf();
     session.lastScan = now;
     if (!session.dom.dirty && typeof document.getAnimations === 'function') {
@@ -3237,7 +3728,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     return Math.abs((size.width / size.height) / (session.size.width / session.size.height) - 1) > 0.02;
   };
   const captureFrame = (session, now) => {
-    if (session.stopped || session.videoOff) return;
+    if (session.stopped) return;
     queueCapture((time) => captureFrame(session, time));
     if (session.reshaping) return;
     // Paced to the session's rate on any display: a frame is due every 1000 / fps ms, so a
@@ -3363,22 +3854,45 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const left = (width - pageWidth * scale) / 2;
     const top = (height - pageHeight * scale) / 2;
     const context = session.context;
-    // The HTML's layers were cut around the canvases and videos on screen when it was drawn;
-    // until it is drawn again after they change, they are drawn over it, as they stand now.
+    // The HTML's layers were cut around the canvases and videos on screen when it was drawn.
+    // Until it is drawn again after they change, the held layers stay interleaved with the
+    // media they were cut around, by element: a layer above a canvas stays above that
+    // canvas, and one below stays below, with anything new in at its place in the order.
+    // Until 29 Nov 2026 the held layers beyond the first were all drawn
+    // over the media instead, so one opaque layer among them (a loading screen's black
+    // ground, in World at War Zombies) covered every video and canvas under it from the
+    // moment the scene changed until a redraw landed, which on a thread busy loading a map
+    // was the whole load: a black clip but for the progress bar.
     const aligned = dom.sceneId === session.sceneId;
     const drawn = [];
     try {
       context.fillStyle = session.ground;
       context.fillRect(0, 0, width, height);
-      const steps = Math.max(session.scene.length, dom.images.length - 1);
-      for (let at = 0; at <= steps; at++) {
-        const layer = aligned || at === 0 ? dom.images[at] : null;
-        if (layer) context.drawImage(layer, left, top, pageWidth * scale, pageHeight * scale);
-        const item = session.scene[at];
-        if (item && drawMedia(context, item, left, top, scale)) drawn.push(item.el);
+      const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, pageHeight * scale); };
+      const paintMedia = (item) => { if (item && drawMedia(context, item, left, top, scale)) drawn.push(item.el); };
+      if (aligned || !dom.images.length) {
+        const steps = Math.max(session.scene.length, dom.images.length - 1);
+        for (let at = 0; at <= steps; at++) { paintLayer(dom.images[at]); paintMedia(session.scene[at]); }
+      } else {
+        // Held layers at the places they were cut, current media in their order now: a
+        // medium the drawing knows is preceded by every layer cut under it, and one it
+        // does not know goes where the order puts it among those it does. The ground layer
+        // goes first either way: it was cut under every medium there was, and a replacement
+        // canvas painted before it would sit under the page's own background (Greptile).
+        const heldAt = new Map(dom.sceneEls.map((el, at) => [el, at]));
+        paintLayer(dom.images[0]);
+        let layerAt = 1;
+        for (const item of session.scene) {
+          const was = heldAt.get(item.el);
+          if (was !== undefined) while (layerAt <= was) paintLayer(dom.images[layerAt++]);
+          paintMedia(item);
+        }
+        while (layerAt < dom.images.length) paintLayer(dom.images[layerAt++]);
       }
-      if (!aligned) for (let at = 1; at < dom.images.length; at++) if (dom.images[at]) context.drawImage(dom.images[at], left, top, pageWidth * scale, pageHeight * scale);
     } catch { return; /* A canvas mid-resize: the next frame tries again. */ }
+    // Right after the game's frame, which is when a WebGL canvas to be baked into the page
+    // still holds its picture (stillsFor).
+    if (session.stillsDue) session.stillsDue();
     let frame;
     const timestamp = Math.max(0, Math.round((now - session.start) * 1000));
     try {
@@ -3415,6 +3929,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const stopRecord = async (session, reason) => {
     if (session.stopped) return;
     session.stopped = true;
+    // The watch's hook into attachShadow holds the session; it goes with it.
+    shadowAttached = null;
     // Whatever the teardown meets, the recorder is let go and the page is told: one that stayed
     // held would answer every later start "busy", for as long as the page stayed open. A stop can
     // arrive mid-start, before the session has an encoder or a canvas.
@@ -3442,58 +3958,16 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     untapMedia(session);
     flushRecord(session);
   };
-  // THE PAGE'S OWN PICTURES (28 Nov 2026). Drawing the page here, HTML and all, can never be
-  // exactly what the player sees on every engine and library, and it costs the game's thread.
-  // Where the browser allows it, the page records the stage's own pixels instead (Element
-  // Capture, on opengame.io, once the player has allowed it), and asks this receiver for its
-  // sound alone: no picture is copied or encoded here then, and nothing of the page is walked.
-  // Turned back on (the player stopped sharing, or the page's capture failed), the encoder is
-  // reset and configured afresh so its next picture is a keyframe carrying its configuration,
-  // and the governor starts its count again.
-  const setRecordVideo = async (session, on) => {
-    if (session.stopped || !session.encoder) return;
-    if (!on) {
-      if (session.videoOff) return;
-      session.videoOff = true;
-      if (captureTick) { nativeCancelFrame.call(globalThis, captureTick.id); captureTick = null; }
-      if (session.watch) { session.watch.disconnect(); session.watch = null; }
-      releaseDom(session.dom);
-      session.dom.images = [];
-      session.dom.any = false;
-      try { if (session.encoder.state === 'configured') await session.encoder.flush(); } catch { /* Keep what came out. */ }
-      flushRecord(session);
-      return;
-    }
-    if (!session.videoOff) return;
-    session.videoOff = false;
-    // Reset first: an encoder only configured again may not say its configuration with its next
-    // picture, and the page needs it to tell the pictures that follow from its own.
-    try { if (session.encoder.state !== 'closed') { session.encoder.reset(); session.encoder.configure(session.config); } } catch { void stopRecord(session, 'failed'); return; }
-    const now = performance.now();
-    session.lastKey = -1;
-    session.due = -Infinity;
-    session.governed = now;
-    session.dueCount = 0;
-    session.behindCount = 0;
-    session.costSum = 0;
-    session.costCount = 0;
-    session.strained = 0;
-    session.starved = 0;
-    session.lastScan = -Infinity;
-    markDirty(session);
-    watchPage(session);
-    queueCapture((time) => captureFrame(session, time));
-  };
   const startRecord = async (origin, data) => {
     if (recording) {
       tellRecord({ id: data.id, origin: origin }, { op: 'failed', reason: 'busy' });
       return;
     }
     const session = { id: data.id, origin: origin, stopped: false, closed: false, pending: [], mix: null, taps: new Map(),
-      due: -Infinity, lastKey: -1, lastScan: -Infinity, scene: [], sceneId: 0, scale: 1, skip: new WeakSet(), ground: '#000', viewport: [0, 0], refused: 0,
+      due: -Infinity, lastKey: -1, lastScan: -Infinity, scene: [], baked: [], media: [], crowded: false, stillsDue: null, sceneId: 0, scale: 1, skip: new WeakSet(), turned: new WeakSet(), ground: '#000', viewport: [0, 0], refused: 0,
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
       dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false,
-      dom: { images: [], any: false, dirty: true, busy: false, broken: false, next: 0, last: -Infinity, sceneId: -1,
+      dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
         ...pageCaches(), windows: [], stalls: 0 },
       watch: null, mediaTaps: new Map(), mediaContext: null };
     recording = session;
@@ -3528,11 +4002,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     session.context = session.canvas.getContext('2d', { alpha: false });
     session.start = performance.now();
     session.governed = session.start;
-    // epoch: where this session's clock starts, in milliseconds on the wall clock both documents
-    // share, so the page can lay pictures it makes itself on the same clock as this sound (THE
-    // PAGE'S OWN PICTURES, below).
     tellRecord(session, { op: 'started', width: session.size.width, height: session.size.height, fps: session.fps,
-      codec: chosen.config.codec, hardware: chosen.hardware, epoch: performance.timeOrigin + session.start });
+      codec: chosen.config.codec, hardware: chosen.hardware });
     session.flusher = setInterval(() => flushRecord(session), rec.flushMs);
     watchPage(session);
     // A game that makes its sound only after the first press has no context yet, and one may
@@ -3613,7 +4084,6 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // A save asks for what is waiting first, so a replay ends on the frame that was on
       // screen when the player pressed, not up to flushMs before it.
       else if (data.op === 'flush' && recording && recording.id === data.id) void drainRecord(recording);
-      else if (data.op === 'video' && typeof data.on === 'boolean' && recording && recording.id === data.id) void setRecordVideo(recording, data.on);
       return;
     }
     if (data.type === 'volume') {

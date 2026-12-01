@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-37-every-layer-of-the-page";
+export const GAME_AUDIO_VERSION = "audio-38-never-pauses";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -4121,6 +4121,15 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     flushRecord(session);
   };
   const startRecord = async (origin, data) => {
+    // A start that lands while the last session is still letting go (its encoders are
+    // flushing, which a loaded machine can take seconds over) waits for it rather than
+    // answering busy: the page reads busy as a failure, and a fresh start a fraction
+    // later — one Record press after a replay ends — is an ordinary thing to ask.
+    if (recording && recording.stopped) {
+      const stopping = recording;
+      const deadline = performance.now() + 5000;
+      while (recording === stopping && performance.now() < deadline) await new Promise((resolve) => nativeSetTimeout.call(globalThis, resolve, 50));
+    }
     if (recording) {
       tellRecord({ id: data.id, origin: origin }, { op: 'failed', reason: 'busy' });
       return;
@@ -4289,6 +4298,28 @@ export function gameAudioRuntime(origins: string[], overrides: { recording?: Par
     .replace("__OG_RECORDING__", () => JSON.stringify({ ...RECORDING, ...overrides.recording }))
     .replace("__OG_AUDIO_PARENTS__", () => parents);
 }
+
+/**
+ * What a served document is cached by, beyond its own bytes: the version label plus a
+ * hash of the runtime as served. The label alone was the whole tag until 30 Nov 2026,
+ * and six receiver releases in a row forgot to move it, so every cached game document
+ * kept serving the audio-37 receiver — pause and all — long after the fixes deployed.
+ * A hash of the served bytes cannot be forgotten: any edit to the runtime, or to a
+ * limits value filled into it, moves the tag and the caches roll. cyrb53, two lanes.
+ */
+export function gameAudioCacheTagFor(served: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < served.length; i++) {
+    const ch = served.charCodeAt(i);
+    a = Math.imul(a ^ ch, 2654435761);
+    b = Math.imul(b ^ ch, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `${GAME_AUDIO_VERSION}-${(b >>> 0).toString(36)}${(a >>> 0).toString(36)}`;
+}
+
+export const GAME_AUDIO_CACHE_TAG = gameAudioCacheTagFor(gameAudioRuntime(["https://opengame.io"]));
 
 /** The origins a policy's frame-ancestors names, as the receiver's parent list. */
 export function frameAncestorsOf(policy: string | null): string[] {

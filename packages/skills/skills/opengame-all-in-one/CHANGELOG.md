@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.21
+
+Carries `opengame-jam` 1.1.6 and `opengame-cli` 1.9.5, which teach `opengame jam sponsors` for a game already in the jam. (1 Dec 2026)
+
 ## 1.0.20
 
 Carries `opengame-jam` 1.1.5, which asks for the link to the person's post on X for Meshy's track. (27 Nov 2026)

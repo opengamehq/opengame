@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.2
+
+- `opengame-jam` 1.1.6 and `opengame-cli` 1.9.5: a game already in the jam joins or leaves
+  sponsor tracks with `opengame jam sponsors` (CLI 0.13.14), with no new release.
+  `opengame-all-in-one` 1.0.21 carries them.
+
 ## 1.8.1
 
 - `opengame-jam` 1.1.5: Meshy's track asks for a link to the person's post on X about the game.

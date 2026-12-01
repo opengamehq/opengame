@@ -333,6 +333,33 @@ export const gameJamEntrySchema = z.object({
 });
 
 
+/** The sponsor tracks a game's standing jam entry is in, set after it was made: what
+ * `opengame jam sponsors` sends, and the Jam panel's Sponsor tracks. Every track the entry should
+ * stand in is named, with the details it asks for; a detail left out keeps the one the entry
+ * holds for that track, and a track left out is left only with `leave`. */
+export function gameJamSponsorsApiPath(gameId: string): string {
+  return `/api/v1/games/${encodeURIComponent(gameId)}/jam-entry/sponsors`;
+}
+export const gameJamSponsorsRequestSchema = z.strictObject({
+  sponsors: z.record(z.string().min(1).max(80), z.strictObject({
+    accountEmail: z.string().max(320).optional(),
+    postUrl: z.string().max(2048).optional(),
+  })).refine(value => Object.keys(value).length <= 16, "At most 16 sponsor tracks."),
+  /** The entrant means to leave the tracks the entry holds and `sponsors` leaves out. Without it
+   * such a request is refused, naming them: leaving a track takes its team's check with it. */
+  leave: z.boolean().optional(),
+});
+export type GameJamSponsorsRequest = z.infer<typeof gameJamSponsorsRequestSchema>;
+export const gameJamSponsorsSchema = z.object({
+  gameId: z.uuid(),
+  publicId: z.string().min(1),
+  entryId: z.string().min(1),
+  /** The sponsor tracks the entry stands in now. */
+  sponsors: z.array(z.string()),
+  url: z.string(),
+  message: z.string(),
+});
+
 export const gameMetadataSnapshotSchema = z.object({
   gameId: z.uuid(), revision: z.number().int().positive(),
   metadata: z.record(z.string(), z.unknown()),

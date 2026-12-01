@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-37-every-layer-of-the-page";
+export const GAME_AUDIO_VERSION = "audio-38-never-pauses";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -938,6 +938,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // How many frames this document has run callbacks in, so a wait can tell whether the thread
   // was free during it (a decode that holds the thread holds every frame back with it).
   let framesRun = 0;
+  // The timestamp of the frame whose game callbacks last ran, so a copy can tell a new
+  // painting from the same one it already took (copyFrame's duplicate skip).
+  let gameFrameAt = -Infinity;
   const markFrame = (time) => {
     if (time !== inFrame) framesRun++;
     inFrame = time;
@@ -1068,13 +1071,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     return known;
   };
-  const counted = (callback) => isSdkSampler(callback) ? callback : (time) => { if (sampling) tallyFrame(time); return callback(time); };
+  const counted = (callback) => isSdkSampler(callback) ? callback : (time) => { gameFrameAt = time; if (sampling) tallyFrame(time); return callback(time); };
   if (nativeRequestFrame && nativeCancelFrame) {
     globalThis.requestAnimationFrame = passFor(function requestAnimationFrame(callback) {
       if (typeof callback === 'function') sampleTick();
       if (!captureTick || typeof callback !== 'function') return nativeRequestFrame.call(globalThis, sampling && typeof callback === 'function' ? counted(callback) : callback);
       const sampled = sampling && !isSdkSampler(callback);
-      const id = nativeRequestFrame.call(globalThis, (time) => { markFrame(time); if (sampled && sampling) tallyFrame(time); return callback(time); });
+      const id = nativeRequestFrame.call(globalThis, (time) => { markFrame(time); gameFrameAt = time; if (sampled && sampling) tallyFrame(time); return callback(time); });
       // The game's callback is due next frame. So is the capture if it was queued between
       // frames or during this one; then it moves behind the game's. A capture queued before
       // this frame began is due in this frame, after the game's callback, and stays.
@@ -2669,6 +2672,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const rec = __OG_RECORDING__;
   const recordId = /^[A-Za-z0-9_-]{16,64}$/;
   let recording = null;
+  // Starts waiting for the last recording to let go (startRecord), so a stop can reach one.
+  const startsWaiting = new Set();
   // The part of this frame the player can see, as the parent last told it (its pinch
   // zoom crops the frame in ways this frame's own visualViewport never shows).
   let bridgeView = null;
@@ -3327,23 +3332,31 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // itself (an overlay removed with clearRect) must stay removed.
   const pickSource = (session, item, now) => {
     const el = item.el;
-    const fresh = { src: el, w: el.width, h: el.height };
+    const fresh = { src: el, w: el.width, h: el.height, alpha: true };
+    // A shed session no longer probes, so nothing it knows about the canvas is current: it is
+    // read as possibly transparent and goes through the composite, ground and all (Greptile on
+    // #2513: a canvas that started clearing under load recorded black where the page showed).
     if (session.shed) return fresh;
+    // Otherwise the last probe's reading holds between spaced probes, at most heldProbeMs old:
+    // the fast path asks for a canvas known to be opaque, and a reading of alpha only on
+    // probed frames took it about one frame in seven.
+    const known = session.heldMedia && session.heldMedia.get(el);
+    if (known) fresh.alpha = known.sawAlpha !== false;
     if (item.rect.width * item.rect.height < rec.heldMinArea || !el.width || !el.height) return fresh;
     const held = session.heldMedia || (session.heldMedia = new WeakMap());
     let st = held.get(el);
-    if (!st) { st = { canvas: null, ctx: null, at: -Infinity, seen: false, cleared: false, clearedSince: 0, unreadable: false, engaged: false, nextProbe: 0, probeEveryFrameUntil: now + rec.heldWarmupMs }; held.set(el, st); }
+    if (!st) { st = { canvas: null, ctx: null, at: -Infinity, seen: false, cleared: false, clearedSince: 0, unreadable: false, engaged: false, nextProbe: 0, probeEveryFrameUntil: now + rec.heldWarmupMs, sawAlpha: null }; held.set(el, st); }
     if (st.unreadable) return fresh;
     const mode = canvasModes.get(el);
-    if (mode && mode !== 'webgl' && mode !== 'webgl2' && mode !== 'webgpu') return fresh;
+    const holdAllowed = !mode || mode === 'webgl' || mode === 'webgl2' || mode === 'webgpu';
     const heldCopy = () => (st.canvas && st.seen && now - st.clearedSince < rec.heldMs)
-      ? { src: st.canvas, w: st.canvas.width, h: st.canvas.height } : fresh;
+      ? { src: st.canvas, w: st.canvas.width, h: st.canvas.height, alpha: st.sawAlpha !== false } : fresh;
     // Probing every frame for ever would itself cost the game a readback a frame (and
     // tipped a game into the old slow pause): every frame until a canvas has proved it
     // never clears for two seconds, every frame for good once one has cleared (its
     // paintings are the sparse ones a spaced probe would miss between), and a few times
     // a second in between is enough to catch a canvas that starts clearing later.
-    if (now >= st.probeEveryFrameUntil && !st.engaged && now < st.nextProbe) return st.cleared ? heldCopy() : fresh;
+    if (now >= st.probeEveryFrameUntil && !st.engaged && now < st.nextProbe) return st.cleared && holdAllowed ? heldCopy() : fresh;
     st.nextProbe = now + rec.heldProbeMs;
     let cleared = false;
     try {
@@ -3353,9 +3366,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       pctx.drawImage(el, 0, 0, 8, 8);
       const data = pctx.getImageData(0, 0, 8, 8).data;
       cleared = true;
+      let anyAlpha = false;
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i] || data[i + 1] || data[i + 2] || (data[i + 3] && data[i + 3] !== 255)) { cleared = false; break; }
+        if (data[i + 3] !== 255) anyAlpha = true;
+        if (data[i] || data[i + 1] || data[i + 2] || (data[i + 3] && data[i + 3] !== 255)) cleared = false;
       }
+      if (!cleared && anyAlpha) st.sawAlpha = true;
+      if (!cleared && st.sawAlpha === null && !anyAlpha) st.sawAlpha = false;
+      fresh.alpha = st.sawAlpha !== false;
     } catch {
       // A canvas that will not be read (one holding a picture from another origin without
       // CORS) taints the shared probe and would break every later reading: the probe is
@@ -3371,7 +3389,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // The held copy is refreshed on every such reading once engaged (so it is never
       // older than the last picture shown), and at most every 80 ms before that, so a
       // canvas painting every frame is not copied twice a frame for nothing.
-      if (st.engaged || !st.canvas || now - st.at > 80 || st.canvas.width !== el.width || st.canvas.height !== el.height) try {
+      if (holdAllowed && (st.engaged || !st.canvas || now - st.at > 80 || st.canvas.width !== el.width || st.canvas.height !== el.height)) try {
         if (!st.canvas) { st.canvas = new OffscreenCanvas(el.width, el.height); st.ctx = st.canvas.getContext('2d'); }
         if (st.canvas.width !== el.width) st.canvas.width = el.width;
         if (st.canvas.height !== el.height) st.canvas.height = el.height;
@@ -3382,7 +3400,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     if (st.seen) st.engaged = true;
     if (!st.clearedSince) st.clearedSince = now;
-    return heldCopy();
+    return holdAllowed ? heldCopy() : fresh;
   };
   const drawMedia = (session, now, context, item, left, top, scale) => {
     const el = item.el;
@@ -4000,6 +4018,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const copyFrame = (session, now, encoder) => {
     const dom = session.dom;
     if (!session.scene.length && !dom.any) return;
+    // A frame the game did not repaint, with the page unchanged too, is the same picture
+    // again: while the encoder is behind, encoding it again only deepens the queue that
+    // steps the recording down. The next real frame's timestamp carries the duration.
+    if (!session.forceFrame && gameFrameAt > -Infinity && gameFrameAt === session.lastGameFrameAt && !dom.dirty && dom.images === session.lastImages && !session.stillsDue && encoder.encodeQueueSize > 1 && now - session.lastEncodeAt < 250) return;
     const { width, height } = session.size;
     const view = viewRect();
     const pageWidth = view.width || width;
@@ -4020,7 +4042,32 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // was the whole load: a black clip but for the progress bar.
     const aligned = dom.sceneId === session.sceneId;
     const drawn = [];
-    try {
+    // One canvas filling the view with nothing over it needs no composite at all: the
+    // frame is wrapped straight from it (or from its held copy), which is the zero-copy
+    // path most engine games take through most of a play. It is only taken when the
+    // source already is the picture's size, the canvas carries no filter, blend or
+    // translucency a composite would apply, and nothing paints in a layer above it; and
+    // only once a probe has seen no alpha in it. That holds with no ground layer as well:
+    // the composite also fills the page's own background colour under the canvas, and a
+    // page whose layers were switched off for drawing slowly has no ground layer while
+    // its background still shows through a transparent canvas (Greptile on
+    // opengamehq/opengame#71: black holes in a clip of a game on a coloured page).
+    const sole = session.scene.length === 1 ? session.scene[0] : null;
+    let fast = null;
+    if (!session.noFast && sole && sole.el instanceof HTMLCanvasElement && !session.baked.length) {
+      const r = sole.rect;
+      // The whole view, at its place in it: a canvas larger than the view or shifted
+      // partly off it would be cropped by a composite, and wrapping it straight would
+      // record the whole canvas instead of the visible crop (Greptile).
+      const vx = view.fromBridge ? view.left : 0, vy = view.fromBridge ? view.top : 0;
+      const covers = Math.abs(r.left - vx) <= 1 && Math.abs(r.top - vy) <= 1 && Math.abs(r.width - pageWidth) <= 1 && Math.abs(r.height - pageHeight) <= 1;
+      const above = dom.images.some((layer, at) => at >= 1 && layer);
+      if (covers && !above && sole.alpha >= 0.999 && sole.filter === 'none' && sole.blend === 'source-over') {
+        const picked = pickSource(session, sole, now);
+        if (picked.w === width && picked.h === height && Math.abs(picked.w / picked.h - r.width / r.height) < 0.01 && !picked.alpha) fast = picked;
+      }
+    }
+    if (!fast) try {
       context.fillStyle = session.ground;
       context.fillRect(0, 0, width, height);
       const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, pageHeight * scale); };
@@ -4058,8 +4105,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     let frame;
     const timestamp = Math.max(0, Math.round((now - session.start) * 1000));
     try {
-      frame = new VideoFrame(session.canvas, { timestamp: timestamp, duration: Math.round(1e6 / session.fps) });
+      frame = new VideoFrame(fast ? fast.src : session.canvas, { timestamp: timestamp, duration: Math.round(1e6 / session.fps) });
     } catch (error) {
+      if (fast) { session.noFast = true; return; }
       // A picture the browser will not let leave this document. Each source in it is tried
       // alone and only the ones refused are left out from now on: a game's own canvas holding
       // a sprite from a CDN without CORS is refused, while the page's layers, which Chrome
@@ -4085,6 +4133,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const key = session.lastKey < 0 || timestamp - session.lastKey >= rec.keyframeSeconds * 1e6;
       encoder.encode(frame, { keyFrame: key });
       if (key) session.lastKey = timestamp;
+      session.lastGameFrameAt = gameFrameAt;
+      session.lastEncodeAt = now;
+      session.lastImages = dom.images;
     } catch { /* The next frame tries again. */ }
     frame.close();
   };
@@ -4096,6 +4147,15 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // Whatever the teardown meets, the recorder is let go and the page is told: one that stayed
     // held would answer every later start "busy", for as long as the page stayed open. A stop can
     // arrive mid-start, before the session has an encoder or a canvas.
+    // A stop in a stretch of skipped duplicates would otherwise end the clip at the
+    // last encoded frame, losing the tail (and its sound's alignment with it): one
+    // last frame is copied and encoded at the stop's own time first.
+    try {
+      if (session.encoder && session.encoder.state === 'configured' && session.canvas && performance.now() - session.lastEncodeAt > 1000 / session.fps) {
+        session.forceFrame = true;
+        try { copyFrame(session, performance.now(), session.encoder); } finally { session.forceFrame = false; }
+      }
+    } catch { /* The clip keeps what it has. */ }
     try { await teardownRecord(session); } catch { /* Let go below. */ }
     session.closed = true;
     if (recording === session) { recording = null; bridgeView = null; }
@@ -4121,6 +4181,26 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     flushRecord(session);
   };
   const startRecord = async (origin, data) => {
+    // A start that lands while the last session is still letting go (its encoders are
+    // flushing, which a loaded machine can take seconds over) waits for it rather than
+    // answering busy: the page reads busy as a failure, and a fresh start a fraction
+    // later — one Record press after a replay ends — is an ordinary thing to ask.
+    // A stop for it can arrive during that wait, before it is the recording a stop names, so
+    // the wait is listed where the stop looks and a stop ends it there (Greptile on
+    // opengamehq/opengame#71: the start went on afterwards and recorded unasked).
+    if (recording && recording.stopped) {
+      const stopping = recording;
+      const waiting = { id: data.id, origin: origin, stopped: false };
+      startsWaiting.add(waiting);
+      const deadline = performance.now() + 5000;
+      try {
+        while (recording === stopping && !waiting.stopped && performance.now() < deadline) await new Promise((resolve) => nativeSetTimeout.call(globalThis, resolve, 50));
+      } finally { startsWaiting.delete(waiting); }
+      if (waiting.stopped) {
+        tellRecord(waiting, { op: 'stopped', reason: 'asked' });
+        return;
+      }
+    }
     if (recording) {
       tellRecord({ id: data.id, origin: origin }, { op: 'failed', reason: 'busy' });
       return;
@@ -4128,7 +4208,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const session = { id: data.id, origin: origin, stopped: false, closed: false, pending: [], mix: null, taps: new Map(),
       due: -Infinity, lastKey: -1, lastScan: -Infinity, scene: [], baked: [], media: [], crowded: false, stillsDue: null, sceneId: 0, scale: 1, skip: new WeakSet(), turned: new WeakSet(), ground: '#000', viewport: [0, 0], refused: 0,
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
-      dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, shed: false,
+      dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, shed: false, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
       dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
         ...pageCaches(), windows: [], stalls: 0 },
       watch: null, mediaTaps: new Map(), mediaContext: null };
@@ -4244,6 +4324,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (data.op === 'start') { bridgeView = parseBridgeView(data.view); void startRecord(event.origin, data); }
       else if (data.op === 'view' && recording && recording.id === data.id) { bridgeView = parseBridgeView(data.view); markDirty(recording); }
       else if (data.op === 'stop' && recording && recording.id === data.id) void stopRecord(recording, 'asked');
+      else if (data.op === 'stop') { for (const waiting of startsWaiting) if (waiting.id === data.id) waiting.stopped = true; }
       // A save asks for what is waiting first, so a replay ends on the frame that was on
       // screen when the player pressed, not up to flushMs before it.
       else if (data.op === 'flush' && recording && recording.id === data.id) void drainRecord(recording);
@@ -4289,6 +4370,28 @@ export function gameAudioRuntime(origins: string[], overrides: { recording?: Par
     .replace("__OG_RECORDING__", () => JSON.stringify({ ...RECORDING, ...overrides.recording }))
     .replace("__OG_AUDIO_PARENTS__", () => parents);
 }
+
+/**
+ * What a served document is cached by, beyond its own bytes: the version label plus a
+ * hash of the runtime as served. The label alone was the whole tag until 30 Nov 2026,
+ * and six receiver releases in a row forgot to move it, so every cached game document
+ * kept serving the audio-37 receiver — pause and all — long after the fixes deployed.
+ * A hash of the served bytes cannot be forgotten: any edit to the runtime, or to a
+ * limits value filled into it, moves the tag and the caches roll. cyrb53, two lanes.
+ */
+export function gameAudioCacheTagFor(served: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < served.length; i++) {
+    const ch = served.charCodeAt(i);
+    a = Math.imul(a ^ ch, 2654435761);
+    b = Math.imul(b ^ ch, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `${GAME_AUDIO_VERSION}-${(b >>> 0).toString(36)}${(a >>> 0).toString(36)}`;
+}
+
+export const GAME_AUDIO_CACHE_TAG = gameAudioCacheTagFor(gameAudioRuntime(["https://opengame.io"]));
 
 /** The origins a policy's frame-ancestors names, as the receiver's parent list. */
 export function frameAncestorsOf(policy: string | null): string[] {

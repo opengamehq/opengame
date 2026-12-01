@@ -182,10 +182,14 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
   handle: { args: "<name>", description: "Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings.", flags: [
     { name: "yes", type: "boolean", description: "Rename without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame handle stormcaller", "opengame handle stormcaller --yes --json"] },
-  jam: { args: "<withdraw|reenter>", description: "Withdraw the linked game's jam entry, freeing its place, or put a withdrawn one back while the jam is open, as your jam entries page does. Unpublish a live one first. Needs a token with submit; opengame login has it.", flags: [
+  jam: { args: "<withdraw|reenter|sponsors>", description: "Withdraw the linked game's jam entry, freeing its place, or put a withdrawn one back while the jam is open, as your jam entries page does. Unpublish a live one first. sponsors sets the standing entry's sponsor tracks. Needs a token with submit; opengame login has it.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
-    { name: "yes", type: "boolean", description: "Withdraw without the question a person is asked. Required for agents and scripts." }, stdin, json],
-    examples: ["opengame jam withdraw", "opengame jam reenter --game <id> --json", "opengame jam withdraw --yes --json"] },
+    { name: "yes", type: "boolean", description: "Withdraw without the question a person is asked, or with sponsors, leave the tracks --sponsor leaves out. Required for agents and scripts." },
+    { name: "sponsor", type: "string", description: "With sponsors: every sponsor track the entry should be in, separated by commas, or none. Each needs a model from its sponsor in the game's models (opengame details --models). A track the entry is in and you leave out is left only with --yes." },
+    { name: "sponsor-email", type: "string", description: "With sponsors: the email of the account you used at each sponsor, as sponsor=email, separated by commas. Needed for a track the entry is not in yet." },
+    { name: "sponsor-post", type: "string", description: "With sponsors: a link to your post on X about the game, for a track that asks for one, such as Meshy's, as sponsor=link, separated by commas." }, stdin, json],
+    examples: ["opengame jam withdraw", "opengame jam reenter --game <id> --json", "opengame jam withdraw --yes --json",
+      "opengame jam sponsors --sponsor meshy --sponsor-email meshy=you@example.com --sponsor-post meshy=https://x.com/you/status/123 --json"] },
   achievements: { args: "[retire <id>]", description: "List the linked game's achievements, active and retired, or retire one. Players keep what they unlocked, and the game can no longer award a retired one. Retiring needs a token with deploy and submit; opengame login has them.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "yes", type: "boolean", description: "Retire without the question a person is asked. Required for agents and scripts." }, stdin, json],

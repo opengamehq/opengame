@@ -6451,6 +6451,54 @@
         ],
         "additionalProperties": false
       },
+      "JamSponsorsResult": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sponsors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "publicId",
+          "entryId",
+          "sponsors",
+          "url",
+          "message"
+        ],
+        "additionalProperties": false
+      },
       "PreviewGrant": {
         "type": "object",
         "required": [
@@ -20623,6 +20671,274 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/jam-entry/reenter' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
+    "/api/v1/games/{id}/jam-entry/sponsors": {
+      "put": {
+        "tags": [
+          "Jams"
+        ],
+        "operationId": "setJamEntrySponsors",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Set a jam entry's sponsor tracks",
+        "description": "Set which sponsor tracks this game's standing jam entry is in, as Sponsor tracks does in the game's Jam panel, through the same function. Name every track the entry should be in. A track the entry holds and the body leaves out is left only with `leave: true`; without it the request is refused naming that track, since leaving takes its team's check with it. Each track needs a model from its maker in the game's Made with list (`PATCH /api/v1/games/{id}/details` sets it), the email of the account used at the sponsor, and for a track that asks for one (Meshy's) a link to a post on X about the game. These are asked of a track being added; a track the entry already holds keeps what it has when a detail is left out. A track a reviewer took the entry out of stays out whether it is named or not. Requires the `submit` scope on this game. What `opengame jam sponsors` sends.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sponsors"
+                ],
+                "properties": {
+                  "sponsors": {
+                    "type": "object",
+                    "maxProperties": 16,
+                    "propertyNames": {
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "description": "Every sponsor track the entry should be in, keyed by the track's key from `GET /api/v1/jams/{slug}/form`, each with the details it asks for. Empty, with `leave: true`, takes the entry out of every track.",
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "accountEmail": {
+                          "type": "string",
+                          "maxLength": 320,
+                          "description": "The email of the account used at the sponsor, so its team can check the entry. Left out, the one the entry holds for this track is kept.",
+                          "examples": [
+                            "you@example.com"
+                          ]
+                        },
+                        "postUrl": {
+                          "type": "string",
+                          "maxLength": 2048,
+                          "description": "A link to one post on X about the game, for a track that asks for one (Meshy's). An `x.com` or `twitter.com` link is stored as `https://x.com/<handle>/status/<id>`. Left out, the one the entry holds for this track is kept.",
+                          "examples": [
+                            "https://x.com/you/status/123"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "leave": {
+                    "type": "boolean",
+                    "description": "Leave the tracks the entry holds and `sponsors` leaves out. What `opengame jam sponsors --yes` sends."
+                  }
+                }
+              },
+              "example": {
+                "sponsors": {
+                  "meshy": {
+                    "accountEmail": "you@example.com",
+                    "postUrl": "https://x.com/you/status/123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved. The sponsor tracks the entry is in now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JamSponsorsResult"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
+                  "sponsors": [
+                    "meshy"
+                  ],
+                  "url": "https://opengame.io/settings/games/tq7m4x2k9p",
+                  "message": "The entry is in the sponsor tracks meshy."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the body is not `sponsors` as an object keyed by track, with at most `accountEmail` and `postUrl` as text under each, or it names more than 16 tracks, or `leave` is not a boolean. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Name each sponsor track with its details, as {\"sponsors\":{\"meshy\":{\"accountEmail\":\"you@example.com\",\"postUrl\":\"https://x.com/you/status/123\"}}}. With \"leave\":true, a track the entry holds and this leaves out is left."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, or a browser request came from another site. `jam_entry_held` is re-entry's, and is not sent here. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot change a jam entry. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`jam_entry_not_found`: the game has no entry standing in a jam. `game_not_found`: no game with this UUID or public ID is in your account, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "jam_entry_not_found",
+                  "message": "This game has no entry standing in a jam, so it has no sponsor tracks to change."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`invalid_jam_answers`: a track the body names is not one this jam takes, or is missing what it asks for: a model from its maker in the game's Made with list, the email of the account used at the sponsor (a whole address), or for Meshy's track a link to a post on X. The message names the track. Also sent when the body leaves out a track the entry holds without `leave: true`, naming it. `jam_closed`: the jam has stopped taking entries, so the entry stays in the tracks it was judged in. Nothing changed. `withdraw_closed`, `withdraw_live`, `reenter_closed`, `at_entry_limit`, `jam_entry_taken` and `kind_not_in_jam` are withdrawal's and re-entry's, and are not sent here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_jam_answers",
+                  "message": "Best use of Meshy AI asks for a link to your post on X about the game. It looks like https://x.com/you/status/123.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over `platform.manifest.bytesMax` (65536) bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not read the entry, its jam or the game's models, jam entries are paused for a moment, or the save failed, so the entry is in the tracks it was in. Try again in a moment. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not read this game’s jam entries. Try again in a moment.",
+                  "retry": "later"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request PUT \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/jam-entry/sponsors' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"sponsors\": {\n    \"meshy\": {\n      \"accountEmail\": \"you@example.com\",\n      \"postUrl\": \"https://x.com/you/status/123\"\n    }\n  }\n}'"
           }
         ]
       }

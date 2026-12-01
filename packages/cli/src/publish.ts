@@ -64,19 +64,25 @@ export function publishAnswers(flags: Flags): PublishAnswers {
   else if (jamFlags.length) {
     if (typeof flags.track !== "string") throw new CliError("jam_answers_required", "Name the jam track with --track. opengame jams <slug> lists them.", EXIT.input);
     const sponsors = list(flags.sponsor);
-    const sponsorEmails: Record<string, string> = {};
-    for (const pair of list(flags["sponsor-email"])) {
-      // At the first "=", so an address with one of its own keeps the rest of it.
-      const at = pair.indexOf("=");
-      const sponsor = at < 0 ? "" : pair.slice(0, at).trim(), email = at < 0 ? "" : pair.slice(at + 1).trim();
-      if (!sponsor || !email) throw new CliError("invalid_flag", "Use --sponsor-email sponsor=email, separated by commas for several, as in --sponsor-email fal=you@example.com.", EXIT.input);
-      sponsorEmails[sponsor] = email;
-    }
+    const sponsorEmails = sponsorEmailsFlag(flags["sponsor-email"]);
     const missing = sponsors.filter(sponsor => !sponsorEmails[sponsor]);
     if (missing.length) throw new CliError("jam_answers_required", `Add the email of the account you used at ${missing.join(" and ")}, so its team can verify the entry: --sponsor-email ${missing[0]}=you@example.com.`, EXIT.input);
     answers.jam = { track: flags.track, models: list(flags.models), sponsors, sponsorEmails, sponsorPosts: sponsorPostsFlag(flags["sponsor-post"]) };
   }
   return answers;
+}
+
+/** `--sponsor-email sponsor=email`: comma separated pairs, split at the first "=", so an
+ * address with one of its own keeps the rest of it. */
+export function sponsorEmailsFlag(value: string | boolean | undefined): Record<string, string> {
+  const emails: Record<string, string> = {};
+  for (const pair of list(value)) {
+    const at = pair.indexOf("=");
+    const sponsor = at < 0 ? "" : pair.slice(0, at).trim(), email = at < 0 ? "" : pair.slice(at + 1).trim();
+    if (!sponsor || !email) throw new CliError("invalid_flag", "Use --sponsor-email sponsor=email, separated by commas for several, as in --sponsor-email fal=you@example.com.", EXIT.input);
+    emails[sponsor] = email;
+  }
+  return emails;
 }
 
 /**

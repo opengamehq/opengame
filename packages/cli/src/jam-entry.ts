@@ -1,15 +1,17 @@
-import { EXIT, gameJamEntryApiPath, gameJamEntrySchema } from "@opengame/protocol";
+import { EXIT, gameJamEntryApiPath, gameJamEntrySchema, gameJamSponsorsApiPath, gameJamSponsorsSchema } from "@opengame/protocol";
 import { activeToken } from "./credentials";
 import { linkedGameId, readGame } from "./games";
 import { Api, ApiError } from "./http";
 import { CliError, Output, agentMode, terminalText } from "./output";
 import { confirm } from "./prompt";
+import { sponsorEmailsFlag, sponsorPostsFlag } from "./publish";
 
 type Flags = Record<string, string | boolean>;
 
 /**
  * `opengame jam withdraw` and `opengame jam reenter`: Withdraw and Re-enter on the website's
- * jam entries page, for the linked game or `--game`. The server finds the game's entry and
+ * jam entries page, for the linked game or `--game`. `opengame jam sponsors` is the game's Jam
+ * panel's Sponsor tracks: which sponsor tracks the standing entry is in, with what each asks. The server finds the game's entry and
  * runs the page's own functions, so the kickoff, the entry allowance and the account checks
  * refuse here exactly as there, in the same words.
  *
@@ -18,9 +20,15 @@ type Flags = Record<string, string | boolean>;
  * asked about.
  */
 export async function jamEntryCommand(action: string | undefined, root: string, flags: Flags, output: Output) {
-  if (action !== "withdraw" && action !== "reenter") {
-    throw new CliError("jam_action_required", "Say what to do with the linked game's jam entry: opengame jam withdraw, or opengame jam reenter.", EXIT.input, { next: "opengame jam --help" });
+  if (action !== "withdraw" && action !== "reenter" && action !== "sponsors") {
+    throw new CliError("jam_action_required", "Say what to do with the linked game's jam entry: opengame jam withdraw, opengame jam reenter, or opengame jam sponsors.", EXIT.input, { next: "opengame jam --help" });
   }
+  const sponsorFlags = ["sponsor", "sponsor-email", "sponsor-post"].filter(name => flags[name] !== undefined);
+  if (action !== "sponsors" && sponsorFlags.length) {
+    throw new CliError("unsupported_flag", `opengame jam ${action} does not use ${sponsorFlags.map(f => `--${f}`).join(", ")}. Those are for opengame jam sponsors.`, EXIT.input, { next: "opengame jam --help" });
+  }
+  /* Read before any request, so a typo in a pair costs nothing. */
+  const sponsors = action === "sponsors" ? sponsorsBody(flags) : null;
   const api = new Api();
   try {
     const active = await activeToken(api.origin, Boolean(flags["token-stdin"]));
@@ -31,6 +39,22 @@ export async function jamEntryCommand(action: string | undefined, root: string, 
     const id = requested ?? await linkedGameId(api, token, root);
     if (!id) throw new CliError("not_linked", `Run this in a linked folder, or name the game with opengame jam ${action} --game <id>.`);
     const game = await readGame(api, token, id);
+
+    if (action === "sponsors") {
+      let raw: Record<string, unknown>;
+      try { raw = await api.json(gameJamSponsorsApiPath(game.id), { token, method: "PUT", body: { sponsors, ...(flags.yes ? { leave: true } : {}) } }); }
+      catch (error) {
+        if (error instanceof ApiError && error.code === "api_unavailable") {
+          throw new CliError("edit_unavailable", `This OpenGame server cannot change a jam entry's sponsor tracks from the CLI yet. Use the game's page: ${api.origin}/settings/games/${game.publicId}`, 5, { retry: "after-fix" });
+        }
+        throw error;
+      }
+      const parsed = gameJamSponsorsSchema.safeParse(raw);
+      if (!parsed.success) throw new CliError("invalid_response", "The sponsor tracks were changed, but the answer could not be read. Check the game's page.", 5);
+      const done = parsed.data;
+      output.emit({ type: "result", command: "jam", data: { ...done, action, message: `${terminalText(done.message)}\n${done.url}` } });
+      return;
+    }
 
     if (action === "withdraw" && !flags.yes) {
       const person = !output.json && !agentMode() && Boolean(process.stdin.isTTY);
@@ -56,4 +80,31 @@ export async function jamEntryCommand(action: string | undefined, root: string, 
     const done = parsed.data;
     output.emit({ type: "result", command: "jam", data: { ...done, action, message: `${terminalText(done.message)}\n${done.url}` } });
   } finally { await api.close(); }
+}
+
+/**
+ * The body `opengame jam sponsors` sends: every track named with --sponsor, each with the email
+ * and post the other two flags give it. `--sponsor none` names none. A detail left out is the
+ * one the entry already holds for that track, which only the server can read, so a track newly
+ * added without its email is refused there, in a sentence naming it. A track the entry holds and
+ * the list leaves out is left only with --yes; without it the server names it and changes
+ * nothing, since `--sponsor meshy` is easily typed to mean "add meshy".
+ */
+function sponsorsBody(flags: Flags): Record<string, { accountEmail?: string; postUrl?: string }> {
+  if (typeof flags.sponsor !== "string") {
+    throw new CliError("jam_answers_required", "Name every sponsor track the entry should be in with --sponsor, separated by commas, or --sponsor none to leave them all. opengame jams <slug> lists them.", EXIT.input, { next: "opengame jam --help" });
+  }
+  const keys = flags.sponsor.trim().toLowerCase() === "none" ? [] : [...new Set(flags.sponsor.split(",").map(key => key.trim().toLowerCase()).filter(Boolean))];
+  /* An empty variable or a stray comma is not "none": leaving every track is said in words. */
+  if (!keys.length && flags.sponsor.trim().toLowerCase() !== "none") {
+    throw new CliError("invalid_flag", "Name the sponsor tracks with --sponsor, separated by commas, or --sponsor none to leave them all.", EXIT.input);
+  }
+  const emails = sponsorEmailsFlag(flags["sponsor-email"]), posts = sponsorPostsFlag(flags["sponsor-post"]);
+  const stray = [...Object.keys(emails), ...Object.keys(posts)].map(key => key.toLowerCase()).filter(key => !keys.includes(key));
+  if (stray.length) throw new CliError("invalid_flag", `Add ${stray[0]} to --sponsor before giving its details.`, EXIT.input);
+  const find = (record: Record<string, string>, key: string) => Object.entries(record).find(([name]) => name.toLowerCase() === key)?.[1];
+  return Object.fromEntries(keys.map(key => {
+    const accountEmail = find(emails, key), postUrl = find(posts, key);
+    return [key, { ...(accountEmail ? { accountEmail } : {}), ...(postUrl ? { postUrl } : {}) }];
+  }));
 }

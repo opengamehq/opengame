@@ -11,7 +11,7 @@ import { once } from "node:events";
 import type { CreatorGame } from "@opengame/protocol";
 
 /**
- * `opengame jam withdraw` and `opengame jam reenter` against a stand-in server: what each
+ * `opengame jam withdraw`, `opengame jam reenter` and `opengame jam sponsors` against a stand-in server: what each
  * sends and prints, and that a withdrawal sends nothing without --yes. Who may do either is
  * the server's, and the website's own route tests hold it.
  */
@@ -23,14 +23,22 @@ const game: CreatorGame = { id: GAME, publicId: "tiderunner", title: "Tide runne
 type Answer = { status: number; body: unknown };
 
 async function fake() {
-  const state = { requests: [] as { method: string; url: string }[], answer: null as Answer | null };
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+  const state = { requests: [] as { method: string; url: string; body?: unknown }[], answer: null as Answer | null };
+  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     assert.equal(req.headers.authorization, `Bearer ${token}`);
-    state.requests.push({ method: req.method!, url: req.url! });
+    let text = "";
+    for await (const chunk of req) text += chunk;
+    state.requests.push({ method: req.method!, url: req.url!, ...(text ? { body: JSON.parse(text) } : {}) });
     res.setHeader("content-type", "application/json");
     const send = (answer: Answer) => { res.statusCode = answer.status; res.end(JSON.stringify(answer.body)); };
+    if (req.method === "PUT" && req.url === `/api/v1/games/${GAME}/jam-entry/sponsors`) {
+      const keys = Object.keys((state.requests.at(-1)!.body as { sponsors: Record<string, unknown> }).sponsors);
+      return send(state.answer ?? { status: 200, body: { apiVersion: "1", gameId: GAME, publicId: "tiderunner", entryId: "e1", sponsors: keys,
+        url: "https://opengame.io/settings/games/tiderunner", message: keys.length ? `The entry is in the sponsor tracks ${keys.join(", ")}.` : "The entry is in no sponsor track." } });
+    }
+    if (req.method === "PUT" && req.url === "/api/v1/games/tiderunner/jam-entry/sponsors") return send({ status: 404, body: { error: "game_not_found", message: "This game was not found in your account." } });
     if (req.method === "GET" && (req.url === `/api/v1/games/${GAME}` || req.url === "/api/v1/games/tiderunner")) return send({ status: 200, body: { game } });
-    const act = req.url?.match(new RegExp(`^/api/v1/games/${GAME}/jam-entry/(withdraw|reenter)$`))?.[1];
+    const act = req.url?.match(new RegExp(`^/api/v1/games/(?:${GAME}|tiderunner)/jam-entry/(withdraw|reenter)$`))?.[1];
     if (req.method === "POST" && act) {
       return send(state.answer ?? { status: 200, body: { apiVersion: "1", gameId: GAME, publicId: "tiderunner", entryId: "e1", entered: act === "reenter",
         url: "https://opengame.io/jam/entries", message: act === "reenter" ? "That entry is back in the jam, with the same reference and the same build." : "That entry is out of the jam and its place is free." } });
@@ -73,13 +81,18 @@ test("withdraw asks an agent for --yes and sends nothing until it has it; reente
     const asked = await last("jam", "withdraw");
     assert.deepEqual([asked.code, asked.event.code, asked.event.next], [2, "confirmation_required", "opengame jam withdraw --yes"]);
     assert.ok(!server.requests.some(r => r.method === "POST"));
+    assert.match(asked.event.message, /^Withdrawing takes Tide runner out of the jam/, "the title is read for the confirmation");
+    const reads = server.requests.length;
     const out = await last("jam", "withdraw", "--yes");
     assert.equal(out.code, 0);
     assert.deepEqual([out.event.data.action, out.event.data.entered], ["withdraw", false]);
     assert.match(out.event.data.message, /^That entry is out of the jam/);
     const back = await cli(server.origin, tmpdir())("jam", "reenter", "--game", "tiderunner");
     assert.equal(back.code, 0);
-    assert.deepEqual(server.requests.filter(r => r.method === "POST").map(r => r.url), [`/api/v1/games/${GAME}/jam-entry/withdraw`, `/api/v1/games/${GAME}/jam-entry/reenter`]);
+    assert.deepEqual(server.requests.filter(r => r.method === "POST").map(r => r.url), [`/api/v1/games/${GAME}/jam-entry/withdraw`, "/api/v1/games/tiderunner/jam-entry/reenter"]);
+    /* Both endpoints ask for `submit` alone and a game read asks for `read` or `deploy`: a read
+       first refused a token made only to enter games (opengamehq/opengame#71). */
+    assert.ok(!server.requests.slice(reads).some(r => r.method === "GET"), "no read of the game before a confirmed withdrawal or a re-entry");
   } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
 });
 
@@ -100,5 +113,50 @@ test("the server's refusal is printed in its words, with the shared table's exit
     server.answer = { status: 404, body: { error: "not_found", message: "Not found." } };
     const older = await cli(server.origin, root)("jam", "reenter");
     assert.deepEqual([older.code, older.event.code], [5, "edit_unavailable"]);
+  } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+/* Sponsor tracks on an entry that already stands (20261130235500): every track named, each with
+   the details given for it, and nothing sent for a pair that names a track not in --sponsor. */
+test("jam sponsors sends every track named with its details, and refuses a stray pair before any request", async () => {
+  const server = await fake();
+  const root = await linkedFolder(server.origin);
+  try {
+    const last = cli(server.origin, root);
+    const bare = await last("jam", "sponsors");
+    assert.deepEqual([bare.code, bare.event.code], [2, "jam_answers_required"]);
+    const stray = await last("jam", "sponsors", "--sponsor", "fal", "--sponsor-email", "meshy=a@b.co");
+    assert.deepEqual([stray.code, stray.event.code], [2, "invalid_flag"]);
+    const wrongPost = await last("jam", "sponsors", "--sponsor", "meshy", "--sponsor-post", "meshy=https://x.com/maker");
+    assert.deepEqual([wrongPost.code, wrongPost.event.code], [2, "invalid_flag"]);
+    const comma = await last("jam", "sponsors", "--sponsor", ",");
+    assert.deepEqual([comma.code, comma.event.code], [2, "invalid_flag"], "a stray comma is not none");
+    const misplaced = await last("jam", "withdraw", "--yes", "--sponsor", "fal");
+    assert.deepEqual([misplaced.code, misplaced.event.code], [2, "unsupported_flag"]);
+    assert.ok(!server.requests.some(r => r.method !== "GET"), "nothing is sent for a line that cannot be right");
+
+    const out = await last("jam", "sponsors", "--sponsor", "Meshy,fal", "--sponsor-email", "meshy=Maker@Example.com",
+      "--sponsor-post", "meshy=https://twitter.com/maker/status/1993000000000000001?s=20");
+    assert.equal(out.code, 0);
+    assert.deepEqual(out.event.data.sponsors, ["meshy", "fal"]);
+    assert.match(out.event.data.message, /^The entry is in the sponsor tracks meshy, fal\./);
+    const sent = server.requests.find(r => r.method === "PUT")!;
+    assert.deepEqual(sent.body, { sponsors: { meshy: { accountEmail: "Maker@Example.com", postUrl: "https://x.com/maker/status/1993000000000000001" }, fal: {} } },
+      "fal keeps what the entry holds, which is the server's to read");
+    /* The endpoint asks for `submit` alone and a game read asks for `read` or `deploy`, so a
+       read first would refuse a token made only to enter games (opengamehq/opengame#71). */
+    assert.ok(!server.requests.some(r => r.method === "GET" && r.url.startsWith("/api/v1/games/")), "no read of the game before the sponsor tracks");
+    const byPublicId = await last("jam", "sponsors", "--game", "tiderunner", "--sponsor", "fal");
+    assert.deepEqual([byPublicId.code, byPublicId.event.code], [3, "game_not_found"], "a public id goes to the endpoint as it is, with no read first");
+    assert.equal(server.requests.at(-1)!.url, "/api/v1/games/tiderunner/jam-entry/sponsors");
+
+    const none = await last("jam", "sponsors", "--sponsor", "none", "--yes");
+    assert.equal(none.code, 0);
+    assert.deepEqual(server.requests.filter(r => r.method === "PUT").at(-1)!.body, { sponsors: {}, leave: true }, "--yes is what leaves a track");
+
+    server.answer = { status: 409, body: { error: "invalid_jam_answers", message: "Best use of Meshy AI needs a model from Meshy AI in your game’s Made with list. Add it there first, then choose the track.", retry: "after-fix" } };
+    const refused = await last("jam", "sponsors", "--sponsor", "meshy");
+    assert.deepEqual([refused.code, refused.event.code], [2, "invalid_jam_answers"]);
+    assert.match(refused.event.message, /Made with/);
   } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
 });

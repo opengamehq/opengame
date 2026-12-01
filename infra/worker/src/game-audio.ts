@@ -26,10 +26,10 @@ export const GAME_AUDIO_VERSION = "audio-37-every-layer-of-the-page";
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
 const RECORDING = (({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldMs, heldMinArea, reshapeMs,
+  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldMs, heldMinArea, heldProbeMs, heldWarmupMs, shedFpsMin, reshapeMs,
   hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }) =>
   ({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldMs, heldMinArea, reshapeMs,
+    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldMs, heldMinArea, heldProbeMs, heldWarmupMs, shedFpsMin, reshapeMs,
     hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }))(limits.play.recording);
 
 /** The frame-rate sample (`limits.analytics.frameRate`), less the page's own cap. */
@@ -2481,8 +2481,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     sheet.textContent = faces + '\n' + rules.join('\n') + (scrollRules.length ? '\n' + scrollRules.join('\n') : '');
     root.insertBefore(sheet, root.firstChild);
     }
-    const open = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">'
-      + '<foreignObject x="0" y="0" width="100%" height="100%">');
+    // Under a pinch zoom only the visual viewport's part of the copy is rasterized: the
+    // viewBox is that part of the layout, and the foreignObject still holds the whole
+    // copy at layout size under it.
+    const open = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="' + (job.crop ? job.crop.x + ' ' + job.crop.y + ' ' + width + ' ' + height : '0 0 ' + width + ' ' + height) + '">'
+      + '<foreignObject x="0" y="0" width="' + (job.crop ? job.crop.layoutW : '100%') + '" height="' + (job.crop ? job.crop.layoutH : '100%') + '">');
     const close = encodeURIComponent('</foreignObject></svg>');
     // A data: URL and not a blob: one. Chrome taints a canvas for a foreignObject drawn
     // from a blob: address and not from a data: one, measured in the test beside this.
@@ -2666,14 +2669,39 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const rec = __OG_RECORDING__;
   const recordId = /^[A-Za-z0-9_-]{16,64}$/;
   let recording = null;
+  // The part of this frame the player can see, as the parent last told it (its pinch
+  // zoom crops the frame in ways this frame's own visualViewport never shows).
+  let bridgeView = null;
+  const parseBridgeView = (view) => {
+    if (!view || typeof view !== 'object') return null;
+    const { left, top, width, height, scale } = view;
+    if (![left, top, width, height, scale].every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
+    if (width < 8 || height < 8 || left < 0 || top < 0 || scale < 0.2 || scale > 10) return null;
+    return { left, top, width, height, scale, zoomed: true, fromBridge: true };
+  };
   const tellRecord = (session, body, transfer) => {
     try { host.postMessage(Object.assign({ og: 1, type: 'record', id: session.id }, body), session.origin, transfer || []); } catch { /* The page went away. */ }
   };
   const evenOf = (value) => Math.max(2, Math.round(value / 2) * 2);
   // The long side gets the long edge whichever way the game faces: 1920x1080 for a wide
   // game, 1080x1920 for a tall one, and each shrinks until the short side fits too.
+  // What the player is looking at: under a pinch zoom the visual viewport is a part of
+  // the layout viewport, magnified, and a recording of the whole layout shows the game
+  // shrunk in its top-left with the rest black (Rust Cannon in its frame, 29 Nov 2026).
+  // Unzoomed, this is the layout viewport itself and nothing below behaves any differently.
+  const viewRect = () => {
+    if (bridgeView) return bridgeView;
+    try {
+      const vv = typeof visualViewport !== 'undefined' ? visualViewport : null;
+      if (vv && vv.width > 0 && vv.height > 0 && Math.abs((vv.scale || 1) - 1) > 0.01) {
+        return { left: vv.offsetLeft || 0, top: vv.offsetTop || 0, width: vv.width, height: vv.height, scale: vv.scale || 1, zoomed: true };
+      }
+    } catch { /* No visual viewport to ask: the layout is the view. */ }
+    return { left: 0, top: 0, width: innerWidth, height: innerHeight, scale: 1, zoomed: false };
+  };
   const outputSize = (edge, shortEdge) => {
-    const aspect = Math.max(0.25, Math.min(4, (innerWidth || 16) / (innerHeight || 9)));
+    const view = viewRect();
+    const aspect = Math.max(0.25, Math.min(4, (view.width || 16) / (view.height || 9)));
     let width = aspect >= 1 ? edge : edge * aspect;
     let height = aspect >= 1 ? edge / aspect : edge;
     if (Math.min(width, height) > shortEdge) {
@@ -2710,7 +2738,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // the playback cost, since Firefox on Mac and Linux and some older Android phones cannot
     // play the file; the site, iPhone, Mac and Chrome or Edge on Windows can.
     if (!compactOnly) {
-      const physical = Math.max(innerWidth || 0, innerHeight || 0) * (devicePixelRatio || 1);
+      const view = viewRect();
+      const physical = Math.max(view.width || 0, view.height || 0) * view.scale * (devicePixelRatio || 1);
       const edges = physical >= rec.hevcScreenPx ? [rec.hevcEdge, rec.hevcShortEdge] : [rec.edge, rec.shortEdge];
       sizes.push({ size: outputSize(edges[0], edges[1]), edges: edges, bitrate: edges[0] === rec.hevcEdge ? rec.hevcBitsPerSecond : rec.hevcCompactBitsPerSecond,
         hardware: ['prefer-hardware'], codecs: ['hvc1.1.6.L153.B0', 'hvc1.1.6.L150.B0', 'hvc1.1.6.L123.B0'] });
@@ -3284,7 +3313,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // paintings: at a menu a game may paint a few times a second, so most copies of it are
   // black or empty and its scene strobes out of the clip (OG Snipes' menu, 29 Nov 2026).
   // A big canvas of one of those kinds (canvasModes, above; a handed-off one has no kind
-  // noted and counts) is therefore looked at through an 8x8 probe each frame: a reading
+  // noted and counts) is therefore looked at through an 8x8 probe a few times a second
+  // (heldProbeMs; every frame cost a readback a frame and tipped a game into the old
+  // slow pause): a reading
   // with anything in it refreshes a held copy at the canvas's own size, so the held
   // picture is never older than the last one the recording showed (Greptile: a throttled
   // refresh showed a newer picture live, then jumped back to the held older one), and a
@@ -3297,13 +3328,23 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const pickSource = (session, item, now) => {
     const el = item.el;
     const fresh = { src: el, w: el.width, h: el.height };
+    if (session.shed) return fresh;
     if (item.rect.width * item.rect.height < rec.heldMinArea || !el.width || !el.height) return fresh;
     const held = session.heldMedia || (session.heldMedia = new WeakMap());
     let st = held.get(el);
-    if (!st) { st = { canvas: null, ctx: null, at: -Infinity, seen: false, clearedSince: 0, unreadable: false, engaged: false }; held.set(el, st); }
+    if (!st) { st = { canvas: null, ctx: null, at: -Infinity, seen: false, cleared: false, clearedSince: 0, unreadable: false, engaged: false, nextProbe: 0, probeEveryFrameUntil: now + rec.heldWarmupMs }; held.set(el, st); }
     if (st.unreadable) return fresh;
     const mode = canvasModes.get(el);
     if (mode && mode !== 'webgl' && mode !== 'webgl2' && mode !== 'webgpu') return fresh;
+    const heldCopy = () => (st.canvas && st.seen && now - st.clearedSince < rec.heldMs)
+      ? { src: st.canvas, w: st.canvas.width, h: st.canvas.height } : fresh;
+    // Probing every frame for ever would itself cost the game a readback a frame (and
+    // tipped a game into the old slow pause): every frame until a canvas has proved it
+    // never clears for two seconds, every frame for good once one has cleared (its
+    // paintings are the sparse ones a spaced probe would miss between), and a few times
+    // a second in between is enough to catch a canvas that starts clearing later.
+    if (now >= st.probeEveryFrameUntil && !st.engaged && now < st.nextProbe) return st.cleared ? heldCopy() : fresh;
+    st.nextProbe = now + rec.heldProbeMs;
     let cleared = false;
     try {
       const probe = session.probe || (session.probe = (() => { const c = new OffscreenCanvas(8, 8); return { canvas: c, ctx: c.getContext('2d', { willReadFrequently: true }) }; })());
@@ -3323,27 +3364,25 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       session.probe = null;
       return fresh;
     }
+    st.cleared = cleared;
     if (!cleared) {
       st.seen = true;
       st.clearedSince = 0;
-      // Refreshed on every reading once a cleared one has been seen (so the held picture
-      // is never older than the last one shown), and at most every 80 ms before that, so
-      // a canvas painting every frame is not copied twice a frame for nothing.
-      if (st.engaged || !st.canvas || now - st.at > 80 || st.canvas.width !== el.width || st.canvas.height !== el.height) {
-        try {
-          if (!st.canvas) { st.canvas = new OffscreenCanvas(el.width, el.height); st.ctx = st.canvas.getContext('2d'); }
-          if (st.canvas.width !== el.width) st.canvas.width = el.width;
-          if (st.canvas.height !== el.height) st.canvas.height = el.height;
-          st.ctx.drawImage(el, 0, 0);
-          st.at = now;
-        } catch { st.canvas = null; st.ctx = null; }
-      }
+      // The held copy is refreshed on every such reading once engaged (so it is never
+      // older than the last picture shown), and at most every 80 ms before that, so a
+      // canvas painting every frame is not copied twice a frame for nothing.
+      if (st.engaged || !st.canvas || now - st.at > 80 || st.canvas.width !== el.width || st.canvas.height !== el.height) try {
+        if (!st.canvas) { st.canvas = new OffscreenCanvas(el.width, el.height); st.ctx = st.canvas.getContext('2d'); }
+        if (st.canvas.width !== el.width) st.canvas.width = el.width;
+        if (st.canvas.height !== el.height) st.canvas.height = el.height;
+        st.ctx.drawImage(el, 0, 0);
+        st.at = now;
+      } catch { st.canvas = null; st.ctx = null; }
       return fresh;
     }
     if (st.seen) st.engaged = true;
     if (!st.clearedSince) st.clearedSince = now;
-    if (st.canvas && st.seen && now - st.clearedSince < rec.heldMs) return { src: st.canvas, w: st.canvas.width, h: st.canvas.height };
-    return fresh;
+    return heldCopy();
   };
   const drawMedia = (session, now, context, item, left, top, scale) => {
     const el = item.el;
@@ -3532,7 +3571,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // until the stall count gave the HTML up altogether (Greptile). After that one, the
     // usual waits apply until the scene changes again.
     const uncut = dom.sceneId !== session.sceneId && dom.triedSceneId !== session.sceneId;
-    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut)) return;
+    if (dom.busy || dom.broken || session.shed || session.stopped || (now < dom.next && !uncut)) return;
     if (uncut) dom.triedSceneId = session.sceneId;
     // The last redraw's decoding and painting, against the long frames reported since: by now
     // (domMinIntervalMs at least) the browser has delivered any that overlapped them. A clean
@@ -3566,6 +3605,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         stop: new AbortController(), active: 0, queue: [] };
       const scene = session.scene;
       const sceneId = session.sceneId;
+      // A view that moved or changed its zoom since the held drawing was cut redraws the
+      // whole page: its layers were rasterized for another part of the layout.
+      const viewNow = viewRect();
+      const viewKey = viewNow.zoomed ? viewNow.left + ',' + viewNow.top + ',' + viewNow.width + 'x' + viewNow.height : '';
+      if (viewKey !== (dom.viewKey || '')) dom.changedAll = true;
       const only = affectedLayers(session, scene);
       job.onlyLayers = only;
       // Words alone changed: write them into the held copy and decode only their layers,
@@ -3591,11 +3635,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       dom.changed.clear();
       dom.changedAttr.clear();
       dom.changedAll = false;
-      const width = Math.max(1, Math.round((innerWidth || 1) * session.scale));
-      const height = Math.max(1, Math.round((innerHeight || 1) * session.scale));
+      const view = viewRect();
+      if (view.zoomed) job.crop = { x: view.left, y: view.top, layoutW: innerWidth, layoutH: innerHeight };
+      const width = Math.max(1, Math.round((view.width || 1) * session.scale));
+      const height = Math.max(1, Math.round((view.height || 1) * session.scale));
       let images = [];
       try {
-        const pictures = await withBudget(drawPage(patches ? new Map() : await stillsFor(session), innerWidth, innerHeight, job, layersFor(scene)), job);
+        const pictures = await withBudget(drawPage(patches ? new Map() : await stillsFor(session), view.width, view.height, job, layersFor(scene)), job);
         // Painted once, here, so each frame copies pixels rather than laying out HTML again. Onto
         // a canvas of this document's: Chrome marks an ImageBitmap made from a drawn page as
         // foreign, and keeps a canvas it is drawn on readable (the screenshot relies on it).
@@ -3661,6 +3707,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         dom.sceneEls = scene.map((item) => item.el);
         dom.sceneId = sceneId;
         dom.any = images.some(Boolean);
+        dom.viewKey = viewKey;
         if (!only) dom.lastFull = performance.now();
         if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
       }
@@ -3852,8 +3899,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // play at 30. A software encoder, which takes cores of its own, starts at softwareFpsMax.
   // AT THE BOTTOM (28 Nov 2026). With nothing smaller left, an encoder still behind keeps
   // recording: the encoder is not on the game's thread, and the clip is judged for a public page
-  // by the bar (lib/recordings/quality.ts), not refused here. Only the copy, which is the game's
-  // own time, stops a recording, as 'slow', and only past stopAfterLooks looks running at 720p30.
+  // by the bar (lib/recordings/quality.ts), not refused here. The copy, which is the game's
+  // own time, used to stop a recording past stopAfterLooks looks at 720p30; since 30 Nov 2026
+  // it sheds instead (a paused recording on a machine that could have kept a degraded one is
+  // the worse failure): the HTML stops being redrawn (its held
+  // layers stand), canvases stop being probed, and the rate steps below fpsMin until the copy
+  // is inside its budget again, recovering when it has been calm for raiseAfterLooks looks.
   // And a game whose own frames came slowly (a match ending, a map loading, a heavy scene) is not
   // the recorder's to judge: until this date that stopped the recording too, and told an M4 Max
   // that it could not record OG Snipes, which it records at 60.
@@ -3897,12 +3948,36 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         return;
       }
       if (!session.floor && SIZE_STEPS().some((edges) => edges[0] < session.edges[0])) { session.strained = 0; session.costlyRun = 0; lowerSize(session); return; }
-      // The bottom: the copy alone stops it, and only once it has cost the game this long.
-      if (session.costlyRun >= rec.stopAfterLooks) void stopRecord(session, 'slow');
+      // The bottom: shed the work that is the game's own time, and keep recording.
+      if (session.costlyRun >= rec.stopAfterLooks) {
+        session.costlyRun = 0;
+        session.strained = 0;
+        // Not dom.broken: that fallback is for HTML given up altogether, and it unbakes
+        // every baked canvas into the live scene, where a turned one would be drawn a
+        // second time, straight, beside its held copy (Greptile). Shedding only stops
+        // redraws (refreshDom), and the baked/live split stands.
+        if (!session.shed) session.shed = true;
+        else if (session.fps > rec.shedFpsMin) {
+          session.fps = Math.max(rec.shedFpsMin, Math.floor(session.fps * 0.8));
+          tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps });
+        }
+      }
       return;
     }
     session.strained = 0;
     session.calm++;
+    if (session.shed) {
+      // Back only at a rate whose copies fit the budget, priced as a step up is: restoring
+      // fpsMin unchecked shed and re-shed for good on a steady costly copy (Greptile).
+      if (session.calm >= rec.raiseAfterLooks && session.cost * rec.fpsMin < rec.captureBudgetMs) {
+        session.shed = false;
+        if (session.dom) { session.dom.stalls = 0; session.dom.dirty = true; session.dom.changedAll = true; }
+        session.calm = 0;
+        session.fps = rec.fpsMin;
+        tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps });
+      }
+      return;
+    }
     if (at <= 0) return;
     if (session.encoderBound) {
       if (session.calm < rec.raiseAfterLooks) return;
@@ -3926,8 +4001,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const dom = session.dom;
     if (!session.scene.length && !dom.any) return;
     const { width, height } = session.size;
-    const pageWidth = innerWidth || width;
-    const pageHeight = innerHeight || height;
+    const view = viewRect();
+    const pageWidth = view.width || width;
+    const pageHeight = view.height || height;
     const scale = Math.min(width / pageWidth, height / pageHeight);
     session.scale = scale;
     const left = (width - pageWidth * scale) / 2;
@@ -3948,7 +4024,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       context.fillStyle = session.ground;
       context.fillRect(0, 0, width, height);
       const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, pageHeight * scale); };
-      const paintMedia = (item) => { if (item && drawMedia(session, now, context, item, left, top, scale)) drawn.push(item.el); };
+      // A view told by the parent is in layout coordinates, where a canvas's own rect
+      // also sits; the frame's own pinch already puts its rects in the view's.
+      const mediaLeft = view.fromBridge ? left - view.left * scale : left;
+      const mediaTop = view.fromBridge ? top - view.top * scale : top;
+      const paintMedia = (item) => { if (item && drawMedia(session, now, context, item, mediaLeft, mediaTop, scale)) drawn.push(item.el); };
       // A baked canvas is read only when the page is drawn, which may fall wholly between
       // its paintings: it is looked at here too, so a held copy exists by then (Greptile).
       for (const item of session.baked) if (item.el instanceof HTMLCanvasElement) pickSource(session, item, now);
@@ -4018,7 +4098,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // arrive mid-start, before the session has an encoder or a canvas.
     try { await teardownRecord(session); } catch { /* Let go below. */ }
     session.closed = true;
-    if (recording === session) recording = null;
+    if (recording === session) { recording = null; bridgeView = null; }
     tellRecord(session, { op: 'stopped', reason: reason });
   };
   const teardownRecord = async (session) => {
@@ -4048,7 +4128,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const session = { id: data.id, origin: origin, stopped: false, closed: false, pending: [], mix: null, taps: new Map(),
       due: -Infinity, lastKey: -1, lastScan: -Infinity, scene: [], baked: [], media: [], crowded: false, stillsDue: null, sceneId: 0, scale: 1, skip: new WeakSet(), turned: new WeakSet(), ground: '#000', viewport: [0, 0], refused: 0,
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
-      dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false,
+      dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, shed: false,
       dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
         ...pageCaches(), windows: [], stalls: 0 },
       watch: null, mediaTaps: new Map(), mediaContext: null };
@@ -4161,7 +4241,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     if (data.type === 'record') {
       if (typeof data.id !== 'string' || !recordId.test(data.id)) return;
-      if (data.op === 'start') void startRecord(event.origin, data);
+      if (data.op === 'start') { bridgeView = parseBridgeView(data.view); void startRecord(event.origin, data); }
+      else if (data.op === 'view' && recording && recording.id === data.id) { bridgeView = parseBridgeView(data.view); markDirty(recording); }
       else if (data.op === 'stop' && recording && recording.id === data.id) void stopRecord(recording, 'asked');
       // A save asks for what is waiting first, so a replay ends on the frame that was on
       // screen when the player pressed, not up to flushMs before it.

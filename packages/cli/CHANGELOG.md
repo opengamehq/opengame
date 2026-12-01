@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.14
+
+- `opengame jam sponsors` changes which sponsor tracks a game already in the jam is in, with no
+  new release. Name every track the entry should be in: `--sponsor meshy,fal`, with
+  `--sponsor-email meshy=you@example.com` and, for Meshy's track,
+  `--sponsor-post meshy=https://x.com/you/status/...`. A track you add asks what a new entry is
+  asked: a model from that sponsor in your game's Made with list, the email of your account
+  there, and for Meshy a link to your post on X. A track the entry already holds keeps its
+  details unless you give new ones. Leaving a track needs `--yes`, so `--sponsor meshy` typed to
+  mean "add Meshy" cannot drop another track by accident. `--sponsor none --yes` leaves them all.
+  The same choice is on the game's Jam panel and on opengame.io/jam/entries.
+- A token made with only the `submit` scope can run `opengame jam sponsors`, `opengame jam
+  reenter` and `opengame jam withdraw --yes`. They read the game first, which needs `read` or
+  `deploy`, and were refused before they reached the jam.
+
 ## 0.13.13
 
 - `--sponsor-post <sponsor>=<link>` on `opengame publish`, `opengame deploy --publish` and

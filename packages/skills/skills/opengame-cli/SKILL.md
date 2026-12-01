@@ -2,7 +2,7 @@
 name: opengame-cli
 description: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, achievements, handle, jam or token, or a command exited with an error you need to read.
 metadata:
-  version: "1.9.4"
+  version: "1.9.5"
 ---
 
 # Use the OpenGame CLI
@@ -145,6 +145,16 @@ Removing an achievement from `opengame.json` does not switch it off. `opengame a
 --json` lists them; `opengame achievements retire <id> --yes --json` retires one when the
 person asks. Players keep what they unlocked, and declaring it again and deploying turns it
 back on. Retiring needs `deploy` and `submit`, which `opengame login` gives.
+
+## Change a jam entry's sponsor tracks
+
+`opengame jam sponsors --sponsor meshy,fal --sponsor-email meshy=<email> --json` sets which
+sponsor tracks the linked game's standing entry is in, without a new release (CLI 0.13.14).
+Name every track it should be in; a held track keeps its email and post unless given new ones,
+`--sponsor-post meshy=<link>` gives Meshy's post, and a track being added needs its sponsor's
+model in Made with. A held track left out is refused (`invalid_jam_answers`, naming it) unless
+`--yes` says to leave it; `--sponsor none --yes` leaves all. Needs `submit`. Run it only with
+the person's own choice of tracks and their own email.
 
 ## Withdraw a jam entry, or put it back
 

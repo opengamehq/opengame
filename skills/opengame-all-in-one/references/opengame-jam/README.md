@@ -1,4 +1,4 @@
-> Carried from `opengame-jam` 1.1.5. Read it when: Enter a game in an OpenGame jam. Finds the open jams, their tracks and rules, checks the game against them, deploys one exact release, and enters it with the person's own answers, with opengame publish or on the deploy's page. Use when the person says enter the jam, submit to the jam, which track should I pick, am I eligible, what are the jam rules, or mentions the OpenGame Global AI Game Jam.
+> Carried from `opengame-jam` 1.1.6. Read it when: Enter a game in an OpenGame jam. Finds the open jams, their tracks and rules, checks the game against them, deploys one exact release, and enters it with the person's own answers, with opengame publish or on the deploy's page. Use when the person says enter the jam, submit to the jam, which track should I pick, am I eligible, what are the jam rules, or mentions the OpenGame Global AI Game Jam.
 
 
 # Enter an OpenGame jam
@@ -103,6 +103,12 @@ command for it. When `opengame status --json` shows `data.review.state` as
   For Meshy's track add `--sponsor-post meshy=<link to their post on X>`. Without it the
   entry is refused and nothing is published. A person already entered adds or changes the
   link on their entries page, `https://opengame.io/jam/entries`, until entries close.
+
+  A game already entered joins or leaves sponsor tracks with no new release, once the
+  person says which: `opengame jam sponsors --sponsor <every track it should be in>
+  --sponsor-email <sponsor>=<their email> --json`, plus `--sponsor-post` for Meshy's. A track
+  being added asks the same as on entry, and its sponsor's model must be in Made with first
+  (`opengame details --models`). Leaving a track needs `--yes`; ask before adding it.
 
   It enters the jam, publishes, waits until the game is live, and prints the address to
   share in `data.url`. `opengame deploy --publish` with the same flags does the deploy,

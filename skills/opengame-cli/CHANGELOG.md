@@ -1,5 +1,9 @@
 # opengame-cli changelog
 
+## 1.9.5
+
+`opengame jam sponsors` (CLI 0.13.14) changes a standing jam entry's sponsor tracks without a new release; leaving a track needs `--yes`. (1 Dec 2026)
+
 ## 1.9.4
 
 `opengame details` prints the models a game says it was made with, and `--models` and `--clear-models` change them after publishing. (19 Nov 2026)

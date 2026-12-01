@@ -1,5 +1,9 @@
 # opengame-jam changelog
 
+## 1.1.6
+
+A game already entered joins or leaves sponsor tracks with `opengame jam sponsors` (CLI 0.13.14), with no new release: name every track it should be in, with the email and, for Meshy, the post; leaving a track needs `--yes`, asked of the person first. (1 Dec 2026)
+
 ## 1.1.5
 
 Meshy's track asks for a link to the person's post on X about the game: ask for it, and pass it as `--sponsor-post meshy=<link>`. An entry already in the track adds it on the entries page. (27 Nov 2026)

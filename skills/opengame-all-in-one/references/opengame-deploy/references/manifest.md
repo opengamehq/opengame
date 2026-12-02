@@ -23,7 +23,7 @@ they belong to one entry, not to the game.
 | --- | --- |
 | `title` | 3 to 40 characters, or `auto` |
 | `tagline` | Optional, up to 140 characters, or `auto` |
-| `description` | 40 to 500 characters, or `auto`. Say what the player does |
+| `description` | 40 to 1,000 characters, or `auto`. Say what the player does |
 | `genre` | Exactly one slug from the table below, or `auto` |
 | `kind` | Optional. One of the four kinds below; leaving it out means `game`. `opengame init` always writes it |
 | `basedOn` | The name of the game a `decomp` or a `mod` is made from, up to 60 characters, shown as "Mod of Doom". Required for a `decomp` or a `mod`, and not allowed for a `game` or a `world` |

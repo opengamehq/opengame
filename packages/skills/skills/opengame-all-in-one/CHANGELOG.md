@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.22
+
+Carries `opengame-deploy` 1.1.17: a game's description may be up to 1,000 characters. (2 Dec 2026)
+
 ## 1.0.21
 
 Carries `opengame-jam` 1.1.6 and `opengame-cli` 1.9.5, which teach `opengame jam sponsors` for a game already in the jam. (1 Dec 2026)

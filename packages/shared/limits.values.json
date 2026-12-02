@@ -1056,11 +1056,17 @@
       "domStepSlowMs": 16,
       "domBackoffMs": 10000,
       "domRefreshMs": 2000,
-      "heldMs": 700,
-      "heldProbeMs": 120,
-      "heldWarmupMs": 2000,
+      "heldCheapMs": 1,
+      "heldCheckMs": 2000,
       "shedFpsMin": 15,
-      "heldMinArea": 16384,
+      "queueMs": 100,
+      "streamWhenBehind": 1,
+      "streamDryLooks": 3,
+      "streamShareMin": 0.4,
+      "streamDrainMs": 600,
+      "settleMs": 3000,
+      "stuckAfterLooks": 5,
+      "raiseSizeAfterLooks": 20,
       "reshapeMs": 800,
       "hevcEdge": 2560,
       "hevcShortEdge": 1440,
@@ -1249,7 +1255,7 @@
     },
     "gameDescription": {
       "productMin": 40,
-      "max": 500
+      "max": 1000
     },
     "gameLanguage": {
       "min": 2,

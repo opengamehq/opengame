@@ -21,15 +21,15 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-38-never-pauses";
+export const GAME_AUDIO_VERSION = "audio-40-stage-streamed-when-behind";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
 const RECORDING = (({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldMs, heldMinArea, heldProbeMs, heldWarmupMs, shedFpsMin, reshapeMs,
+  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, drainTimeoutMs, reshapeMs,
   hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }) =>
   ({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldMs, heldMinArea, heldProbeMs, heldWarmupMs, shedFpsMin, reshapeMs,
+    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, drainTimeoutMs, reshapeMs,
     hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }))(limits.play.recording);
 
 /** The frame-rate sample (`limits.analytics.frameRate`), less the page's own cap. */
@@ -615,13 +615,99 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const canvasProto = typeof HTMLCanvasElement === 'function' ? HTMLCanvasElement.prototype : null;
   const probeContext = canvasProto ? canvasProto.getContext : null;
   const nativeHandOff = canvasProto ? canvasProto.transferControlToOffscreen : null;
-  // Which kind of context each canvas was given, noted as the game asks for it (the
-  // recorder's held copies, below, are only for the kinds the browser clears on show).
-  const canvasModes = new WeakMap();
+  // WHEN A CANVAS WAS PAINTED, FROM THE GAME'S OWN CALLS (1 Dec 2026). A WebGL or WebGPU canvas
+  // that does not preserve its drawing buffer is cleared once the browser has shown it, so a
+  // recording that copies it in a frame the game did not paint copies nothing (THE LAST PICTURE
+  // OF A CANVAS, below). From 29 Nov to 1 Dec 2026 the recorder found that out by reading pixels
+  // back from the canvas, every frame for the first two seconds of every session and for good
+  // once a canvas had ever read cleared. A read-back makes the game's thread wait for the GPU to
+  // finish the game's own frame, and the recorder's governor counted the wait as the cost of
+  // recording: from the day it reached players, every clip on every machine came down to 720p
+  // at 30 pictures a second or under, an M4 Max among them, and the game stuttered while it did.
+  // So nothing is read back any more. Each canvas's context is given to the game through here,
+  // before any game script runs, and the calls that put a picture on the screen are noted on
+  // the way through: a draw or a clear while the canvas's own framebuffer is the one bound, and
+  // a WebGPU frame's getCurrentTexture. Noting one is an increment, on the context the game
+  // holds, and costs nothing that can be measured: 4,000 draws a frame ran the same with and
+  // without it. Whether the canvas is opaque, and whether it keeps its picture after showing it,
+  // are the context's own attributes. A canvas handed to a worker is never asked through here:
+  // its picture on this side is the last frame the worker committed, which is not cleared.
+  const canvasPaints = new WeakMap();
+  const GL_PAINTS = ['clear', 'clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer'];
+  const READ_FRAMEBUFFER = 0x8CA8;
+  const shadowCall = (context, name, make) => {
+    const native = context[name];
+    if (typeof native !== 'function') return false;
+    const wrapped = make(native);
+    // Named and counted as the native is, and read as it by toString (passFor, below, which
+    // exists by the time any game asks for a context).
+    try { passFor(wrapped, native); } catch { /* Asked before the table: the wrapper stands as it is. */ }
+    Object.defineProperty(context, name, { value: wrapped, writable: true, configurable: true, enumerable: true });
+    return true;
+  };
+  const notePaintsOf = (canvas, mode, context) => {
+    if (canvasPaints.has(canvas)) return;
+    const st = { n: 0, screen: 1, bound: null, tracked: false, opaque: false, keeps: false };
+    canvasPaints.set(canvas, st);
+    try {
+      if (mode === 'webgl' || mode === 'webgl2' || mode === 'experimental-webgl') {
+        const attributes = typeof context.getContextAttributes === 'function' ? context.getContextAttributes() : null;
+        st.opaque = !!attributes && attributes.alpha === false;
+        st.keeps = !!attributes && attributes.preserveDrawingBuffer === true;
+        if (st.keeps) return;
+        let all = true;
+        for (const name of GL_PAINTS) {
+          if (typeof context[name] !== 'function') continue;
+          // Whatever the game passed goes on as it passed it, so a call the browser would
+          // refuse is refused as it was.
+          all = shadowCall(context, name, (native) => function() { st.n += st.screen; return native.apply(this, arguments); }) && all;
+        }
+        // An extension's own draw calls (instancing on WebGL 1, multi-draw) are on the object
+        // getExtension hands back, and are noted there the same way.
+        const extended = new WeakSet();
+        all = shadowCall(context, 'getExtension', (native) => function(name) {
+          const extension = native.call(this, name);
+          try {
+            if (extension && typeof extension === 'object' && !extended.has(extension)) {
+              extended.add(extension);
+              for (const key in extension) {
+                // drawBuffersWEBGL chooses where draws go and paints nothing.
+                if (/^(draw|multiDraw)/.test(key) && !/^drawBuffers/.test(key)) shadowCall(extension, key, (draw) => function() { st.n += st.screen; return draw.apply(this, arguments); });
+              }
+            }
+          } catch { /* The extension is the game's as the browser gave it. */ }
+          return extension;
+        }) && all;
+        // Draws into a framebuffer of the game's own (a shadow map, a post-process pass) put
+        // nothing on the canvas, so only draws with none bound count.
+        all = shadowCall(context, 'bindFramebuffer', (native) => function(target, framebuffer) {
+          if (target !== READ_FRAMEBUFFER) { st.screen = framebuffer ? 0 : 1; st.bound = framebuffer || null; }
+          return native.apply(this, arguments);
+        }) && all;
+        // Deleting the framebuffer that is bound leaves the canvas's own bound again.
+        all = shadowCall(context, 'deleteFramebuffer', (native) => function(framebuffer) {
+          if (framebuffer && framebuffer === st.bound) { st.screen = 1; st.bound = null; }
+          return native.apply(this, arguments);
+        }) && all;
+        st.tracked = all;
+      } else if (mode === 'webgpu') {
+        st.opaque = true;
+        const frames = shadowCall(context, 'getCurrentTexture', (native) => function() { st.n++; return native.apply(this, arguments); });
+        shadowCall(context, 'configure', (native) => function(configuration) {
+          st.opaque = !configuration || configuration.alphaMode !== 'premultiplied';
+          return native.apply(this, arguments);
+        });
+        st.tracked = frames;
+      } else if (mode === '2d') {
+        const attributes = typeof context.getContextAttributes === 'function' ? context.getContextAttributes() : null;
+        st.opaque = !!attributes && attributes.alpha === false;
+      }
+    } catch { st.tracked = false; /* Read as it stands, every frame, as before any of this. */ }
+  };
   if (canvasProto && probeContext) {
     canvasProto.getContext = function(mode) {
       const context = probeContext.apply(this, arguments);
-      if (context) canvasModes.set(this, String(mode));
+      if (context) notePaintsOf(this, String(mode), context);
       return context;
     };
   }
@@ -3093,12 +3179,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // 2 s long). So a save drains both encoders before it answers. The next picture after a
   // drain is a keyframe, since an encoder may start afresh once flushed.
   const drainRecord = async (session) => {
+    // A picture asked of the stage's stream is a moment on its way (THE STAGE'S OWN STREAM).
+    try { await streamSettled(session); } catch { /* Keep what came. */ }
     try { if (session.encoder && session.encoder.state === 'configured') await session.encoder.flush(); } catch { /* Keep what came out. */ }
     try { if (session.mix && session.mix.encoder.state === 'configured') await session.mix.encoder.flush(); } catch { /* Keep what came out. */ }
     session.lastKey = -1;
     if (session.closed) return;
     flushRecord(session);
-    tellRecord(session, { op: 'flushed' });
+    tellRecord(session, { op: 'flushed', asked: session.asked, streamed: session.streamed });
   };
   const flushRecord = (session) => {
     const items = session.pending;
@@ -3237,7 +3325,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         const still = makeCanvas();
         still.width = Math.max(1, Math.round(rect.width * session.scale));
         still.height = Math.max(1, Math.round(rect.height * session.scale));
-        still.getContext('2d').drawImage(el instanceof HTMLVideoElement ? el : pickSource(session, item, performance.now()).src, 0, 0, still.width, still.height);
+        still.getContext('2d').drawImage(el instanceof HTMLVideoElement ? el : pickSource(session, item, performance.now(), false).src, 0, 0, still.width, still.height);
         stills.set(el, still);
       } catch { /* Not drawable now; left out of this drawing. */ }
     }
@@ -3313,106 +3401,173 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const at = (part) => /%$/.test(part || '') ? Math.min(1, Math.max(0, Number.parseFloat(part) / 100)) : 0.5;
     return [at(parts[0]), at(parts[1] || parts[0])];
   };
-  // A canvas the browser clears once it has been shown (every WebGL and WebGPU canvas
-  // that does not preserve its drawing buffer) reads as nothing between the game's own
-  // paintings: at a menu a game may paint a few times a second, so most copies of it are
-  // black or empty and its scene strobes out of the clip (OG Snipes' menu, 29 Nov 2026).
-  // A big canvas of one of those kinds (canvasModes, above; a handed-off one has no kind
-  // noted and counts) is therefore looked at through an 8x8 probe a few times a second
-  // (heldProbeMs; every frame cost a readback a frame and tipped a game into the old
-  // slow pause): a reading
-  // with anything in it refreshes a held copy at the canvas's own size, so the held
-  // picture is never older than the last one the recording showed (Greptile: a throttled
-  // refresh showed a newer picture live, then jumped back to the held older one), and a
-  // cleared reading draws the held copy instead, for up to heldMs of them running, so a
-  // real fade to black still lands. Cleared means every sample is (0,0,0,0) or
-  // (0,0,0,255): a scene that is merely dark, or black at half alpha, has something in
-  // it and is drawn as it stands. Small canvases and videos are not probed, and neither
-  // is a 2D canvas: it is never cleared by being shown, and one cleared by the game
-  // itself (an overlay removed with clearRect) must stay removed.
-  const pickSource = (session, item, now) => {
-    const el = item.el;
-    const fresh = { src: el, w: el.width, h: el.height, alpha: true };
-    // A shed session no longer probes, so nothing it knows about the canvas is current: it is
-    // read as possibly transparent and goes through the composite, ground and all (Greptile on
-    // #2513: a canvas that started clearing under load recorded black where the page showed).
-    if (session.shed) return fresh;
-    // Otherwise the last probe's reading holds between spaced probes, at most heldProbeMs old:
-    // the fast path asks for a canvas known to be opaque, and a reading of alpha only on
-    // probed frames took it about one frame in seven.
-    const known = session.heldMedia && session.heldMedia.get(el);
-    if (known) fresh.alpha = known.sawAlpha !== false;
-    if (item.rect.width * item.rect.height < rec.heldMinArea || !el.width || !el.height) return fresh;
-    const held = session.heldMedia || (session.heldMedia = new WeakMap());
-    let st = held.get(el);
-    if (!st) { st = { canvas: null, ctx: null, at: -Infinity, seen: false, cleared: false, clearedSince: 0, unreadable: false, engaged: false, nextProbe: 0, probeEveryFrameUntil: now + rec.heldWarmupMs, sawAlpha: null }; held.set(el, st); }
-    if (st.unreadable) return fresh;
-    const mode = canvasModes.get(el);
-    const holdAllowed = !mode || mode === 'webgl' || mode === 'webgl2' || mode === 'webgpu';
-    const heldCopy = () => (st.canvas && st.seen && now - st.clearedSince < rec.heldMs)
-      ? { src: st.canvas, w: st.canvas.width, h: st.canvas.height, alpha: st.sawAlpha !== false } : fresh;
-    // Probing every frame for ever would itself cost the game a readback a frame (and
-    // tipped a game into the old slow pause): every frame until a canvas has proved it
-    // never clears for two seconds, every frame for good once one has cleared (its
-    // paintings are the sparse ones a spaced probe would miss between), and a few times
-    // a second in between is enough to catch a canvas that starts clearing later.
-    if (now >= st.probeEveryFrameUntil && !st.engaged && now < st.nextProbe) return st.cleared && holdAllowed ? heldCopy() : fresh;
-    st.nextProbe = now + rec.heldProbeMs;
-    let cleared = false;
+  // THE LAST PICTURE OF A CANVAS. A canvas the browser clears once it has been shown (every
+  // WebGL and WebGPU canvas that does not preserve its drawing buffer) reads as nothing in a
+  // frame the game did not paint it: at a menu a game may paint a few times a second, and on a
+  // 120 Hz screen a game running at 60 paints every other frame, so most copies of it would be
+  // black or empty and its scene would strobe out of the clip (OG Snipes' menu, 29 Nov 2026).
+  // On screen such a canvas goes on showing its last picture, so the recording keeps that
+  // picture too, for as long as that lasts.
+  //
+  // Which frames the game painted is counted from the game's own calls (WHEN A CANVAS WAS
+  // PAINTED, above), once a frame, in the recording's own callback, which runs after every
+  // callback of the game's (notePaints). Nothing is read back from the GPU.
+  //
+  // THE PICTURE KEPT IS THE PICTURE RECORDED. A painting is copied to a canvas of the
+  // recording's own, on the GPU, and the recording's picture is drawn from that copy, never
+  // from the game's canvas beside it: so the last picture a clip showed of a canvas is the one
+  // it goes on showing once the game stops painting, and a clip can never step back to an
+  // older one. (Copied only every so often, a game that drew its result screen once and then
+  // rested was recorded on the frame before it, for as long as it rested: Greptile on #2516.)
+  // A painting in a frame no picture is due in is copied too, while a copy is cheap
+  // (heldCheapMs: a canvas on the GPU), so the game's very last painting is the one kept
+  // whatever frame it fell in; where a copy is dear (no GPU behind a 2D canvas) only the
+  // pictures recorded are copied, so a recording brought down to fewer pictures a second to
+  // spare the game does spare it. One canvas wrapped straight for the encoder (copyFrame's
+  // fast path) keeps that frame itself, which costs nothing. A canvas looked at for the first
+  // time, or back in the scene after a while out of it, may or may not hold a picture in that
+  // frame: it is drawn as it reads, and nothing is kept of it until a painting has been
+  // counted frame to frame. A 2D canvas, one that keeps its drawing buffer and one handed to
+  // a worker are never cleared by being shown, and are read as they stand.
+  //
+  // AND THE COUNT IS CHECKED, RARELY. A painting made some way the count cannot see (a draw
+  // called straight off the prototype, an extension not known here) would leave the recording
+  // drawing an old picture of a canvas that is in fact moving: a frozen clip, the worst this
+  // can do. So a canvas that has counted no painting for heldCheckMs is read, 8x8, in four
+  // frames running, and again after twice as long each time while it stays that way. A canvas with a picture on it
+  // then, though nothing was counted since the browser last showed and cleared it, is one the
+  // count is wrong about: it is read as it stands from then on, every frame, as before any of
+  // this. That is four read-backs two seconds into a canvas's rest, four more four seconds
+  // on, and none at all while a game paints.
+  let capturing = false;
+  let checkCanvas = null;
+  const paintedUnseen = (el) => {
     try {
-      const probe = session.probe || (session.probe = (() => { const c = new OffscreenCanvas(8, 8); return { canvas: c, ctx: c.getContext('2d', { willReadFrequently: true }) }; })());
-      const pctx = probe.ctx;
-      pctx.clearRect(0, 0, 8, 8);
-      pctx.drawImage(el, 0, 0, 8, 8);
-      const data = pctx.getImageData(0, 0, 8, 8).data;
-      cleared = true;
-      let anyAlpha = false;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] !== 255) anyAlpha = true;
-        if (data[i] || data[i + 1] || data[i + 2] || (data[i + 3] && data[i + 3] !== 255)) cleared = false;
-      }
-      if (!cleared && anyAlpha) st.sawAlpha = true;
-      // A cleared reading with transparency in it is the picture itself on a canvas that is
-      // never held (a 2D one cleared by the game), so the page shows through it from now on.
-      // On a WebGL or WebGPU canvas it may be the cleared buffer a held copy stands in for,
-      // which has its own reading, so there it marks this frame alone (Greptile on
-      // opengamehq/opengame#72: a 2D canvas cleared after an opaque frame recorded black).
-      if (cleared && anyAlpha && !holdAllowed) st.sawAlpha = true;
-      if (!cleared && st.sawAlpha === null && !anyAlpha) st.sawAlpha = false;
-      fresh.alpha = st.sawAlpha !== false || (cleared && anyAlpha);
+      const check = checkCanvas || (checkCanvas = (() => { const made = new OffscreenCanvas(8, 8); return { canvas: made, ctx: made.getContext('2d', { willReadFrequently: true }) }; })());
+      check.ctx.clearRect(0, 0, 8, 8);
+      check.ctx.drawImage(el, 0, 0, 8, 8);
+      const data = check.ctx.getImageData(0, 0, 8, 8).data;
+      for (let i = 0; i < data.length; i += 4) if (data[i] || data[i + 1] || data[i + 2] || (data[i + 3] && data[i + 3] !== 255)) return true;
+      return false;
     } catch {
-      // A canvas that will not be read (one holding a picture from another origin without
-      // CORS) taints the shared probe and would break every later reading: the probe is
-      // dropped for the next canvas, and this one is never probed again.
-      st.unreadable = true;
-      session.probe = null;
-      return fresh;
+      // A canvas that will not be read marks the shared canvas too: a new one next time.
+      checkCanvas = null;
+      return null;
     }
-    st.cleared = cleared;
-    if (!cleared) {
-      st.seen = true;
-      st.clearedSince = 0;
-      // The held copy is refreshed on every such reading once engaged (so it is never
-      // older than the last picture shown), and at most every 80 ms before that, so a
-      // canvas painting every frame is not copied twice a frame for nothing.
-      if (holdAllowed && (st.engaged || !st.canvas || now - st.at > 80 || st.canvas.width !== el.width || st.canvas.height !== el.height)) try {
-        if (!st.canvas) { st.canvas = new OffscreenCanvas(el.width, el.height); st.ctx = st.canvas.getContext('2d'); }
-        if (st.canvas.width !== el.width) st.canvas.width = el.width;
-        if (st.canvas.height !== el.height) st.canvas.height = el.height;
-        st.ctx.drawImage(el, 0, 0);
-        st.at = now;
-      } catch { st.canvas = null; st.ctx = null; }
-      return fresh;
+  };
+  const holdOf = (session, el, st) => {
+    const held = session.heldMedia || (session.heldMedia = new WeakMap());
+    let hold = held.get(el);
+    if (!hold) {
+      hold = { canvas: null, ctx: null, frame: null, frameAt: -Infinity, broken: false, at: -Infinity, seen: st.n, painted: true, known: false, tick: -2, idleSince: 0, checkAt: 0, checkEvery: 0, checkTries: 0 };
+      held.set(el, hold);
+      (session.holds || (session.holds = [])).push(hold);
     }
-    if (st.seen) st.engaged = true;
-    if (!st.clearedSince) st.clearedSince = now;
-    return holdAllowed ? heldCopy() : fresh;
+    return hold;
+  };
+  // On the GPU, where both canvases live: a canvas made for reading back would be copied out
+  // of it instead, which is the wait this replaced.
+  const keepPicture = (hold, el, st, now) => {
+    if (hold.broken) return;
+    try {
+      if (!hold.canvas) { hold.canvas = new OffscreenCanvas(el.width, el.height); hold.ctx = hold.canvas.getContext('2d'); }
+      else if (hold.canvas.width !== el.width || hold.canvas.height !== el.height) { hold.canvas.width = el.width; hold.canvas.height = el.height; }
+      else if (!st.opaque) hold.ctx.clearRect(0, 0, el.width, el.height);
+      hold.ctx.drawImage(el, 0, 0);
+      hold.at = now;
+    } catch { hold.canvas = null; hold.ctx = null; hold.broken = true; /* Read as it stands from now on. */ }
+  };
+  const notePaints = (session, now) => {
+    const tick = session.tick = (session.tick || 0) + 1;
+    const look = (item) => {
+      const el = item.el;
+      const st = canvasPaints.get(el);
+      if (!st || !st.tracked || !el.width || !el.height) return;
+      const hold = holdOf(session, el, st);
+      // Not looked at in the last frame (new to the scene, or back in it): what was counted
+      // since may have been shown and cleared already, so nothing is known of this frame.
+      hold.known = hold.tick === tick - 1;
+      hold.tick = tick;
+      hold.painted = !hold.known || st.n !== hold.seen;
+      hold.seen = st.n;
+      if (!hold.known) return;
+      if (hold.painted) { hold.idleSince = 0; return; }
+      if (!hold.idleSince) { hold.idleSince = now; hold.checkEvery = rec.heldCheckMs; hold.checkAt = now + hold.checkEvery; hold.checkTries = 0; }
+      else if (now >= hold.checkAt && !document.hidden) {
+        const unseen = paintedUnseen(el);
+        if (unseen === null) hold.checkAt = Infinity;
+        else if (unseen) {
+          // The count is wrong about this canvas (AND THE COUNT IS CHECKED): as it stands, always.
+          st.tracked = false;
+          hold.canvas = null;
+          hold.ctx = null;
+          hold.painted = true;
+        } else if (++hold.checkTries < 4) {
+          // A canvas painted unseen in every other frame reads cleared in the frames
+          // between: the next three frames are read too before the wait doubles.
+          hold.checkAt = now;
+        } else {
+          hold.checkTries = 0;
+          hold.checkEvery *= 2;
+          hold.checkAt = now + hold.checkEvery;
+        }
+      }
+    };
+    for (const item of session.scene) if (item.el instanceof HTMLCanvasElement) look(item);
+    for (const item of session.baked) if (item.el instanceof HTMLCanvasElement) look(item);
+  };
+  // The paintings of this frame that no picture will draw: every one in a frame no picture is
+  // due in, and a canvas baked into the page's drawing in any frame (it is drawn only when the
+  // page is). Kept while a copy is cheap, and a baked canvas's, which is small, always.
+  const keepPaintings = (session, now, due) => {
+    const cheap = (session.cost || 0) < rec.heldCheapMs;
+    const keep = (item, always) => {
+      const el = item.el;
+      const st = canvasPaints.get(el);
+      const hold = st && st.tracked && session.heldMedia ? session.heldMedia.get(el) : null;
+      if (hold && hold.known && hold.painted && hold.at !== now && (always || cheap)) keepPicture(hold, el, st, now);
+    };
+    if (!due) for (const item of session.scene) if (item.el instanceof HTMLCanvasElement) keep(item, false);
+    for (const item of session.baked) if (item.el instanceof HTMLCanvasElement) keep(item, due);
+  };
+  // What a picture of this canvas is drawn from. "direct" is copyFrame's fast path, which wraps
+  // the game's canvas itself and keeps the frame it made (keepFrame).
+  const pickSource = (session, item, now, direct) => {
+    const el = item.el;
+    const st = canvasPaints.get(el);
+    const fresh = { src: el, w: el.width, h: el.height, alpha: !(st && st.opaque) };
+    if (!st || !st.tracked) return fresh;
+    const hold = session.heldMedia && session.heldMedia.get(el);
+    if (!hold) return fresh;
+    // Inside the recording's callback the frame's count stands. Outside it (stills taken from a
+    // timer), whatever was painted in the last frame has been shown and cleared since, and only
+    // a painting after that count is still on the canvas.
+    const painted = capturing ? hold.painted : st.n !== hold.seen;
+    if (painted) {
+      if (!capturing || direct || !hold.known) return fresh;
+      if (hold.at !== now) keepPicture(hold, el, st, now);
+      return hold.canvas ? { src: hold.canvas, w: hold.canvas.width, h: hold.canvas.height, alpha: fresh.alpha } : fresh;
+    }
+    if (hold.frame && hold.frameAt > hold.at) return { src: hold.frame, w: hold.frame.displayWidth, h: hold.frame.displayHeight, alpha: fresh.alpha };
+    return hold.canvas ? { src: hold.canvas, w: hold.canvas.width, h: hold.canvas.height, alpha: fresh.alpha } : fresh;
+  };
+  // The frame the fast path wrapped from the game's own canvas is that painting, kept for
+  // nothing: the next frames the game does not paint are wrapped from it.
+  const keepFrame = (session, el, frame, now) => {
+    const hold = session.heldMedia && session.heldMedia.get(el);
+    if (!hold) return;
+    try {
+      const kept = frame.clone();
+      if (hold.frame) hold.frame.close();
+      hold.frame = kept;
+      hold.frameAt = now;
+    } catch { /* The copy on a canvas stands instead. */ }
   };
   const drawMedia = (session, now, context, item, left, top, scale) => {
     const el = item.el;
     const video = el instanceof HTMLVideoElement;
     if (video && el.readyState < 2) return false;
-    const picked = video ? { src: el, w: el.videoWidth, h: el.videoHeight } : pickSource(session, item, now);
+    const picked = video ? { src: el, w: el.videoWidth, h: el.videoHeight } : pickSource(session, item, now, false);
     const src = picked.src;
     const sw = picked.w;
     const sh = picked.h;
@@ -3595,7 +3750,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // until the stall count gave the HTML up altogether (Greptile). After that one, the
     // usual waits apply until the scene changes again.
     const uncut = dom.sceneId !== session.sceneId && dom.triedSceneId !== session.sceneId;
-    if (dom.busy || dom.broken || session.shed || session.stopped || (now < dom.next && !uncut)) return;
+    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut)) return;
     if (uncut) dom.triedSceneId = session.sceneId;
     // The last redraw's decoding and painting, against the long frames reported since: by now
     // (domMinIntervalMs at least) the browser has delivered any that overlapped them. A clean
@@ -3847,7 +4002,181 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // A smaller picture to keep up (lowerSize) comes through here too, with edges and a bitrate
   // of its own: they become the session's only once the encoder has taken them, and the page is
   // told then, before any picture of the new size can reach it. It answers whether it changed.
-  const reshape = async (session, edges = session.edges, bitrate = session.config.bitrate, lowered = false) => {
+  // No picture is copied while the encoder drains, so the drain is given drainTimeoutMs: an
+  // encoder whose flush never settles (seen as a clip with sound and one frozen picture) ends
+  // the session as failed, and the page starts another, rather than recording nothing for good.
+  // THE STAGE'S OWN STREAM, WHEN THE ENCODER FALLS BEHIND (2 Dec 2026). Every OG Snipes clip of
+  // 1 and 2 Dec ended at 720p and 30 on an M4 Max, after 5 to 55 steps down for an encoder that
+  // fell behind. Measured on that machine (Chrome 158, HEVC at 2560x1440, hardware): a picture
+  // wrapped from a canvas goes through a conversion on the GPU before the encoder has it, one
+  // at a time, each waiting its turn behind the game's own frames. Beside a scene that fills
+  // the GPU about one picture in five came out, 24 of 117 in 4 s, at 1440p, 1080p and 720p
+  // alike, so the steps down bought nothing. Three ways round it were measured there:
+  // - a read of two pixels after each picture, which holds the game's thread until the GPU is
+  //   done and lets the conversion through: 96 in 100 out, and a game with 8 to 12 ms of script
+  //   a frame lost 22 to 29 in 100 of its frames, since its script then waits for the GPU;
+  // - the encoder in a worker, with or without that read there: 6 to 24 in 100 out;
+  // - the pictures taken from a capture stream of the recording's own canvas, which the
+  //   browser converts as it captures: 99 in 100 out, and the game's rate unchanged.
+  // So a recording whose hardware encoder is turning pictures away moves to the third before
+  // it steps down at all (govern): the stage is composed into a canvas element in place of an
+  // offscreen one, each picture due is asked of that canvas's stream (requestFrame), and what
+  // the stream hands back is encoded as it arrives. A session whose encoder keeps up never
+  // comes here, so nothing changes for a recording that works.
+  // - A picture arrives a tenth to four tenths of a second after it was asked for, and some
+  //   are never handed back. So a picture is timed by the stream's own stamp, set against the
+  //   session's clock at the first one, and a save waits streamDrainMs for the last asked.
+  // - The straight wrap of a lone canvas (copyFrame, fast) is not taken here: its picture
+  //   would be the game's canvas and not the one the stream is of.
+  // - A stream that hands back under streamShareMin of the pictures asked of it, streamDryLooks
+  //   looks running (nothing at all, for a canvas a picture from another site was drawn into,
+  //   which ends its stream), goes back to wrapping for good: a refused picture is found and
+  //   left out there, and the recording steps down as it used to. So a stream that is itself
+  //   the slow part never holds a recording at a few pictures a second with no step taken.
+  // - A hardware encoder only; only where the browser reads a track as frames
+  //   (MediaStreamTrackProcessor: Chromium); and only on a Mac, where all of the above was
+  //   measured. Elsewhere a recording behind steps down as it always has, until the same is
+  //   measured there. streamWhenBehind 0 turns it off everywhere, and 2 on everywhere.
+  const onMac = (() => {
+    try {
+      const told = navigator.userAgentData && navigator.userAgentData.platform;
+      return told ? told === 'macOS' : String(navigator.platform || '').startsWith('Mac');
+    } catch { return false; }
+  })();
+  const streamable = (session) => rec.streamWhenBehind > 0 && (onMac || rec.streamWhenBehind > 1) && session.hardware && !session.streamTried
+    && typeof MediaStreamTrackProcessor === 'function' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+  const stopStream = (session) => {
+    const stream = session.stream;
+    if (!stream) return;
+    session.stream = null;
+    stream.done = true;
+    try { stream.track.stop(); } catch { /* Stopped. */ }
+    try { void stream.reader.cancel().catch(() => {}); } catch { /* Gone. */ }
+  };
+  const startStream = (session) => {
+    stopStream(session);
+    const media = session.canvas.captureStream(0);
+    const track = media.getVideoTracks()[0];
+    if (!track || typeof track.requestFrame !== 'function') { try { if (track) track.stop(); } catch { /* Stopped. */ } throw new Error('no stream'); }
+    // Three pictures may wait to be read, not the one a processor keeps by default: a game
+    // with its thread full for a frame reads late, and a picture replaced while it waited is lost.
+    const reader = new MediaStreamTrackProcessor({ track: track, maxBufferSize: 3 }).readable.getReader();
+    const stream = { track: track, reader: reader, done: false, base: null, firstAsk: -1, lastAsk: -1, lastStamp: -1, lastTaken: -Infinity };
+    session.stream = stream;
+    const take = (taken) => {
+      if (taken.done || !taken.value) return;
+      const got = taken.value;
+      // A session stopping still takes what is on its way: the stop waits for it (streamSettled).
+      if (stream.done || session.stream !== stream) { got.close(); return; }
+      try { encodeStreamed(session, stream, got); } catch { /* The next picture tries again. */ }
+      try { got.close(); } catch { /* Closed. */ }
+      reader.read().then(take, () => {});
+    };
+    reader.read().then(take, () => {});
+  };
+  const encodeStreamed = (session, stream, got) => {
+    const encoder = session.encoder;
+    if (!encoder || encoder.state !== 'configured' || session.reshaping) return;
+    if (got.displayWidth !== session.size.width || got.displayHeight !== session.size.height) return;
+    // The picture a stream gives by itself as it starts was never asked for.
+    if (stream.firstAsk < 0) return;
+    const now = (performance.now() - session.start) * 1000;
+    // A stream's stamps are the moments its pictures were captured, counted from its first on
+    // the clock this page's own runs on. The first is set where its picture was asked for and
+    // the rest keep their spacing from it, so a picture that was a long time coming is still
+    // timed where it was drawn. One the stream hands back out of order is not shown after a
+    // newer one, and one that lands ahead of the session's clock sets the two together again.
+    if (!(got.timestamp > stream.lastTaken)) return;
+    stream.lastTaken = got.timestamp;
+    if (stream.base === null) stream.base = stream.firstAsk - got.timestamp;
+    let stamp = Math.round(got.timestamp + stream.base);
+    if (stamp > now) { stream.base = stream.lastAsk - got.timestamp; stamp = Math.round(got.timestamp + stream.base); }
+    // A STREAM'S PICTURES ARE NOT EVENLY APART. A wrapped picture is stamped at the game's own
+    // frame, a display's step from the last; a stream's is stamped when the browser captured
+    // it, and two can be captured a few thousandths of a second apart. The page writes a clip
+    // with its pictures on a grid of fpsMax a second (writer.ts), where two that close land on
+    // one instant. So one under half a step after the last is left out, as the same moment
+    // twice, and one under a whole step after it is moved to the step.
+    // Counted as handed back, and as how far the stream has come (streamSettled), before any is left out.
+    session.streamed++;
+    session.streamedLook++;
+    stream.lastStamp = Math.max(stream.lastStamp, stamp);
+    const tick = Math.round(1e6 / rec.fpsMax);
+    if (session.lastStamp >= 0 && stamp - session.lastStamp < tick / 2) return;
+    stamp = Math.max(0, stamp, session.lastStamp + tick);
+    // Still turned away at a full encoder, and still counted, as a wrapped picture is.
+    if (encoder.encodeQueueSize > Math.max(3, Math.ceil(session.fps * rec.queueMs / 1000))) { session.behindCount++; return; }
+    const frame = new VideoFrame(got, { timestamp: stamp, duration: Math.round(1e6 / session.fps) });
+    try {
+      const key = session.lastKey < 0 || stamp - session.lastKey >= rec.keyframeSeconds * 1e6;
+      encoder.encode(frame, { keyFrame: key });
+      if (key) session.lastKey = stamp;
+      session.lastStamp = stamp;
+    } finally { frame.close(); }
+  };
+  // The canvas the stage is composed into: one a stream can be taken of while the session
+  // streams, and an offscreen one otherwise. Every place that makes it comes through here, so
+  // a new size or a replaced canvas takes its stream with it.
+  const stageCanvas = (session, width, height) => {
+    if (session.streaming) {
+      try {
+        const made = makeCanvas();
+        made.width = width;
+        made.height = height;
+        // Nothing is drawn into it here. A stream asks for one picture by itself as it starts,
+        // taken when its canvas is next drawn, so the first one it hands back is the stage's
+        // next picture and not a blank or a stale one.
+        session.canvas = made;
+        session.context = made.getContext('2d', { alpha: false });
+        startStream(session);
+        return;
+      } catch {
+        // A browser that will not stream this canvas records as it did before.
+        stopStream(session);
+        session.streaming = false;
+      }
+    }
+    session.canvas = new OffscreenCanvas(width, height);
+    session.context = session.canvas.getContext('2d', { alpha: false });
+  };
+  const beginStreaming = (session, now) => {
+    session.streamTried = true;
+    session.streaming = true;
+    session.streamDry = 0;
+    session.streamedLook = 0;
+    session.askedLook = 0;
+    stageCanvas(session, session.size.width, session.size.height);
+    if (!session.streaming) return false;
+    session.settleUntil = now + rec.settleMs;
+    // The page is told, as it is of a step ('stream'): an encoder given pictures of another
+    // kind may start its stream afresh, which the page keeps as a new stretch, and the few
+    // seconds before it were recorded while the encoder fell behind.
+    tellStep(session, 'stream');
+    return true;
+  };
+  const endStreaming = (session) => {
+    stopStream(session);
+    session.streaming = false;
+    stageCanvas(session, session.size.width, session.size.height);
+    session.lastScan = -Infinity;
+  };
+  // The last picture asked of the stream, in or given up on, before an encoder is drained.
+  const streamSettled = (session) => {
+    const stream = session.stream;
+    if (!stream || stream.lastAsk < 0) return Promise.resolve();
+    const until = performance.now() + rec.streamDrainMs;
+    // The last picture asked as the drain began, not whatever the game goes on to ask for
+    // meanwhile, or a save would always wait its whole time.
+    const target = stream.lastAsk - Math.max(1e6 / session.fps, 5e4);
+    return new Promise((resolve) => {
+      const look = () => {
+        if (session.stream !== stream || stream.lastStamp >= target || performance.now() >= until) { resolve(); return; }
+        nativeSetTimeout.call(globalThis, look, 20);
+      };
+      look();
+    });
+  };
+  const reshape = async (session, edges = session.edges, bitrate = session.config.bitrate, why = null) => {
     session.reshaping = true;
     try {
       const size = outputSize(edges[0], edges[1]);
@@ -3855,15 +4184,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const config = Object.assign({}, session.config, { width: size.width, height: size.height, bitrate: bitrate });
       const answer = await VideoEncoder.isConfigSupported(config).catch(() => null);
       if (!answer || !answer.supported || session.stopped) return false;
-      await session.encoder.flush();
+      // The pictures of the old size still on their way from a stream are let go with it.
+      stopStream(session);
+      const drained = await Promise.race([session.encoder.flush().then(() => true), new Promise((resolve) => nativeSetTimeout.call(globalThis, () => resolve(false), rec.drainTimeoutMs))]);
+      if (!drained && !session.stopped) { session.dead = true; encoderFailed(session.config, session.encoded === true); void stopRecord(session, 'failed'); return false; }
       if (session.stopped || session.encoder.state !== 'configured') return false;
       session.encoder.configure(config);
       session.edges = edges;
       session.config = config;
       session.size = size;
-      if (lowered) tellRecord(session, { op: 'lowered', width: size.width, height: size.height, fps: session.fps });
-      session.canvas = new OffscreenCanvas(size.width, size.height);
-      session.context = session.canvas.getContext('2d', { alpha: false });
+      session.settleUntil = performance.now() + rec.settleMs;
+      if (why) tellStep(session, why);
+      stageCanvas(session, size.width, size.height);
       session.lastKey = -1;
       markDirty(session);
       return true;
@@ -3871,6 +4203,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     finally {
       session.reshaping = false;
       session.reshapeSince = 0;
+      // A change that did not happen leaves a streaming session with the stream it had let go.
+      if (session.streaming && !session.stream && !session.stopped && session.canvas) { try { startStream(session); } catch { endStreaming(session); } }
     }
   };
   const shapeChanged = (session) => {
@@ -3880,24 +4214,38 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const captureFrame = (session, now) => {
     if (session.stopped) return;
     queueCapture((time) => captureFrame(session, time));
-    if (session.reshaping) return;
+    // Which canvases the game painted this frame, counted in every frame whether or not a
+    // picture is due in it (THE LAST PICTURE OF A CANVAS), and timed with the copies.
+    const counted = performance.now();
+    notePaints(session, now);
     // Paced to the session's rate on any display: a frame is due every 1000 / fps ms, so a
     // 144 Hz screen records 60 a second rather than every second refresh, 48.
-    if (now < session.due - 2) return;
+    const due = !session.reshaping && !(now < session.due - 2);
+    capturing = true;
+    try { keepPaintings(session, now, due); } finally { capturing = false; }
+    session.costSum += performance.now() - counted;
+    if (!due) return;
     const step = 1000 / session.fps;
     session.due = Math.max(session.due + step, now - step);
     const encoder = session.encoder;
     if (encoder.state !== 'configured') return;
     session.dueCount++;
     // A picture the encoder has no room for is dropped, never queued, so the game is never held
-    // waiting for it; but every one is counted (govern, below).
-    if (encoder.encodeQueueSize > 2) { session.behindCount++; govern(session, now); return; }
+    // waiting for it; but every one is counted (govern, below). Room is queueMs of pictures at
+    // the session's rate, and never under three: a hardware encoder takes each picture through
+    // a conversion on the GPU, behind the game's own frame, and holds a few on their way while
+    // keeping up with every one. Until 1 Dec 2026 a third waiting picture counted as behind.
+    // A session on the stage's own stream asks for its picture whatever waits in the encoder:
+    // the door is where the stream's picture arrives (encodeStreamed), a moment from now.
+    if (!session.streaming && encoder.encodeQueueSize > Math.max(3, Math.ceil(session.fps * rec.queueMs / 1000))) { session.behindCount++; govern(session, now); return; }
     // The page is looked at again every layerScanMs before the copy, and outside its timing:
     // that costs the same a second whatever the picture rate, so counting it per picture would
     // push the rate down for nothing.
     if (now - session.lastScan > rec.layerScanMs) rescan(session, now);
     const began = performance.now();
+    capturing = true;
     try { copyFrame(session, now, encoder); } finally {
+      capturing = false;
       session.costSum += performance.now() - began;
       session.costCount++;
       govern(session, now);
@@ -3925,10 +4273,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // recording: the encoder is not on the game's thread, and the clip is judged for a public page
   // by the bar (lib/recordings/quality.ts), not refused here. The copy, which is the game's
   // own time, used to stop a recording past stopAfterLooks looks at 720p30; since 30 Nov 2026
-  // it sheds instead (a paused recording on a machine that could have kept a degraded one is
-  // the worse failure): the HTML stops being redrawn (its held
-  // layers stand), canvases stop being probed, and the rate steps below fpsMin until the copy
-  // is inside its budget again, recovering when it has been calm for raiseAfterLooks looks.
+  // it is taken less often instead (a paused recording on a machine that could have kept a
+  // degraded one is the worse failure): the rate steps below fpsMin, to shedFpsMin at the
+  // least, until the copy is inside its budget again, and comes back when it has been calm for
+  // raiseAfterLooks looks. Until 1 Dec 2026 the page's HTML also stopped being redrawn there,
+  // which on a game drawn in HTML was a clip of its sound over one frozen picture.
   // And a game whose own frames came slowly (a match ending, a map loading, a heavy scene) is not
   // the recorder's to judge: until this date that stopped the recording too, and told an M4 Max
   // that it could not record OG Snipes, which it records at 60.
@@ -3936,6 +4285,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const SIZE_STEPS = () => [[rec.hevcEdge, rec.hevcShortEdge], [rec.edge, rec.shortEdge], [rec.compactEdge, rec.compactShortEdge]];
   const bitrateFor = (codec, edge) => edge >= rec.hevcEdge ? rec.hevcBitsPerSecond
     : edge >= rec.edge ? (codec.startsWith('hvc1') ? rec.hevcCompactBitsPerSecond : rec.bitsPerSecond) : rec.compactBitsPerSecond;
+  // Every step is told to the page with why it was taken ('cost': the copy; 'encoder': pictures
+  // dropped at a full encoder; 'calm': a step back up; 'stream': no step, the pictures now come
+  // from the stage's own stream) and what a copy costs now, and the page
+  // keeps the counts with each clip (session.ts, recordedWith), so a clip that came out small
+  // or slow says which of the two made it so.
+  const tellStep = (session, why) => tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps,
+    why: why, cost: Math.round((session.cost || 0) * 100) / 100 });
   const govern = (session, now) => {
     if (now - session.governed < 1000) return;
     const looked = now - session.governed;
@@ -3950,9 +4306,31 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     session.costCount = 0;
     session.dueCount = 0;
     session.behindCount = 0;
+    const made = session.outputs - session.outputsSeen;
+    session.outputsSeen = session.outputs;
     // A hidden tab runs no frames, and a look that spans a stall of the whole page (a map
     // loading, a tab brought back) measures the stall: neither says anything about the recording.
-    if (document.hidden || looked > 2500 || due < 1) { session.strained = 0; session.calm = 0; return; }
+    if (document.hidden || looked > 2500 || due < 1) { session.strained = 0; session.calm = 0; session.stuck = 0; return; }
+    // AN ENCODER THAT HAS STOPPED (1 Dec 2026). Pictures waiting in it and none out of it for
+    // stuckAfterLooks looks running is an encoder that will never give another: every picture
+    // after it would be dropped at the door, and the clip would be its sound over one frozen
+    // picture. The session ends as failed and the page starts another, on another encoder if
+    // this one fails twice (encoderFailed).
+    session.stuck = made === 0 && behind > 0 && session.encoder.encodeQueueSize > 0 ? session.stuck + 1 : 0;
+    if (session.stuck >= rec.stuckAfterLooks) { session.dead = true; encoderFailed(session.config, session.encoded === true); void stopRecord(session, 'failed'); return; }
+    // A stream handing back too few of the pictures asked of it, streamDryLooks looks running,
+    // has ended or is itself the slow part (THE STAGE'S OWN STREAM): the session wraps its
+    // pictures again from here on, and steps down as it used to if it must.
+    if (session.streaming) {
+      const dry = session.askedLook >= 10 ? session.streamedLook < session.askedLook * rec.streamShareMin : session.askedLook > 0 && session.streamedLook === 0;
+      session.streamDry = dry ? session.streamDry + 1 : 0;
+      session.askedLook = 0;
+      session.streamedLook = 0;
+      if (session.streamDry >= rec.streamDryLooks) { endStreaming(session); session.streamDry = 0; }
+    }
+    // The first seconds of a session, and the ones after its picture changes size, are the
+    // encoder's first keyframe and the first drawing of the page: they are not judged.
+    if (now < session.settleUntil) { session.strained = 0; session.calm = 0; return; }
     const costly = spent > rec.captureBudgetMs;
     const lagging = behind / due > rec.behindShareMax;
     const steps = [session.fpsCeiling].concat(FPS_STEPS.filter((fps) => fps < session.fpsCeiling && fps >= rec.fpsMin));
@@ -3963,61 +4341,76 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       session.calm = 0;
       session.strained++;
       if (session.strained < rec.lowerAfterLooks) return;
-      if (lagging) session.encoderBound = true;
+      // A hardware encoder turning pictures away is given the stage's own stream before any
+      // step down, once in a session (THE STAGE'S OWN STREAM).
+      if (lagging && !costly && streamable(session) && beginStreaming(session, now)) { session.strained = 0; return; }
+      const why = costly ? 'cost' : 'encoder';
+      if (lagging && !costly) session.encoderBound = true;
       if (at >= 0 && at < steps.length - 1) {
         session.strained = 0;
         session.costlyRun = 0;
         session.fps = steps[at + 1];
-        tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps });
+        tellStep(session, why);
         return;
       }
-      if (!session.floor && SIZE_STEPS().some((edges) => edges[0] < session.edges[0])) { session.strained = 0; session.costlyRun = 0; lowerSize(session); return; }
-      // The bottom: shed the work that is the game's own time, and keep recording.
-      if (session.costlyRun >= rec.stopAfterLooks) {
+      if (!session.floor && SIZE_STEPS().some((edges) => edges[0] < session.edges[0])) { session.strained = 0; session.costlyRun = 0; lowerSize(session, why); return; }
+      // The bottom. A copy that still costs the game more than its budget is taken less often,
+      // down to shedFpsMin pictures a second, and the recording goes on.
+      if (session.costlyRun >= rec.stopAfterLooks && session.fps > rec.shedFpsMin) {
         session.costlyRun = 0;
         session.strained = 0;
-        // Not dom.broken: that fallback is for HTML given up altogether, and it unbakes
-        // every baked canvas into the live scene, where a turned one would be drawn a
-        // second time, straight, beside its held copy (Greptile). Shedding only stops
-        // redraws (refreshDom), and the baked/live split stands.
-        if (!session.shed) session.shed = true;
-        else if (session.fps > rec.shedFpsMin) {
-          session.fps = Math.max(rec.shedFpsMin, Math.floor(session.fps * 0.8));
-          tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps });
-        }
+        session.fps = Math.max(rec.shedFpsMin, Math.floor(session.fps * 0.8));
+        tellStep(session, 'cost');
       }
       return;
     }
     session.strained = 0;
     session.calm++;
-    if (session.shed) {
-      // Back only at a rate whose copies fit the budget, priced as a step up is: restoring
-      // fpsMin unchecked shed and re-shed for good on a steady costly copy (Greptile).
+    if (session.fps < rec.fpsMin) {
+      // Back to fpsMin only where its copies fit the budget, priced as any step up is.
       if (session.calm >= rec.raiseAfterLooks && session.cost * rec.fpsMin < rec.captureBudgetMs) {
-        session.shed = false;
-        if (session.dom) { session.dom.stalls = 0; session.dom.dirty = true; session.dom.changedAll = true; }
         session.calm = 0;
         session.fps = rec.fpsMin;
-        tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps });
+        tellStep(session, 'calm');
       }
       return;
     }
-    if (at <= 0) return;
-    if (session.encoderBound) {
-      if (session.calm < rec.raiseAfterLooks) return;
-      session.encoderBound = false;
-    } else if (!(session.cost * steps[at - 1] < rec.captureBudgetMs / 2)) return;
-    session.calm = 0;
-    session.fps = steps[at - 1];
+    if (at > 0) {
+      if (session.encoderBound) {
+        if (session.calm < rec.raiseAfterLooks) return;
+        session.encoderBound = false;
+      } else if (!(session.cost * steps[at - 1] < rec.captureBudgetMs / 2)) return;
+      session.calm = 0;
+      session.fps = steps[at - 1];
+      tellStep(session, 'calm');
+      return;
+    }
+    // A LARGER PICTURE AGAIN (1 Dec 2026). Until this date a picture made smaller stayed small
+    // for the rest of the play: a few seconds of a map loading left an hour's replays at 720p.
+    // At the session's full rate, calm for raiseSizeAfterLooks looks, and with the larger copy
+    // priced under half the budget by its pixels, the picture goes back up one size. A change
+    // of size starts a new stretch of the recording, so it is tried once: a picture that has
+    // to come down again after going up stays where it lands (lowerSize).
+    if (at === 0 && !session.sizeSettled && !session.reshaping && session.calm >= rec.raiseSizeAfterLooks) {
+      const larger = SIZE_STEPS().filter((edges) => edges[0] > session.edges[0] && edges[0] <= session.topEdges[0]).pop();
+      if (!larger) return;
+      const pixels = (edges) => { const size = outputSize(edges[0], edges[1]); return size.width * size.height; };
+      if (!(session.cost * (pixels(larger) / (session.size.width * session.size.height)) * session.fps < rec.captureBudgetMs / 2)) return;
+      session.calm = 0;
+      session.floor = false;
+      session.raised = true;
+      void reshape(session, larger, bitrateFor(session.config.codec, larger[0]), 'calm').then((changed) => { if (!changed) session.sizeSettled = true; });
+    }
   };
   // The next smaller picture, at the rate the session has now, through the same drain and
   // reconfigure as a change of the stage's shape (reshape); the page starts a new clip there. A
   // smaller picture the encoder will not take makes the one it has the bottom (AT THE BOTTOM).
-  const lowerSize = (session) => {
+  const lowerSize = (session, why) => {
     if (session.reshaping) return;
     const next = SIZE_STEPS().find((edges) => edges[0] < session.edges[0]);
     if (!next) { session.floor = true; return; }
-    void reshape(session, next, bitrateFor(session.config.codec, next[0]), true).then((changed) => {
+    if (session.raised) session.sizeSettled = true;
+    void reshape(session, next, bitrateFor(session.config.codec, next[0]), why).then((changed) => {
       if (!changed && !session.stopped) session.floor = true;
     });
   };
@@ -4053,14 +4446,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // path most engine games take through most of a play. It is only taken when the
     // source already is the picture's size, the canvas carries no filter, blend or
     // translucency a composite would apply, and nothing paints in a layer above it; and
-    // only once a probe has seen no alpha in it. That holds with no ground layer as well:
+    // only for a canvas whose context says it is opaque. That holds with no ground layer as well:
     // the composite also fills the page's own background colour under the canvas, and a
     // page whose layers were switched off for drawing slowly has no ground layer while
     // its background still shows through a transparent canvas (Greptile on
     // opengamehq/opengame#71: black holes in a clip of a game on a coloured page).
     const sole = session.scene.length === 1 ? session.scene[0] : null;
     let fast = null;
-    if (!session.noFast && sole && sole.el instanceof HTMLCanvasElement && !session.baked.length) {
+    if (!session.noFast && !session.streaming && sole && sole.el instanceof HTMLCanvasElement && !session.baked.length) {
       const r = sole.rect;
       // The whole view, at its place in it: a canvas larger than the view or shifted
       // partly off it would be cropped by a composite, and wrapping it straight would
@@ -4069,7 +4462,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const covers = Math.abs(r.left - vx) <= 1 && Math.abs(r.top - vy) <= 1 && Math.abs(r.width - pageWidth) <= 1 && Math.abs(r.height - pageHeight) <= 1;
       const above = dom.images.some((layer, at) => at >= 1 && layer);
       if (covers && !above && sole.alpha >= 0.999 && sole.filter === 'none' && sole.blend === 'source-over') {
-        const picked = pickSource(session, sole, now);
+        const picked = pickSource(session, sole, now, true);
         if (picked.w === width && picked.h === height && Math.abs(picked.w / picked.h - r.width / r.height) < 0.01 && !picked.alpha) fast = picked;
       }
     }
@@ -4082,9 +4475,6 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const mediaLeft = view.fromBridge ? left - view.left * scale : left;
       const mediaTop = view.fromBridge ? top - view.top * scale : top;
       const paintMedia = (item) => { if (item && drawMedia(session, now, context, item, mediaLeft, mediaTop, scale)) drawn.push(item.el); };
-      // A baked canvas is read only when the page is drawn, which may fall wholly between
-      // its paintings: it is looked at here too, so a held copy exists by then (Greptile).
-      for (const item of session.baked) if (item.el instanceof HTMLCanvasElement) pickSource(session, item, now);
       if (aligned || !dom.images.length) {
         const steps = Math.max(session.scene.length, dom.images.length - 1);
         for (let at = 0; at <= steps; at++) { paintLayer(dom.images[at]); paintMedia(session.scene[at]); }
@@ -4110,8 +4500,24 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (session.stillsDue) session.stillsDue();
     let frame;
     const timestamp = Math.max(0, Math.round((now - session.start) * 1000));
+    if (session.streaming && session.stream) {
+      // The stage's own stream takes the picture: asked for here, encoded when it comes back.
+      const stream = session.stream;
+      try {
+        stream.track.requestFrame();
+        if (stream.firstAsk < 0) stream.firstAsk = timestamp;
+        stream.lastAsk = timestamp;
+        session.askedLook++;
+        session.asked++;
+        session.lastGameFrameAt = gameFrameAt;
+        session.lastEncodeAt = now;
+        session.lastImages = dom.images;
+      } catch { /* The next frame tries again. */ }
+      return;
+    }
     try {
       frame = new VideoFrame(fast ? fast.src : session.canvas, { timestamp: timestamp, duration: Math.round(1e6 / session.fps) });
+      if (fast && fast.src === sole.el) keepFrame(session, sole.el, frame, now);
     } catch (error) {
       if (fast) { session.noFast = true; return; }
       // A picture the browser will not let leave this document. Each source in it is tried
@@ -4129,8 +4535,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           dom.broken = true;
           releaseDom(dom);
         }
-        session.canvas = new OffscreenCanvas(width, height);
-        session.context = session.canvas.getContext('2d', { alpha: false });
+        stageCanvas(session, width, height);
         session.lastScan = -Infinity;
       }
       return;
@@ -4139,6 +4544,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const key = session.lastKey < 0 || timestamp - session.lastKey >= rec.keyframeSeconds * 1e6;
       encoder.encode(frame, { keyFrame: key });
       if (key) session.lastKey = timestamp;
+      session.lastStamp = timestamp;
       session.lastGameFrameAt = gameFrameAt;
       session.lastEncodeAt = now;
       session.lastImages = dom.images;
@@ -4171,17 +4577,25 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (captureTick) { nativeCancelFrame.call(globalThis, captureTick.id); captureTick = null; }
     clearInterval(session.flusher);
     clearInterval(session.audioWatch);
-    try { if (session.encoder && session.encoder.state === 'configured') await session.encoder.flush(); } catch { /* Keep what arrived. */ }
+    // An encoder found dead (govern, reshape) is closed without being drained, and no drain is
+    // waited on past drainTimeoutMs: a flush that never settles would leave this session held,
+    // the page told nothing, and every later start answered busy.
+    const drained = (encoder) => Promise.race([encoder.flush(), new Promise((resolve) => nativeSetTimeout.call(globalThis, resolve, rec.drainTimeoutMs))]);
+    try { if (!session.dead) await streamSettled(session); } catch { /* Keep what came. */ }
+    stopStream(session);
+    try { if (session.encoder && session.encoder.state === 'configured' && !session.dead) await drained(session.encoder); } catch { /* Keep what arrived. */ }
     const mix = session.mix;
     untap(session);
     if (mix) {
-      try { if (mix.encoder.state === 'configured') await mix.encoder.flush(); } catch { /* Keep what arrived. */ }
+      try { if (mix.encoder.state === 'configured') await drained(mix.encoder); } catch { /* Keep what arrived. */ }
       try { mix.encoder.close(); } catch { /* Closed. */ }
     }
     try { if (session.encoder) session.encoder.close(); } catch { /* Closed. */ }
     if (heardPlay) heardPlay = null;
     if (heardLevel) heardLevel = null;
     if (session.watch) { session.watch.disconnect(); session.watch = null; }
+    for (const hold of session.holds || []) { try { if (hold.frame) hold.frame.close(); } catch { /* Closed. */ } hold.frame = null; hold.canvas = null; hold.ctx = null; }
+    session.holds = [];
     releaseDom(session.dom);
     untapMedia(session);
     flushRecord(session);
@@ -4221,10 +4635,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const session = { id: data.id, origin: origin, stopped: false, closed: false, pending: [], mix: null, taps: new Map(),
       due: -Infinity, lastKey: -1, lastScan: -Infinity, scene: [], baked: [], media: [], crowded: false, stillsDue: null, sceneId: 0, scale: 1, skip: new WeakSet(), turned: new WeakSet(), ground: '#000', viewport: [0, 0], refused: 0,
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
-      dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, shed: false, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
+      dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, outputs: 0, outputsSeen: 0, stuck: 0, settleUntil: 0, tick: 0, dead: false, raised: false, sizeSettled: false, topEdges: null, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
       dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
         ...pageCaches(), windows: [], stalls: 0 },
-      watch: null, mediaTaps: new Map(), mediaContext: null };
+      watch: null, mediaTaps: new Map(), mediaContext: null,
+      hardware: false, streaming: false, streamTried: false, stream: null, streamDry: 0, asked: 0, askedLook: 0, streamed: 0, streamedLook: 0, lastStamp: -1 };
     recording = session;
     // The first configuration the browser takes, and if configure refuses it after all, the
     // next one down the list, until one is configured or none is left.
@@ -4234,7 +4649,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (!chosen || session.stopped) break;
       const config = chosen.config;
       const encoder = new VideoEncoder({
-        output: (chunk, meta) => { session.encoded = true; queueChunk(session, 'v', chunk, meta); },
+        output: (chunk, meta) => { session.encoded = true; session.outputs++; queueChunk(session, 'v', chunk, meta); },
         // The configuration it failed at, which a reshape since may have changed (Greptile on #2438).
         error: () => { encoderFailed(session.config || config, session.encoded === true); void stopRecord(session, 'failed'); },
       });
@@ -4253,10 +4668,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     session.fpsCeiling = chosen.config.framerate;
     session.fps = session.fpsCeiling;
     session.edges = chosen.edges;
-    session.canvas = new OffscreenCanvas(session.size.width, session.size.height);
-    session.context = session.canvas.getContext('2d', { alpha: false });
+    session.topEdges = chosen.edges;
+    stageCanvas(session, session.size.width, session.size.height);
     session.start = performance.now();
+    session.hardware = chosen.hardware === true;
     session.governed = session.start;
+    session.settleUntil = session.start + rec.settleMs;
     tellRecord(session, { op: 'started', width: session.size.width, height: session.size.height, fps: session.fps,
       codec: chosen.config.codec, hardware: chosen.hardware });
     session.flusher = setInterval(() => flushRecord(session), rec.flushMs);

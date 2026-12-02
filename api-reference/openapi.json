@@ -1401,7 +1401,7 @@
             "type": "string",
             "pattern": "^(?:\\S(?:[\\s\\S]*\\S)?)?(?![\\s\\S])",
             "minLength": 40,
-            "maxLength": 500
+            "maxLength": 1000
           },
           "tagline": {
             "type": "string",
@@ -34593,7 +34593,7 @@
                       },
                       "description": {
                         "type": "string",
-                        "maxLength": 500
+                        "maxLength": 1000
                       },
                       "tagline": {
                         "type": "string",
@@ -35208,8 +35208,8 @@
                   },
                   "description": {
                     "type": "string",
-                    "maxLength": 1000,
-                    "description": "The description, 40 to 500 characters, only when the game has none of its own yet. Left out, review's when it wrote one."
+                    "maxLength": 2000,
+                    "description": "The description, 40 to 1000 characters, only when the game has none of its own yet. Left out, review's when it wrote one."
                   },
                   "keepOwnWords": {
                     "type": "boolean",

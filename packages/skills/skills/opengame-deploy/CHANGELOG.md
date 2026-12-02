@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.17
+
+A game's description may be up to 1,000 characters, from 500. (2 Dec 2026)
+
 ## 1.1.16
 
 OpenGame is open: the opening no longer describes a pre-launch refusal, and exit 7 says only to sign in and run the command again. (19 Nov 2026)

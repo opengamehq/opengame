@@ -93,7 +93,7 @@ test("help --json describes every command, flag, exit code and environment varia
     assert.equal(one.length, 1, `${name} --help --json prints one line`);
     assert.equal((one[0]!.data as { command: string }).command, name);
   }
-  assert.deepEqual(schema.exitCodes.map(row => row.code), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(schema.exitCodes.map(row => row.code), [0, 1, 2, 3, 4, 5, 6, 7, 75]);
 
   const source = fileURLToPath(new URL("../src/", import.meta.url));
   const files = (await readdir(source)).filter(file => file.endsWith(".ts"));

@@ -74,9 +74,10 @@ async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest:
      Nothing reads it now: OpenGame makes the cover after approval, so the file is not added
      to the upload and the manifest sent leaves it out (deploy.ts). This used to copy the
      cover in from outside build.output and refuse a build that lacked it, which is how an
-     unreadable or oversized picture used to stop a game that played. */
+     unreadable or oversized picture used to stop a game that played. Since 2 Dec 2026 a
+     creator's own banner is game page media, so the notice names where it goes now. */
   if (manifest.cover !== undefined) output.emit({ type: "notice", code: "cover_ignored",
-    message: "OpenGame now makes your cover after approval, so the cover field in opengame.json is not used. You can remove it." });
+    message: "The cover field in opengame.json is not used, so you can remove it. OpenGame draws your banner after approval. To use your own, run opengame banner set <file>, or add a page block to opengame.json and run opengame media sync." });
   let result = await inspect();
   const originalHashes = new Map([...snapshot.keys()].map(path => [path, snapshot.sha256Of(path)!]));
   const originalRaw = matchedRawRuntime(result, snapshot);

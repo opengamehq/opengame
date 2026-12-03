@@ -21,15 +21,15 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-40-stage-streamed-when-behind";
+export const GAME_AUDIO_VERSION = "audio-41-page-in-parts";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
 const RECORDING = (({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, drainTimeoutMs, reshapeMs,
+  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
   hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }) =>
   ({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, drainTimeoutMs, reshapeMs,
+    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
     hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }))(limits.play.recording);
 
 /** The frame-rate sample (`limits.analytics.frameRate`), less the page's own cap. */
@@ -1636,12 +1636,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // the browser's own, so a canvas under a HUD or a HUD under a canvas come out as they
   // stand on screen.
   //
-  // It reads only this document, and fetches only from this origin, data: addresses and
-  // blob: addresses this origin made, which is narrower than the runtime contract's
-  // connect-src; an image or font the SVG cannot carry inline is left out rather than
-  // fetched from anywhere else. So nothing from outside the game's origin enters the
-  // picture. The page's own checks on the answer are unchanged, and it still treats the
-  // picture as the game's claim, since the game shares this realm and can forge it.
+  // It reads only this document, and fetches what the page itself shows: from this origin,
+  // data: addresses and blob: addresses this origin made, and, since 2 Dec 2026, from another
+  // origin where the page has already loaded pictures, fonts or sheets from other origins and
+  // that origin lets the file be read (FILES FROM OTHER ORIGINS, below). An image or font
+  // the SVG cannot carry inline is left out. The page's own checks on the answer are
+  // unchanged, and it still treats the picture as the game's claim, since the game shares
+  // this realm and can forge it.
   //
   // One deadline covers the whole drawing, from copying the canvases to decoding the SVG,
   // and one byte budget covers everything carried in it, the copies, the inlined files
@@ -1659,6 +1660,36 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (url.protocol === 'data:') return url.href;
       // A blob: address carries the origin that made it, and only this one's will do.
       return url.origin === location.origin ? url.href : null;
+    } catch { return null; }
+  };
+  // FILES FROM OTHER ORIGINS (2 Dec 2026). The copy carried files from the game's own origin
+  // and nothing else, which was all a game could load when that was written. The contract
+  // games are served under since 2027-03 lets a page load pictures, fonts and sheets from any
+  // https origin, and connect there, and games do: OG Skate's creator portraits come from
+  // opengame.io and its textures from a CDN, and any game set in a Google font names a sheet
+  // on another origin. In a clip those pictures were blank boxes and that type was in the
+  // fallback face, wider or narrower than the game's own, in every line.
+  //
+  // So a file from another origin is fetched too, the way the page could fetch it itself: no
+  // credentials, and only where that origin allows the read (CORS), which is what makes it
+  // the page's to copy. Only on a page served under a contract whose connect-src is open to
+  // https, which the Worker says as it writes this script in (withGameAudio reads the policy
+  // it is serving the page with): under an older contract a page may link a Google font and
+  // still be refused the connection, and the refusal would be a policy violation in the
+  // game's own console, and in every check that counts those. An address that is refused, or
+  // that does not answer within CROSS_WAIT_MS, is not asked for again while the page lives.
+  const crossRefused = new Set();
+  const CROSS_WAIT_MS = 4000;
+  const reachesOut = () => typeof __OG_OUTSIDE__ === 'boolean' ? __OG_OUTSIDE__ : false;
+  const isCross = (href) => /^https?:/.test(href) && !href.startsWith(location.origin + '/') && href !== location.origin;
+  // An address the copy may carry: this origin's, or another's as above.
+  const fetchable = (value) => {
+    const own = sameSite(value);
+    if (own) return own;
+    try {
+      const url = new URL(value, document.baseURI);
+      if (!/^https?:$/.test(url.protocol) || (location.protocol === 'https:' && url.protocol !== 'https:')) return null;
+      return crossRefused.has(url.href) || !reachesOut() ? null : url.href;
     } catch { return null; }
   };
   const asDataUrl = (blob) => new Promise((resolve) => {
@@ -1783,18 +1814,32 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const tight = job.tight || (job.tight = new Set());
     if (within && tight.has(href)) return Promise.resolve(null);
     const read = queued(job, async () => {
-      if (job.stop.signal.aborted) return null;
+      if ((job.fetching || job.stop.signal).aborted) return null;
       let found = null;
       try {
-        const response = await fetch(href, { credentials: 'omit', redirect: 'error', signal: job.stop.signal });
-        found = response.ok ? await readCapped(response, Math.max(0, most)) : null;
+        // Another origin's file may be behind a redirect (a portrait's address answers with
+        // where the picture is); this origin's own never are.
+        // A recording's fetches are stopped with the session and not with the drawing that
+        // asked (job.fetching): several drawings share one answer, and one of them giving up
+        // would cut the file off for the rest. Another origin's file has CROSS_WAIT_MS to
+        // answer in, so a slow host costs a drawing that long once and never its deadline.
+        const cross = isCross(href);
+        const stop = cross ? new AbortController() : null;
+        const signal = job.fetching || job.stop.signal;
+        const timer = stop ? setTimeout(() => stop.abort(), CROSS_WAIT_MS) : 0;
+        if (stop) signal.addEventListener('abort', () => stop.abort(), { once: true });
+        try {
+          const response = await fetch(href, { credentials: 'omit', redirect: cross ? 'follow' : 'error', signal: stop ? stop.signal : signal });
+          found = response.ok ? await readCapped(response, Math.max(0, most)) : null;
+        } finally { if (timer) clearTimeout(timer); }
       } catch { found = null; }
       if (found instanceof Blob) return found;
-      if (!job.stop.signal.aborted) {
+      if (!(job.fetching || job.stop.signal).aborted) {
         if (found === TOO_LARGE && within) tight.add(href);
         else {
           if (job.refused.size > 512) job.refused.clear();
           job.refused.add(href);
+          if (isCross(href)) { if (crossRefused.size > 512) crossRefused.clear(); crossRefused.add(href); }
         }
       }
       return null;
@@ -1804,7 +1849,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   };
   const used = (job) => (data) => { if (data) spend(job, data.length); return data; };
   const inline = (value, job) => {
-    const href = sameSite(value);
+    const href = fetchable(value);
     if (!href) return Promise.resolve(null);
     const data = href.startsWith('data:') ? Promise.resolve(href)
       : recall(job.cache, href) || remember(job.cache, href, fetchFile(href, job, room(job))
@@ -1849,7 +1894,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     return laidOut > 0 ? Math.min(8, Math.max(rect.width, rect.height) / laidOut) : 1;
   };
   const imagePicture = (node, source, style, job) => {
-    const href = sameSite(source);
+    const href = fetchable(source);
     const width = node.naturalWidth;
     const height = node.naturalHeight;
     // object-fit none and scale-down draw the file at its own size, which a resampled copy
@@ -1932,7 +1977,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const found = URL_ALONE.exec(token);
     if (!found) return whole();
     let href = null;
-    try { href = sameSite(new URL(found[2], document.baseURI).href); } catch { /* Not an address. */ }
+    try { href = fetchable(new URL(found[2], document.baseURI).href); } catch { /* Not an address. */ }
     if (!href || href.startsWith('data:')) return whole();
     const natural = await naturalSize(href, job);
     const box = plan.boxes[plan.origins[at % plan.origins.length]] || plan.boxes['padding-box'];
@@ -2062,6 +2107,29 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (style.perspective === 'none') unused.add('perspective-origin');
     return unused;
   };
+  // How an element inside an SVG is painted, as its computed style has it: the properties a
+  // page's rules set on shapes and their text. An inherited one is written only where it is
+  // not its parent's, and any of them only where it is not what the kind of element gets on
+  // its own; a value that names another element is left to the element's attribute.
+  const SVG_INHERITED = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-dashoffset',
+    'stroke-miterlimit', 'color', 'visibility', 'paint-order', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline'];
+  const SVG_OWN = ['opacity', 'stop-color', 'stop-opacity', 'flood-color', 'flood-opacity', 'vector-effect', 'mix-blend-mode', 'transform', 'transform-box'];
+  const svgPaint = (style, parent, own) => {
+    let text = '';
+    for (const name of SVG_INHERITED) {
+      const value = style.getPropertyValue(name);
+      if (!value || value.includes('url(') || value === parent.getPropertyValue(name)) continue;
+      text += name + ':' + value + ';';
+    }
+    for (const name of SVG_OWN) {
+      const value = style.getPropertyValue(name);
+      if (!value || value.includes('url(') || (own && value === own.get(name))) continue;
+      if (!own && (value === 'none' || value === 'normal' || value === '1')) continue;
+      text += name + ':' + value + ';';
+    }
+    if (style.transform !== 'none') text += 'transform-origin:' + style.transformOrigin + ';';
+    return text;
+  };
   const styleText = (style, prefix, own, parent, skipped) => {
     const plain = plainDefaults();
     const unused = unusedOf(style, prefix);
@@ -2115,6 +2183,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       + ';font-stretch:' + face.stretch + ';unicode-range:' + face.unicodeRange + '}';
     return made.bytes ? rule : inlineCss(rule, job, made.base);
   };
+  const closedSheets = new Map();
   const fontFaces = async (job) => {
     const loaded = new Set();
     const faces = new Set();
@@ -2134,7 +2203,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       for (const face of made) rules.push(await madeFaceRule(face, job).catch(() => ''));
       return rules;
     })();
-    if (!loaded.size) return (await madeRules).join('\n');
+    if (!loaded.size) { const only = await madeRules; job.faceList = only.map((text) => ['', text]); return only.join('\n'); }
     const found = [];
     const walk = (list, base, depth) => {
       if (depth > 8) return;
@@ -2152,14 +2221,38 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         }
       }
     };
+    const closed = [];
     for (const sheet of document.styleSheets) {
       let list;
-      try { list = sheet.cssRules; } catch { continue; }
+      try { list = sheet.cssRules; } catch { if (sheet.href) closed.push(sheet.href); continue; }
       walk(list, sheet.href || document.baseURI, 0);
     }
+    // A sheet from another origin cannot be read where it stands (a Google font's sheet, linked
+    // without crossorigin), so its text is fetched as any file from another origin is and read
+    // as a sheet of this document's own: the faces in it are then carried as the rest are.
+    // Read once per address.
+    await Promise.all(closed.slice(0, 8).map(async (address) => {
+      const href = fetchable(address);
+      if (!href || typeof CSSStyleSheet !== 'function') return;
+      let rules = closedSheets.get(href);
+      if (rules === undefined) {
+        rules = null;
+        try {
+          const blob = await fetchFile(href, job);
+          if (blob) { const made = new CSSStyleSheet(); made.replaceSync(await blob.text()); rules = made.cssRules; }
+        } catch { rules = null; }
+        if (rules || crossRefused.has(href)) { if (closedSheets.size > 32) closedSheets.clear(); closedSheets.set(href, rules); }
+      }
+      if (rules) walk(rules, href, 0);
+    }));
     const matched = new Set(found.filter((item) => faces.has(item.key)).map((item) => item.family));
-    const rules = found.filter((item) => faces.has(item.key) || !matched.has(item.family)).map((item) => inlineCss(item.rule.cssText, job, item.base));
-    return (await Promise.all(rules)).concat(await madeRules).join('\n');
+    const kept = found.filter((item) => faces.has(item.key) || !matched.has(item.family));
+    const texts = await Promise.all(kept.map((item) => inlineCss(item.rule.cssText, job, item.base)));
+    const madeTexts = await madeRules;
+    // By family as well, for a part to carry only its own (partSheet); a face made in script
+    // has no rule to read a family from, and goes with every part.
+    job.faceList = kept.map((item, at) => [item.family.toLowerCase(), texts[at]]).concat(madeTexts.map((text) => ['', text]));
+    return texts.concat(madeTexts).join('\n');
   };
   // Whether an element's own box puts anything on screen, so a layer holding nothing but
   // transparent boxes is not drawn at all.
@@ -2181,6 +2274,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // after the drawing had already given up (too much to carry, past the deadline) used to reach
   // the game's own console as an uncaught "too much to carry".
   const settled = (promise) => { promise.catch(() => {}); return promise; };
+  // How long the game's own frames have been lately, a running mean kept by the capture.
+  let frameGap = 1000 / 60;
+  let frameSeen = 0;
   const idleSlice = () => new Promise((resolve) => {
     const idle = globalThis.requestIdleCallback;
     if (typeof idle === 'function') idle.call(globalThis, (deadline) => resolve(deadline), { timeout: 100 });
@@ -2191,13 +2287,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // timeout came, with no idle time at all, takes domSliceMs. So a page whose game leaves idle
   // time between frames is walked in a few frames rather than a few dozen, and the walk still
   // never runs into the next frame's time.
-  const sliceFor = (job, deadline) => !deadline || deadline.didTimeout ? job.sliceMs
+  // A game whose own frames are long (a machine that draws it ten times a second) leaves no idle
+  // time at all, and at domSliceMs a tenth of a second its page was never walked to the end: a
+  // slice with no idle time may take a twelfth of the game's own frame, which such a game does
+  // not feel, and never more than domStepMaxMs.
+  const sliceFor = (job, deadline) => !deadline || deadline.didTimeout ? Math.min(rec.domStepMaxMs, Math.max(job.sliceMs, frameGap / 12))
     : Math.max(job.sliceMs, Math.min(job.sliceIdleMs || job.sliceMs, deadline.timeRemaining() - 1));
   const walkSliced = async (walk, job, began, probed) => {
     job.spent = job.spent || 0;
-    let budget = job.sliceMs;
+    let budget = job.firstBudget !== undefined ? job.firstBudget : job.sliceMs;
     for (let started = began; ; started = performance.now()) {
       let step;
+      job.sliceNo = (job.sliceNo || 0) + 1;
       // The probe is in the document only within a slice, never across the game's own code.
       if (probed) openProbe(true);
       try {
@@ -2208,7 +2309,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       }
       if (step.done) return step.value;
       if (performance.now() > job.deadline || job.stop.signal.aborted) throw new Error('over budget');
-      budget = sliceFor(job, await idleSlice());
+      budget = job.turn ? await job.turn() : sliceFor(job, await idleSlice());
     }
   };
   // THE MARKUP, A FEW ELEMENTS AT A TIME (27 Nov 2026). XMLSerializer writes a whole page in one
@@ -2402,6 +2503,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (late()) throw new Error('over budget');
       const style = getComputedStyle(node);
       if (style.display === 'none') return null;
+      // A part of the page drawn on its own (THE PAGE IN PARTS, below) is left out of every
+      // other drawing, and one this walk lifts is left out of it from here on.
+      if (job.parts && node !== job.partRoot) {
+        if (job.parts.byRoot.has(node)) return null;
+        if (job.lift && (job.lift.all || job.lift.roots.has(node)) && outOfFlow(style) && liftHere(job, node, style)) return null;
+      }
+      if (job.partRoot) noteInk(job, node, style);
       // A scrolled box moves its children by its scroll, so a message log scrolled to its
       // newest line is drawn showing that line. Written into the child's own transform,
       // before anything else can rewrite its style; a fixed child is not moved by it.
@@ -2419,6 +2527,30 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         const text = styleText(style, prefix, defaultsOf(SVG_NS, 'svg'), parent) + customOf(style);
         spend(job, text.length);
         svg.setAttribute('style', text);
+        // What the page's own rules give each element inside it (2 Dec 2026). The copy has
+        // the SVG's attributes and its own sheets, and none of the page's: a path filled by a
+        // class (.icon path { fill: currentColor }, OG Skate's play button) was drawn in the
+        // default fill, black, and an icon set styled from the page's sheet came out as black
+        // shapes. Each element under it carries how the page has it painted, where that is
+        // not what its kind gets anyway (svgPaint): what is inherited only where it differs
+        // from its parent's, so a symbol's path still takes the colour of whatever uses it,
+        // and never a reference to another element (a gradient, a clip path, a filter), which
+        // the computed value may write as a whole address the copy cannot follow and the
+        // element's own attribute already holds.
+        const inside = [[node, svg, style]];
+        while (inside.length) {
+          const [real, made, above] = inside.pop();
+          for (let a = real.firstElementChild, b = made.firstElementChild; a && b; a = a.nextElementSibling, b = b.nextElementSibling) {
+            if (a.localName !== b.localName || SKIPPED.test(a.localName)) continue;
+            yield;
+            if (late()) throw new Error('over budget');
+            const given = getComputedStyle(a);
+            if (given.display === 'none') { b.setAttribute('style', (b.getAttribute('style') || '') + ';display:none'); continue; }
+            const own = svgPaint(given, above, a.namespaceURI === SVG_NS ? defaultsOf(SVG_NS, a.localName) : null);
+            if (own) { spend(job, own.length); b.setAttribute('style', (b.getAttribute('style') || '') + ';' + own); }
+            if (a.firstElementChild) inside.push([a, b, given]);
+          }
+        }
         if (layers) {
           const at = style.visibility !== 'visible' ? 'h' : layers.of(node);
           svg.setAttribute('data-l', String(at));
@@ -2458,7 +2590,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         }
       }
       const backgrounds = backgroundPlan(node, style);
-      const text = styleText(style, prefix, defaultsOf(HTML_NS, out.localName), parent, backgrounds ? BACKGROUND_PROPERTIES : null);
+      const text = styleText(style, prefix, defaultsOf(HTML_NS, out.localName), parent, backgrounds ? BACKGROUND_PROPERTIES : null) + barless(node, style);
       spend(job, text.length);
       out.setAttribute('style', text);
       if (text.includes('url(') || backgrounds) {
@@ -2476,6 +2608,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         const content = generated.getPropertyValue('content');
         if (!content || content === 'none' || content === 'normal') continue;
         if (layers && own !== 'h') mark(own);
+        if (job.inkFonts) job.inkFonts.add(generated.fontFamily);
         const name = 'og-shot-' + pseudo.length;
         out.classList.add(name);
         const rule = '.' + name + which + '{' + styleText(generated, '', plainDefaults(), style) + '}';
@@ -2484,6 +2617,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       }
       if (out.localName !== 'img' && !(node instanceof HTMLTextAreaElement)) {
         const inner = node.scrollTop || node.scrollLeft ? 'translate(' + -node.scrollLeft + 'px,' + -node.scrollTop + 'px) ' : '';
+        const clipping = job.partRoot ? inkClipOf(job, node, style) : false;
         for (const child of shownChildren(node, job)) {
           const made = yield* copy(child, inner, style);
           if (!made) continue;
@@ -2503,6 +2637,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           }
           out.appendChild(made);
         }
+        if (clipping) job.inkClips.pop();
       }
       if (layers) {
         paintsIn.set(out, mask);
@@ -2526,7 +2661,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // thread long enough to cost it a frame: a page of a hundred elements took 35 to 40 ms to
       // read whole on a machine without a GPU (OG Snipes' start screen, 23 Nov 2026). The page
       // may change between slices; the watch sees that and draws it again next time.
-      root = await walkSliced(copy(document.documentElement, '', null), job, began, true);
+      root = await walkSliced(copy(job.partRoot || document.documentElement, '', null), job, began, true);
     } else {
       try { openProbe(); root = walkWhole(copy(document.documentElement, '', null)); }
       finally { closeProbe(); }
@@ -2534,8 +2669,20 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     if (!root) throw new Error('nothing to draw');
     job.walk = 0;
-    const [faces, rules] = job.cachedClone ? ['', []] : await Promise.all([fontFaces(job), Promise.all(pseudo), Promise.all(waits)]);
+    job.elements = elements;
+    // A part carries the faces and scrollbar rules the page's last whole drawing read (job.sheet),
+    // rather than reading every sheet again for a speech bubble.
+    const [faces, rules] = job.cachedClone ? ['', []] : await Promise.all([job.partRoot ? partSheet(job) : fontFaces(job), Promise.all(pseudo), Promise.all(waits)]);
     if (late() || job.stop.signal.aborted) throw new Error('over budget');
+    // A part is drawn alone: its root at the corner of a box the size of everything it paints
+    // (framePart), with its own move, turn and fade taken off, since those are read from the
+    // page and put back on every picture (paintParts).
+    if (job.partRoot) {
+      const framed = framePart(job, root, inert);
+      root = framed.root;
+      width = framed.width;
+      height = framed.height;
+    }
     // The page's own scrollbar rules, unwrapped: a styled scrollbar (a thin brown one, in
     // Mega Galaxy Garden's Chronicle) is a pseudo-element no computed style carries, and
     // without its rules the copy draws the browser's own white one down the panel. A rule
@@ -2565,9 +2712,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         if (loosened && rule.style && rule.style.cssText) scrollRules.push(loosened + '{' + resolveVars(rule.style.cssText) + '}');
       }
     };
-    try { for (const sheetFile of document.styleSheets) { try { collectScroll(sheetFile.cssRules); } catch { /* Not readable. */ } } } catch { /* No sheets. */ }
+    if (!job.partRoot) { try { for (const sheetFile of document.styleSheets) { try { collectScroll(sheetFile.cssRules); } catch { /* Not readable. */ } } } catch { /* No sheets. */ } }
+    const scrolls = scrollRules.length ? '\n' + scrollRules.join('\n') : '';
+    const shared = job.partRoot ? faces : faces + scrolls;
+    if (!job.partRoot) { job.sheetMade = shared; job.scrollsMade = scrolls; }
     const sheet = inert.createElement('style');
-    sheet.textContent = faces + '\n' + rules.join('\n') + (scrollRules.length ? '\n' + scrollRules.join('\n') : '');
+    sheet.textContent = shared + '\n' + rules.join('\n');
     root.insertBefore(sheet, root.firstChild);
     }
     // Under a pinch zoom only the visual viewport's part of the copy is rasterized: the
@@ -2584,21 +2734,27 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // visibility, so each element keeps its box and its children lay out as they did.
       if (layers.used.size > layers.maxLayers) { job.crowdedBy = 'layers'; throw new Error(CROWDED); }
       if (!shown) { shown = inert.createElement('style'); root.insertBefore(shown, root.firstChild); }
-      if (!job.cachedClone) job.madeClone = { root: root, map: cloneMap, marks: marks, shown: shown, used: layers.used };
+      if (!job.cachedClone && !job.partRoot) job.madeClone = { root: root, map: cloneMap, marks: marks, shown: shown, used: layers.used };
       const parts = [];
       const tally = { raw: 0 };
-      await walkSliced(markupOf(root, parts, tally, shown, marks), job, performance.now(), false);
+      // A part's markup is written in what is left of the turn its walk ran in.
+      if (job.turn) job.firstBudget = Math.max(0.5, job.turnLeft());
+      await walkSliced(markupOf(root, parts, tally, shown, job.partRoot ? null : marks), job, performance.now(), false);
       // Each layer is decoded in an idle task of its own, since the browser decodes a drawn
       // page on this thread in one go; each layer carries only its own pictures, so that go
       // is as short as the layer allows. job.windows keeps when each decode ran, for the
       // check that it did not cost the game a frame (refreshDom).
       const pictures = [];
+      // No part is drawn while the page's own layers are decoded and painted (parts.hold): a
+      // long frame is judged by when it fell, and a part's decode inside this one's time would
+      // be counted against the page's, which after domStallsMax of them is not drawn again.
+      if (!job.partRoot && job.parts) job.parts.hold = true;
       for (let at = 0; at <= layers.count; at++) {
         if (!layers.used.has(at)) { pictures.push(null); continue; }
         // A part drawing (affectedLayers) decodes only the layers that changed; the held
         // pictures of the rest stand, and the caller knows null here means keep, there.
         if (job.onlyLayers && !job.onlyLayers.has(at)) { pictures.push(null); continue; }
-        await idleSlice();
+        if (job.turn) await job.turn(); else await idleSlice();
         if (late() || job.stop.signal.aborted) throw new Error('over budget');
         // The browser's report of the last decode has come in by now: a long frame it says was
         // neither the game's scripts nor its rendering ends the drawing here.
@@ -3285,6 +3441,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         if (node === document.documentElement || node === document.body) return 0;
         const mine = { node: node, tier: stackOf(node.nodeType === 1 ? node : parentOf(node), memo).tier };
         let at = 0;
+        // The marks are in paint order, so those that paint before a node are the first so many
+        // of them: with the parts of a page among them (THE PAGE IN PARTS) there can be dozens,
+        // and the place is searched for rather than counted out.
+        if (marks.length > 8) {
+          let low = 0, high = marks.length;
+          while (low < high) { const mid = (low + high) >> 1; if (paintsBefore(marks[mid], mine)) low = mid + 1; else high = mid; }
+          return low;
+        }
         for (const mark of marks) if (paintsBefore(mark, mine)) at++;
         return at;
       },
@@ -3315,10 +3479,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   };
   // The baked canvases and videos as they stand, each copied at the size it is drawn in the
   // recording, taken right after the game's frame (copyFrame) so a WebGL canvas still holds it.
-  const takeStills = (session) => {
+  const takeStills = (session, within) => {
     const stills = new Map();
     for (const item of session.baked) {
       const el = item.el;
+      if (within && !within.contains(el)) continue;
       try {
         if (el instanceof HTMLVideoElement && el.readyState < 2) continue;
         const rect = el.getBoundingClientRect();
@@ -3333,11 +3498,24 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   };
   // Asked of the next frame the recording copies, or, where no frame comes (a game holding its
   // loop on a menu), taken in a moment as the canvases stand.
-  const stillsFor = (session) => {
+  const stillsFor = (session, within) => {
     if (!session.baked.length) return Promise.resolve(new Map());
     return new Promise((resolve) => {
+      // The page's drawing and a part's may both be waiting on the same frame: each is
+      // answered with stills of its own (a drawing lets its stills go once it has encoded
+      // them), a part's of the canvases inside it only.
+      const waiting = session.stillsWaiting || (session.stillsWaiting = []);
+      waiting.push([resolve, within || null]);
+      if (session.stillsDue) return;
       let done = false;
-      const finish = () => { if (done) return; done = true; session.stillsDue = null; resolve(takeStills(session)); };
+      const finish = () => {
+        if (done) return;
+        done = true;
+        session.stillsDue = null;
+        const list = session.stillsWaiting || [];
+        session.stillsWaiting = null;
+        for (const [answer, inside] of list) answer(takeStills(session, inside));
+      };
       session.stillsDue = finish;
       nativeSetTimeout.call(globalThis, finish, 250);
     });
@@ -3616,6 +3794,715 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     dom.images = [];
     dom.any = false;
   };
+  // THE PAGE IN PARTS (2 Dec 2026). Until audio-41 the page's HTML was one picture a layer: any
+  // change walked the whole document again and decoded the whole of it, on the game's thread,
+  // no sooner than domCostFactor times what that cost. A light HUD paid a few milliseconds. OG
+  // Skate's page is 1,700 elements under 27 canvases: a drawing took a second of sliced work, a
+  // layer's decode ran past domStepMaxMs and the next was put domBackoffMs off, so on an M4 Max
+  // the HUD in a clip was 11 s old, the stage's change of shape stretched that old picture for
+  // as long, a line of dialogue typed and gone in four seconds never reached the clip, and its
+  // speech bubble's words sat where the bubble had been (a canvas, drawn fresh every frame,
+  // followed the speaker; the words, drawn with the page, did not).
+  //
+  // So what changes or moves is drawn apart from the page. A part is one element that sits out
+  // of the flow (absolute or fixed), with everything under it: leaving it out of the page's
+  // drawing moves nothing else, and drawn alone at its own size it lays out as it did. Each
+  // part is a small picture of its own, a few milliseconds to draw where the page is tens, and
+  // every frame it is put where the browser has it now: its box, its own move, turn and scale,
+  // its fade and its ancestors', read from the page and applied as the picture is composed. A
+  // label following a character is then exact in every frame without being drawn again, and a
+  // change inside a part draws that part again and nothing else.
+  //
+  // What becomes a part:
+  // - an element out of the flow that arrives while a recording runs (a popup, a damage number,
+  //   a menu), at once, since the page's held drawing never had it;
+  // - one that changes twice within partHeatMs, or runs a CSS animation or transition, with the
+  //   page drawn once more without it;
+  // - on a page past partsElements elements, every one that sits straight under the page's
+  //   own full-size containers, so the page's own drawing is what is left and no one decode
+  //   is long.
+  // Never an element that covers half the view (its children are looked at instead), one under
+  // an ancestor that filters, blends, masks, turns or scales what is in it, or one turned in
+  // three dimensions: those stay in the page's drawing, as before. At most partsMax at a time.
+  //
+  // What is given up: parts in one layer paint over the page's own picture of that layer, in
+  // the order the browser stacks them among themselves; an ancestor's clip is applied as its
+  // box, square-cornered; and a change that reaches a part only through an ancestor's style
+  // (a custom property set on the body) is seen at the part's next timed drawing, partRefreshMs.
+  const MOVES = new Set(['transform', 'translate', 'rotate', 'scale', 'opacity', 'left', 'top', 'right', 'bottom']);
+  const PLAIN_MOVE = /^matrix\(1, 0, 0, 1, [^)]*\)$/;
+  const SCROLLS = /^(auto|scroll)$/;
+  const UNLIFT = 'not a part';
+  // A scrollbar that takes no room on the page (an overlay one, which shows only while it is
+  // scrolled, or none at all) takes none in the copy: a drawn page has classic bars, so a
+  // column the player never saw a bar on came out with a grey strip down its side, and OG
+  // Skate's whole page with one down the right edge of every clip.
+  const barless = (node, style) => {
+    if (!SCROLLS.test(style.overflowY) && !SCROLLS.test(style.overflowX)) return '';
+    // A bar the page styles itself is the page's to draw (its rules are carried, loosened, in
+    // the copy's sheet), and the standard property would switch those rules off.
+    try { const bar = getComputedStyle(node, '::-webkit-scrollbar'); if (bar && (bar.width !== 'auto' || bar.height !== 'auto' || bar.backgroundColor !== 'rgba(0, 0, 0, 0)')) return ''; } catch { /* No such pseudo-element here. */ }
+    if (style.scrollbarWidth && style.scrollbarWidth !== 'auto') return '';
+    if (node === document.documentElement) return innerWidth - node.clientWidth < 1 && innerHeight - node.clientHeight < 1 ? 'scrollbar-width:none;' : '';
+    const across = node.offsetWidth - node.clientWidth - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
+    const down = node.offsetHeight - node.clientHeight - Number.parseFloat(style.borderTopWidth) - Number.parseFloat(style.borderBottomWidth);
+    return across < 1 && down < 1 ? 'scrollbar-width:none;' : '';
+  };
+  const numbersIn = (text) => (String(text).match(/-?\d*\.?\d+(?:e[-+]?\d+)?/g) || []).map(Number);
+  const lengthIn = (text, whole) => { const value = Number.parseFloat(text) || 0; return /%$/.test(text || '') ? value * whole / 100 : value; };
+  const zoomedBy = (style) => Boolean(style.zoom) && style.zoom !== '1' && style.zoom !== 'normal';
+  // Where an element's box is and how it is turned: the matrix of its own translate, rotate,
+  // scale and transform (in that order, as the browser applies them) about its origin, its
+  // size before any of it, and where that unturned box starts in the view, worked back from
+  // the box the browser reports. Null for anything that leaves the plane.
+  const boxOf = (el, given) => {
+    const style = given || getComputedStyle(el);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    let a = 1, b = 0, c = 0, d = 1, e = 0, f = 0, ox = 0, oy = 0;
+    if (style.transform !== 'none' || (style.translate && style.translate !== 'none') || (style.rotate && style.rotate !== 'none') || (style.scale && style.scale !== 'none')) {
+      const origin = numbersIn(style.transformOrigin);
+      ox = origin[0] || 0; oy = origin[1] || 0;
+      let matrix;
+      try {
+        matrix = new DOMMatrix();
+        if (style.translate && style.translate !== 'none') { const by = style.translate.split(/\s+/); matrix.translateSelf(lengthIn(by[0], w), lengthIn(by[1], h)); }
+        if (style.rotate && style.rotate !== 'none') {
+          const by = style.rotate.split(/\s+/);
+          const axis = by.slice(0, -1).join(' ');
+          if (axis && axis !== 'z' && axis !== '0 0 1') return null;
+          const turn = by[by.length - 1];
+          matrix.rotateSelf(/rad$/.test(turn) ? Number.parseFloat(turn) * 180 / Math.PI : /turn$/.test(turn) ? Number.parseFloat(turn) * 360 : /grad$/.test(turn) ? Number.parseFloat(turn) * 0.9 : Number.parseFloat(turn) || 0);
+        }
+        if (style.scale && style.scale !== 'none') { const by = numbersIn(style.scale); matrix.scaleSelf(by[0], by.length > 1 ? by[1] : by[0]); }
+        if (style.transform !== 'none') {
+          const own = new DOMMatrix(style.transform);
+          if (!own.is2D && (Math.abs(own.m13) > 1e-4 || Math.abs(own.m23) > 1e-4 || Math.abs(own.m31) > 1e-4 || Math.abs(own.m32) > 1e-4 || Math.abs(own.m14) > 1e-6 || Math.abs(own.m24) > 1e-6 || Math.abs(own.m34) > 1e-6)) return null;
+          matrix.multiplySelf(own);
+        }
+      } catch { return null; }
+      a = matrix.a; b = matrix.b; c = matrix.c; d = matrix.d; e = matrix.e; f = matrix.f;
+      if (![a, b, c, d, e, f].every(Number.isFinite)) return null;
+    }
+    const rect = el.getBoundingClientRect();
+    const px = (x, y) => ox + a * (x - ox) + c * (y - oy) + e;
+    const py = (x, y) => oy + b * (x - ox) + d * (y - oy) + f;
+    const minX = Math.min(px(0, 0), px(w, 0), px(0, h), px(w, h));
+    const minY = Math.min(py(0, 0), py(w, 0), py(0, h), py(w, h));
+    const spanX = Math.max(px(0, 0), px(w, 0), px(0, h), px(w, h)) - minX;
+    const spanY = Math.max(py(0, 0), py(w, 0), py(0, h), py(w, h)) - minY;
+    return { a: a, b: b, c: c, d: d, e: e, f: f, ox: ox, oy: oy, w: w, h: h, minX: minX, minY: minY, spanX: spanX, spanY: spanY, x0: rect.left - minX, y0: rect.top - minY, rect: rect };
+  };
+  // Whether a box is one of the page's own full-size containers: over half the view, counting
+  // what spills out of it where nothing clips that. A wrapper of no size at the page's corner
+  // with the whole HUD placed inside it is such a container, and its children are the parts.
+  const coversView = (el, style, rect) => {
+    const open = style.overflowX === 'visible' && style.overflowY === 'visible';
+    return Math.max(rect.width, open ? el.scrollWidth || 0 : 0) * Math.max(rect.height, open ? el.scrollHeight || 0 : 0) >= innerWidth * innerHeight * 0.5;
+  };
+  // Whether an element can be drawn apart, and the ancestors whose boxes clip it. An ancestor
+  // clips only where it is in the chain of boxes the element is laid out against: a column
+  // with overflow hidden does not clip a fixed tooltip inside it.
+  const holdsFixed = (style) => style.transform !== 'none' || (style.translate && style.translate !== 'none') || style.filter !== 'none' || style.perspective !== 'none'
+    || /transform|perspective|filter/.test(style.willChange || '') || /paint|layout|strict|content/.test(style.contain || '');
+  const liftCheck = (el, style) => {
+    if (!(el instanceof HTMLElement) || el instanceof HTMLCanvasElement || el instanceof HTMLVideoElement || el === document.body) return null;
+    if (!outOfFlow(style) || style.mixBlendMode !== 'normal' || zoomedBy(style)) return null;
+    const place = boxOf(el, style);
+    if (!place) return null;
+    // A box over half the view is a container of the page, not a part of it.
+    if (coversView(el, style, place.rect)) return null;
+    const clips = [];
+    let position = style.position;
+    for (let up = parentOf(el); up && up !== document.documentElement; up = parentOf(up)) {
+      const above = getComputedStyle(up);
+      if (above.display === 'contents') continue;
+      if (above.filter !== 'none' || above.mixBlendMode !== 'normal' || (above.clipPath && above.clipPath !== 'none') || above.perspective !== 'none' || above.transformStyle === 'preserve-3d' || zoomedBy(above)
+        || (above.maskImage && above.maskImage !== 'none') || (above.webkitMaskImage && above.webkitMaskImage !== 'none')) return null;
+      if ((above.rotate && above.rotate !== 'none') || (above.scale && above.scale !== 'none') || (above.transform !== 'none' && !PLAIN_MOVE.test(above.transform))) return null;
+      const holds = position === 'fixed' ? holdsFixed(above) : position === 'absolute' ? above.position !== 'static' || holdsFixed(above) : true;
+      if (!holds) continue;
+      if (above.overflowX !== 'visible' || above.overflowY !== 'visible' || /paint|strict|content/.test(above.contain || '')) clips.push(up);
+      position = above.position;
+    }
+    return { clips: clips };
+  };
+  // What the element is laid out against is the view or one of the page's own full-size
+  // containers: what sits against those is the page's furniture (a HUD's corners, a panel, a
+  // bubble), where a badge placed inside a card is the card's, and stays with it.
+  const underFrames = (el, memo, style) => {
+    if (style.position === 'fixed') return true;
+    for (let up = parentOf(el); up && up !== document.body && up !== document.documentElement; up = parentOf(up)) {
+      let state = memo.get(up);
+      if (state === undefined) {
+        const above = getComputedStyle(up);
+        if (above.position === 'static' && !holdsFixed(above)) state = 0;
+        else state = coversView(up, above, up.getBoundingClientRect()) ? 1 : 2;
+        memo.set(up, state);
+      }
+      if (state) return state === 1;
+    }
+    return true;
+  };
+  const liftPart = (session, el, check, gen) => {
+    const parts = session.parts;
+    const part = { root: el, clips: check.clips, gen: gen, images: [], ink: null, dirty: true, dirtyAt: performance.now(), next: 0, drawn: -Infinity, cost: 0, animUntil: 0, tier: 1,
+      failed: 0, slow: 0, windows: null, gone: false, hidden: false, baked: false, size: null, recheck: false, checked: 0, drawing: false, place: null, alpha: 1, clip: null, key: null, visibility: '', scale: 0, sceneId: -1 };
+    parts.byRoot.set(el, part);
+    parts.list.push(part);
+    parts.sorted = false;
+    parts.version++;
+    return part;
+  };
+  const dropPart = (session, part, never) => {
+    const parts = session.parts;
+    part.gone = true;
+    for (const image of part.images) { image.canvas.width = 0; image.canvas.height = 0; }
+    part.images = [];
+    if (parts.byRoot.get(part.root) === part) parts.byRoot.delete(part.root);
+    const at = parts.list.indexOf(part);
+    if (at >= 0) parts.list.splice(at, 1);
+    parts.version++;
+    if (never) parts.never.add(part.root);
+  };
+  const liftHere = (job, node, style) => {
+    const session = job.lift.session, parts = session.parts;
+    if (parts.off || parts.never.has(node) || parts.list.length >= rec.partsMax) return false;
+    if (!job.lift.roots.has(node) && !underFrames(node, job.lift.big, style)) return false;
+    const check = liftCheck(node, style);
+    if (!check) return false;
+    liftPart(session, node, check, job.gen);
+    job.lifted = true;
+    return true;
+  };
+  // The part of the view a part's own pictures cover, noted as its copy is walked: every box
+  // under it, set against the root's, both read in the same slice since the root may move
+  // between two. Shadows, glows and outlines paint past their boxes, and are given room.
+  const noteInk = (job, node, style) => {
+    if (job.inkSlice !== job.sliceNo) { job.inkSlice = job.sliceNo; job.inkRoot = job.partRoot.getBoundingClientRect(); }
+    const rect = node.getBoundingClientRect();
+    const box = job.inkBox;
+    if (rect.width || rect.height) {
+      let left = rect.left - job.inkRoot.left, top = rect.top - job.inkRoot.top, right = rect.right - job.inkRoot.left, bottom = rect.bottom - job.inkRoot.top;
+      // What a box under the root scrolls out of sight paints nothing: a message log at its
+      // newest line has thousands of pixels of older ones above its box, and counting those
+      // put the part's picture where none of what shows was.
+      const clip = node !== job.partRoot && job.inkClips.length ? job.inkClips[job.inkClips.length - 1] : null;
+      if (clip) { left = Math.max(left, clip[0]); top = Math.max(top, clip[1]); right = Math.min(right, clip[2]); bottom = Math.min(bottom, clip[3]); }
+      if (right > left && bottom > top) {
+        box[0] = Math.min(box[0], left);
+        box[1] = Math.min(box[1], top);
+        box[2] = Math.max(box[2], right);
+        box[3] = Math.max(box[3], bottom);
+      }
+    }
+    if (job.inkFonts) job.inkFonts.add(style.fontFamily);
+    if (!job.inkGlow && (style.boxShadow !== 'none' || style.filter !== 'none' || style.textShadow !== 'none' || style.outlineStyle !== 'none')) job.inkGlow = true;
+  };
+  // A box under a part's root that clips what is in it, for as long as its children are walked.
+  const inkClipOf = (job, node, style) => {
+    if (style.overflowX === 'visible' && style.overflowY === 'visible') return false;
+    if (job.inkSlice !== job.sliceNo) { job.inkSlice = job.sliceNo; job.inkRoot = job.partRoot.getBoundingClientRect(); }
+    const rect = node.getBoundingClientRect();
+    const left = rect.left + node.clientLeft - job.inkRoot.left, top = rect.top + node.clientTop - job.inkRoot.top;
+    let box = [left, top, left + node.clientWidth, top + node.clientHeight];
+    const above = job.inkClips.length ? job.inkClips[job.inkClips.length - 1] : null;
+    if (above) box = [Math.max(box[0], above[0]), Math.max(box[1], above[1]), Math.min(box[2], above[2]), Math.min(box[3], above[3])];
+    job.inkClips.push(box);
+    return true;
+  };
+  // The faces a part's own words are set in, of those the page's last whole drawing read: a
+  // part's picture is decoded each time it changes, and a sheet of every face on the page,
+  // each carried whole, is most of what a small one would have to decode.
+  const partSheet = (job) => {
+    const used = new Set();
+    for (const list of job.inkFonts || []) for (const name of splitList(list)) used.add(familyOf(name).toLowerCase());
+    let text = '';
+    for (const [family, css] of job.faceList || []) if (!family || used.has(family)) text += css + '\n';
+    return text + (job.scrollRules || '');
+  };
+  const framePart = (job, root, inert) => {
+    const place = boxOf(job.partRoot, null);
+    if (!place) throw new Error(UNLIFT);
+    const box = job.inkBox;
+    let x0 = 0, y0 = 0, x1 = place.w, y1 = place.h;
+    const det = place.a * place.d - place.b * place.c;
+    if (box[2] >= box[0] && Math.abs(det) > 1e-6) {
+      for (const [vx, vy] of [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]]) {
+        // From the view, set against the reported box's corner, back to the root's own unturned box.
+        const qx = vx + place.minX - place.ox - place.e, qy = vy + place.minY - place.oy - place.f;
+        const lx = place.ox + (place.d * qx - place.c * qy) / det, ly = place.oy + (place.a * qy - place.b * qx) / det;
+        x0 = Math.min(x0, lx); y0 = Math.min(y0, ly); x1 = Math.max(x1, lx); y1 = Math.max(y1, ly);
+      }
+    }
+    // What turns out to paint over most of the view is no part of the page but the page: it
+    // goes back into the page's own drawing.
+    if ((x1 - x0) * (y1 - y0) > innerWidth * innerHeight * 0.75) throw new Error(UNLIFT);
+    // Held to twice the view a side, about the root's own box and never from a far corner.
+    const limit = 2 * Math.max(innerWidth, innerHeight, 1);
+    if (x1 - x0 > limit) { x0 = Math.max(x0, place.w / 2 - limit / 2); x1 = Math.min(x1, x0 + limit); }
+    if (y1 - y0 > limit) { y0 = Math.max(y0, place.h / 2 - limit / 2); y1 = Math.min(y1, y0 + limit); }
+    const pad = job.inkGlow ? 96 : 24;
+    x0 = Math.floor(x0 - pad); y0 = Math.floor(y0 - pad);
+    const w = Math.max(1, Math.ceil(x1 + pad) - x0), h = Math.max(1, Math.ceil(y1 + pad) - y0);
+    job.ink = { x: x0, y: y0, w: w, h: h };
+    job.rootSize = [place.w, place.h];
+    // The root's own size is written in pixels; a limit on it given as a share of its
+    // container would be worked out against this box instead, and wrap its words anew.
+    root.setAttribute('style', (root.getAttribute('style') || '') + ';position:absolute;left:' + (-x0) + 'px;top:' + (-y0) + 'px;right:auto;bottom:auto;margin:0px;transform:none;translate:none;rotate:none;scale:none;'
+      + 'opacity:1;animation:none;transition:none;max-width:none;max-height:none;min-width:0px;min-height:0px;');
+    const wrap = inert.createElement('div');
+    wrap.setAttribute('style', 'position:relative;width:' + w + 'px;height:' + h + 'px;margin:0;padding:0;border:0;');
+    wrap.appendChild(root);
+    return { root: wrap, width: w, height: h };
+  };
+  const partOf = (session, node) => {
+    const byRoot = session.parts.byRoot;
+    if (!byRoot.size) return null;
+    // Up the tree as the browser lays it out: a node shown through a slot sits where the slot is.
+    for (let up = node; up; up = up.assignedSlot || up.parentNode || (isShadow(up) ? up.host : null)) {
+      if (up.nodeType !== 1) continue;
+      const part = byRoot.get(up);
+      if (part) return part;
+    }
+    return null;
+  };
+  const markPart = (part, now) => { if (!part.dirty) { part.dirty = true; part.dirtyAt = now; } };
+  // A part is shown once the page's own drawing has landed without it; where that drawing
+  // has been given up for good, at once, or it would wait for a landing that never comes.
+  const landed = (session, part) => session.dom.broken || part.gen <= session.dom.partsGen;
+  // What an element's own style attribute says beyond where it sits and how faint it is: a
+  // root whose style changes only in those is put somewhere else, never drawn again. A custom
+  // property counts as a change, since anything under the root may read it.
+  const inlineKey = (el) => {
+    const style = el.style;
+    let key = el.className && typeof el.className === 'string' ? el.className + '|' : '|';
+    if (!style) return key;
+    for (let i = 0; i < style.length; i++) { const name = style[i]; if (!MOVES.has(name)) key += name + ':' + style.getPropertyValue(name) + ';'; }
+    return key;
+  };
+  // An animation that only moves or fades the element it runs on.
+  const movers = new WeakMap();
+  const movesOnly = (animation) => {
+    let found = movers.get(animation);
+    if (found !== undefined) return found;
+    found = false;
+    try {
+      if (typeof animation.transitionProperty === 'string') found = MOVES.has(animation.transitionProperty);
+      else {
+        const frames = animation.effect.getKeyframes();
+        found = frames.length > 0 && frames.every((frame) => Object.keys(frame).every((name) => name === 'offset' || name === 'computedOffset' || name === 'easing' || name === 'composite' || MOVES.has(name)));
+      }
+    } catch { found = false; }
+    movers.set(animation, found);
+    return found;
+  };
+  // The outermost element round a node that can be drawn apart is asked for (parts.wish), and
+  // the page's next drawing, a whole one, lifts it as it reaches it.
+  const wishLift = (session, node, now) => {
+    const parts = session.parts;
+    if (parts.off || session.dom.broken || parts.list.length + parts.wish.size >= rec.partsMax) return false;
+    const path = [];
+    for (let up = node.nodeType === 1 ? node : parentOf(node); up && up !== document.body && up !== document.documentElement; up = parentOf(up)) path.push(up);
+    for (let at = path.length - 1; at >= 0; at--) {
+      const el = path[at];
+      if (parts.wish.has(el)) return true;
+      if (parts.never.has(el) || (parts.refused.get(el) || 0) > now) continue;
+      const style = getComputedStyle(el);
+      if (!outOfFlow(style)) continue;
+      if (liftCheck(el, style)) {
+        parts.wish.add(el);
+        session.dom.dirty = true;
+        session.dom.changedAll = true;
+        return true;
+      }
+      parts.refused.set(el, now + 2000);
+    }
+    return false;
+  };
+  // A turn at the thread, shared by every part being drawn: one idle period is asked for, and
+  // each drawing that comes to it while it lasts goes straight on, so three small parts are
+  // walked in the idle time of one frame rather than one each in three. What comes back is how
+  // long is left of it.
+  const partTurn = (parts, job) => {
+    const next = parts.turns.then(async () => {
+      for (let waited = 0; parts.hold && waited < 200; waited++) await new Promise((resolve) => nativeSetTimeout.call(globalThis, resolve, 16));
+      const left = parts.sliceUntil - performance.now();
+      if (left > 0.5) return left;
+      const deadline = await idleSlice();
+      const span = sliceFor(job, deadline);
+      parts.sliceUntil = performance.now() + span;
+      return span;
+    });
+    parts.turns = next.catch(() => 0);
+    return next;
+  };
+  const drawPart = async (session, part) => {
+    const dom = session.dom, parts = session.parts;
+    part.dirty = false;
+    part.drawing = true;
+    const windows = [];
+    const job = { deadline: performance.now() + rec.domDeadlineMs, sliceMs: rec.domSliceMs, sliceIdleMs: rec.domSliceIdleMs, spent: 0, bytes: 0, slowest: 0, lightOnly: dom.lightOnly,
+      cache: dom.cache, files: dom.files, pictures: dom.pictures, sizes: dom.sizes, refused: dom.refused, scale: session.scale, windows: windows, stop: new AbortController(), active: 0, queue: [],
+      parts: parts, partRoot: part.root, faceList: dom.faceList, scrollRules: dom.scrollRules, inkFonts: new Set(), inkBox: [Infinity, Infinity, -Infinity, -Infinity], inkClips: [],
+      fetching: session.fetchStop.signal };
+    job.turn = () => partTurn(parts, job);
+    job.turnLeft = () => parts.sliceUntil - performance.now();
+    let images = null;
+    try {
+      job.firstBudget = Math.max(0.5, await job.turn());
+      if (session.stopped || part.gone || !part.root.isConnected) return false;
+      const scene = session.scene;
+      const scale = session.scale;
+      const style = getComputedStyle(part.root);
+      // Whether it can still be drawn apart, and what clips it now, as when it was lifted.
+      const check = liftCheck(part.root, style);
+      if (!check) throw new Error(UNLIFT);
+      part.clips = check.clips;
+      const key = inlineKey(part.root);
+      const visibility = style.visibility;
+      let stills = new Map();
+      if (session.baked.some((item) => part.root.contains(item.el))) {
+        stills = await stillsFor(session, part.root);
+        job.firstBudget = Math.max(0.5, await job.turn());
+      }
+      const baked = stills.size > 0;
+      let pictures = [];
+      // A part's layers are its own size, so a panel of twenty small canvases, with words
+      // between them, may have a layer for each.
+      const layers = layersFor(scene);
+      layers.maxLayers = 32;
+      try { pictures = await withBudget(drawPage(stills, 1, 1, job, layers), job); }
+      catch (error) { if (!error || error.message !== 'nothing to draw') throw error; }
+      if (session.stopped || part.gone) return false;
+      images = [];
+      const ink = job.ink || { x: 0, y: 0, w: 1, h: 1 };
+      for (let at = 0; at < pictures.length; at++) {
+        if (!pictures[at]) continue;
+        const painted = performance.now();
+        const canvas = makeCanvas();
+        canvas.width = Math.max(1, Math.round(ink.w * scale));
+        canvas.height = Math.max(1, Math.round(ink.h * scale));
+        canvas.getContext('2d').drawImage(pictures[at], 0, 0, canvas.width, canvas.height);
+        images.push({ canvas: canvas, after: at === 0 ? null : scene[at - 1] ? scene[at - 1].el : null });
+        const paintedFor = performance.now() - painted;
+        job.spent += paintedFor;
+        if (paintedFor > rec.domStepMaxMs) windows.push([painted, performance.now(), true]);
+      }
+      for (const image of part.images) { image.canvas.width = 0; image.canvas.height = 0; }
+      part.images = images;
+      part.ink = ink;
+      part.key = key;
+      part.visibility = visibility;
+      part.baked = baked;
+      part.size = job.rootSize || null;
+      parts.drawn++;
+      part.scale = scale;
+      part.sceneId = session.sceneId;
+      part.failed = 0;
+      part.drawn = performance.now();
+      part.cost = job.spent;
+      return true;
+    } catch (error) {
+      if (images) for (const image of images) { image.canvas.width = 0; image.canvas.height = 0; }
+      // A part that cannot be drawn apart after all, or that fails three times running, goes
+      // back into the page's own drawing for the rest of the recording.
+      part.failed++;
+      // The page is drawn again at once, ahead of its spacing: until it lands the part is in
+      // the clip nowhere.
+      if ((error && error.message === UNLIFT) || part.failed >= 3) { dropPart(session, part, true); markDirty(session); dom.next = 0; }
+      else { part.dirty = true; part.next = performance.now() + 1000 * part.failed; }
+      return false;
+    } finally {
+      part.drawing = false;
+      const spent = job.spent || 0;
+      const ended = performance.now();
+      // A part is next drawn no sooner than partCostFactor times what this drawing cost the
+      // thread, so each takes at most about that share of it, and a large part (a panel of a
+      // thousand elements) is drawn rarely while a small one (a line being typed) keeps up:
+      // one spacing for all of them put the small ones off by the large one's cost. What all
+      // of them cost together is kept for the last second (refreshParts).
+      part.next = Math.max(part.next, ended + spent * rec.partCostFactor);
+      parts.spent.push([ended, spent]);
+      // Judged against the long frames the browser reports, at the part's next look
+      // (refreshParts): a part whose drawing cost the game a frame is the one put off, and the
+      // page's own drawing is never blamed for it.
+      part.windows = windows.length ? windows : null;
+    }
+  };
+  // The parts due a drawing, oldest change first, a few at a time. One never drawn yet goes
+  // ahead of the spacing: until it has a picture it is in the clip nowhere.
+  const refreshParts = (session, now) => {
+    const parts = session.parts;
+    if (!parts.list.length || session.stopped || parts.off || parts.hold) return;
+    // Together the parts take no more of any second than one part in partCostFactor of it.
+    while (parts.spent.length && parts.spent[0][0] < now - 1000) parts.spent.shift();
+    let lately = 0;
+    for (const entry of parts.spent) lately += entry[1];
+    const late = lately < 1000 / rec.partCostFactor;
+    let room = 3 - parts.running;
+    if (room <= 0) return;
+    const due = [];
+    for (const part of parts.list) {
+      // One the page is not showing (a menu closed by its container) is not drawn, and keeps
+      // whatever change it is owed for when it is shown (placeParts).
+      if (part.gone || part.drawing || part.hidden || !landed(session, part)) continue;
+      if (part.windows) {
+        if (stalledDuring(part.windows)) { part.slow++; part.next = Math.max(part.next, now + Math.min(rec.domStallMaxMs, 1000 * Math.pow(2, part.slow))); }
+        else part.slow = 0;
+        part.windows = null;
+      }
+      if (part.images.length || part.drawn > -Infinity) {
+        // A canvas drawn into a part's picture (A FEW LIVE LAYERS) moves only as often as the part is drawn.
+        if (now < part.animUntil || now - part.drawn > (part.baked ? 1000 : rec.partRefreshMs) || part.scale !== session.scale || part.sceneId !== session.sceneId) markPart(part, now);
+        if (!part.dirty || !late || now < part.next) continue;
+      } else if (now < part.next || lately > 3000 / rec.partCostFactor) continue;
+      due.push(part);
+    }
+    if (!due.length) return;
+    due.sort((a, b) => (a.drawn > -Infinity ? 1 : 0) - (b.drawn > -Infinity ? 1 : 0) || a.dirtyAt - b.dirtyAt);
+    for (const part of due) {
+      if (room-- <= 0) break;
+      parts.running++;
+      part.drawing = true;
+      void drawPart(session, part).catch(() => false).then(() => { parts.running--; });
+    }
+  };
+  // Every part without a picture drawn before the page's new drawing is shown, when a drawing
+  // was already held: the held one still shows them where they were, and the new one has them
+  // nowhere, so swapping before they are ready would blink them out of the clip.
+  const fillParts = async (session, gen) => {
+    const parts = session.parts;
+    const waiting = parts.list.filter((part) => !part.gone && !part.drawing && part.gen <= gen && part.drawn === -Infinity);
+    let at = 0;
+    const worker = async () => { while (at < waiting.length && !session.stopped) { const part = waiting[at++]; if (!part.gone && !part.drawing) await drawPart(session, part).catch(() => false); } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  };
+  const sortParts = (parts) => {
+    const memo = new Map();
+    const before = parts.list.map((part) => part.tier);
+    const order = parts.list.slice();
+    for (const part of parts.list) part.tier = stackOf(part.root, memo).tier;
+    parts.list.sort((a, b) => a.tier - b.tier || (a.root === b.root ? 0 : follows(a.root, b.root) ? -1 : 1));
+    parts.sorted = true;
+    // Only a change of order or of tier is a change to what the page's layers are cut around.
+    if (parts.list.some((part, at) => part !== order[at] || part.tier !== before[at])) parts.version++;
+  };
+  // Everything drawn apart from the page's own pictures, in the order the browser paints it: the
+  // canvases and videos on screen and the parts, as one list. The page's HTML is cut into
+  // layers between them, so a pause screen left in the page's drawing still covers a HUD that
+  // is drawn in parts, and a tooltip drawn as a part still sits over the pause screen. Kept
+  // until the canvases on screen or the parts change.
+  // What the page's own layers are cut around: all of that, or the canvases and videos alone
+  // once a drawing has run out of layers with the parts among its cuts (noPartCuts). The parts
+  // are then painted over the layer they were lifted out of (copyFrame).
+  const cutsOf = (session) => session.noPartCuts ? session.scene.map((item) => ({ el: item.el, tier: item.tier, part: null })) : marksOf(session);
+  const marksOf = (session) => {
+    const parts = session.parts;
+    const key = session.sceneId + ':' + parts.version + ':' + session.scene.length;
+    if (session.marksKey === key && session.marks) return session.marks;
+    const media = session.scene.map((item) => ({ el: item.el, tier: item.tier, part: null }));
+    const own = parts.off ? [] : parts.list.filter((part) => !part.gone).map((part) => ({ el: part.root, tier: part.tier, part: part }));
+    const marks = [];
+    let a = 0, b = 0;
+    const before = (x, y) => x.tier < y.tier || (x.tier === y.tier && x.el !== y.el && follows(x.el, y.el));
+    while (a < media.length || b < own.length) {
+      if (b >= own.length || (a < media.length && !before(own[b], media[a]))) marks.push(media[a++]);
+      else marks.push(own[b++]);
+    }
+    session.marks = marks;
+    session.marksKey = key;
+    return marks;
+  };
+  // A change the watch saw, for the page's own drawing: what changed is kept, not just that
+  // something did (affectedLayers), and a place that changes twice within partHeatMs is asked
+  // for as a part (settleParts).
+  const baseChanged = (session, record, now) => {
+    const dom = session.dom, parts = session.parts;
+    const target = record.target;
+    dom.dirty = true;
+    if (!parts.off) {
+      const key = target.nodeType === 1 ? target : target.parentNode;
+      if (key && key.nodeType === 1) {
+        const last = parts.heat.get(key);
+        parts.heat.set(key, now);
+        if (last !== undefined && now - last < rec.partHeatMs && parts.hot.size < 32 && (parts.cold.get(key) || 0) < now) parts.hot.add(key);
+      }
+    }
+    if (dom.changedAll) return;
+    dom.changed.add(target);
+    if (record.type === 'attributes') dom.changedAttr.add(target);
+    if (record.type === 'childList') for (const node of record.removedNodes) if (node.nodeType === 1) dom.changed.add(node);
+    if (dom.changed.size > 64) { dom.changedAll = true; dom.changed.clear(); }
+  };
+  // A change inside a part is that part's alone. True when the record is spoken for.
+  const routePart = (session, record, now) => {
+    const parts = session.parts;
+    if (parts.off) return false;
+    const target = record.target;
+    const part = partOf(session, target);
+    if (part) {
+      if (part.root === target && record.type === 'attributes') {
+        // Where the root sits and how faint it is are read every frame: only a change to
+        // what it draws is a reason to draw it again.
+        if (record.attributeName === 'style' && part.key !== null && inlineKey(target) === part.key) return true;
+        parts.sorted = false;
+      }
+      markPart(part, now);
+      return true;
+    }
+    // Elements arriving or leaving: settled at the next frame, where their styles are read
+    // anyway, so the watch never makes the browser lay the page out mid-script.
+    if (record.type === 'childList') {
+      let maybe = record.addedNodes.length + record.removedNodes.length > 0;
+      for (const node of record.addedNodes) if (node.nodeType !== 8 && (node.nodeType !== 1 || SKIPPED.test(node.localName))) maybe = false;
+      for (const node of record.removedNodes) if (node.nodeType !== 8 && !(node.nodeType === 1 && parts.byRoot.has(node))) maybe = false;
+      if (maybe && parts.arrivals.length < 256) { parts.arrivals.push(record); return true; }
+    }
+    // A class changed on an ancestor restyles what is under it, and a class or a style changed
+    // there may change what clips it, or whether it can be drawn apart at all (an ancestor
+    // given overflow: hidden, or a scale): looked at again at the next frame (settleParts).
+    if (record.type === 'attributes' && (record.attributeName === 'class' || record.attributeName === 'style') && target.nodeType === 1 && parts.list.length) {
+      for (const each of parts.list) {
+        if (!target.contains(each.root)) continue;
+        each.recheck = true;
+        if (record.attributeName === 'class') markPart(each, now);
+      }
+    }
+    return false;
+  };
+  // Once a frame, before the picture: arrivals become parts or the page's own change, hot
+  // places are asked for, and parts whose roots have left the page are let go.
+  const settleParts = (session, now) => {
+    const parts = session.parts;
+    if (parts.off) return;
+    if (parts.arrivals.length) {
+      const records = parts.arrivals;
+      parts.arrivals = [];
+      const big = new Map();
+      for (const record of records) {
+        let spoken = true;
+        try {
+          for (const node of record.addedNodes) {
+            // A part moved to another place in the page has other boxes round it now.
+            if (node.nodeType === 1 && parts.byRoot.has(node)) { parts.byRoot.get(node).recheck = true; parts.sorted = false; continue; }
+            if (node.nodeType !== 1 || SKIPPED.test(node.localName) || partOf(session, node)) continue;
+            if (!node.isConnected) continue;
+            const style = getComputedStyle(node);
+            if (style.display === 'none') continue;
+            const check = parts.list.length < rec.partsMax && !parts.never.has(node) && outOfFlow(style) && underFrames(node, big, style) ? liftCheck(node, style) : null;
+            if (!check) { spoken = false; continue; }
+            // Landed already: the page's held drawing was made before it arrived. One being
+            // made now may have walked it in, though, and is followed by another without it.
+            liftPart(session, node, check, 0);
+            if (session.dom.busy) { session.dom.dirty = true; session.dom.changedAll = true; }
+          }
+        } catch { spoken = false; }
+        if (!spoken) baseChanged(session, record, now);
+      }
+    }
+    if (parts.hot.size) {
+      for (const el of parts.hot) if (el.isConnected && !partOf(session, el) && !wishLift(session, el, now)) parts.cold.set(el, now + 2000);
+      parts.hot.clear();
+    }
+    for (let at = parts.list.length - 1; at >= 0; at--) if (!parts.list[at].root.isConnected) dropPart(session, parts.list[at], false);
+    // What clips each part, and whether it can still be drawn apart, where something above it
+    // changed (routePart): read when it was lifted and never again, a clip added later was
+    // ignored and one taken away went on cutting the part off (Greptile on #2533). At most
+    // four times a second for a part, since a container may be restyled every frame.
+    for (const part of parts.list.slice()) {
+      if (!part.recheck || part.drawing || now - part.checked < 250) continue;
+      part.recheck = false;
+      part.checked = now;
+      let check = null;
+      try { check = liftCheck(part.root, getComputedStyle(part.root)); } catch { check = null; }
+      if (check) part.clips = check.clips;
+      else { parts.refused.set(part.root, now + 5000); dropPart(session, part, false); markDirty(session); session.dom.next = 0; }
+    }
+    if (!parts.sorted && parts.list.length) { try { sortParts(parts); } catch { parts.sorted = true; } }
+  };
+  // Where each part is this frame, how faint, and what clips it. True when any is to be drawn.
+  const placeParts = (session) => {
+    const parts = session.parts;
+    if (!parts.list.length || parts.off) return false;
+    const fades = new Map();
+    const fadeOf = (el) => {
+      if (!el || el === document.documentElement) return 1;
+      let fade = fades.get(el);
+      if (fade === undefined) { fade = Number(getComputedStyle(el).opacity) * fadeOf(parentOf(el)); fades.set(el, fade); }
+      return fade;
+    };
+    let any = false;
+    let mark = parts.drawn | 0;
+    let unfit = null;
+    const now = performance.now();
+    for (const part of parts.list) {
+      part.place = null;
+      if (part.gone || !landed(session, part) || !part.root.isConnected) continue;
+      const root = part.root;
+      const style = getComputedStyle(root);
+      const shown = style.display !== 'none' && (typeof root.checkVisibility === 'function' ? root.checkVisibility() : root.getClientRects().length > 0);
+      // Back on the page after a spell off it: whatever changed meanwhile was not drawn.
+      if (shown && part.hidden) markPart(part, now);
+      part.hidden = !shown;
+      if (!shown) continue;
+      // Hidden or shown through an ancestor, which no change inside the part says.
+      if (part.drawn > -Infinity && style.visibility !== part.visibility) markPart(part, now);
+      const place = boxOf(root, style);
+      // Turned out of the plane, or scaled or turned by something above it since it was
+      // lifted (its reported box is no longer its own turned box): no longer a part. The
+      // page's drawing takes it back, at once.
+      if (!place || Math.abs(place.rect.width - place.spanX) > Math.max(2, place.spanX * 0.02) || Math.abs(place.rect.height - place.spanY) > Math.max(2, place.spanY * 0.02)) { (unfit || (unfit = [])).push(part); continue; }
+      // A box pinned on two sides changes size as one of them moves, which no move redraws.
+      if (part.size && (part.size[0] !== place.w || part.size[1] !== place.h)) markPart(part, now);
+      if (!part.images.length) continue;
+      const alpha = Number(style.opacity) * fadeOf(parentOf(root));
+      if (!(alpha > 0.004)) continue;
+      let clip = null;
+      for (const el of part.clips) {
+        if (!el.isConnected) continue;
+        const box = el.getBoundingClientRect();
+        const left = box.left + el.clientLeft, top = box.top + el.clientTop, right = left + el.clientWidth, bottom = top + el.clientHeight;
+        clip = clip ? [Math.max(clip[0], left), Math.max(clip[1], top), Math.min(clip[2], right), Math.min(clip[3], bottom)] : [left, top, right, bottom];
+      }
+      if (clip && clip[0] <= 0 && clip[1] <= 0 && clip[2] >= innerWidth && clip[3] >= innerHeight) clip = null;
+      part.alpha = Math.min(1, alpha);
+      part.clip = clip;
+      part.place = place;
+      any = true;
+      // What this frame's picture of the parts hangs on, folded into one number: a frame in
+      // which neither the game nor any part's place has changed is the same picture again.
+      for (const value of [place.x0, place.y0, place.a, place.b, place.c, place.d, place.e, place.f, part.alpha, clip ? clip[0] + clip[1] * 3 + clip[2] * 5 + clip[3] * 7 : 0]) mark = (Math.imul(mark, 31) + Math.round(value * 64)) | 0;
+    }
+    if (unfit) {
+      for (const part of unfit) { parts.refused.set(part.root, now + 5000); dropPart(session, part, false); }
+      markDirty(session);
+      session.dom.next = 0;
+    }
+    parts.mark = mark;
+    return any;
+  };
+  const releaseParts = (session) => {
+    const parts = session.parts;
+    for (const part of parts.list.slice()) dropPart(session, part, false);
+    parts.wish.clear();
+    parts.hot.clear();
+    parts.arrivals = [];
+  };
+  // A pointer over a part, a press or a focus inside one: :hover, :active and :focus change
+  // what is drawn with no change to the page for the watch to see. So does scrolling a box
+  // inside one (a message log, a long menu), which changes no attribute either (Greptile on
+  // #2533): a scroll does not bubble, and is heard on its way down.
+  const partPointed = (event) => {
+    const session = recording;
+    if (!session || session.stopped || !session.parts || !session.parts.list.length) return;
+    const now = performance.now();
+    for (const node of [event.target, event.relatedTarget]) {
+      if (!node || !node.nodeType) continue;
+      const part = partOf(session, node);
+      if (part) markPart(part, now);
+    }
+  };
+  const POINTED = ['pointerover', 'pointerout', 'pointerdown', 'pointerup', 'focusin', 'focusout', 'scroll'];
   // Long frames, as the browser reports them, kept a minute for the check after each redraw,
   // with how much of each the game does not account for. A long-animation-frame entry names the
   // scripts that ran in it and when the browser began rendering; the game's scripts (anything
@@ -3661,7 +4548,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // sibling moved by the change's layout among it).
   const affectedLayers = (session, scene) => {
     const dom = session.dom;
-    if (!dom.images.length || dom.changedAll || dom.sceneId !== session.sceneId || performance.now() - dom.lastFull > 10000 || !dom.changed.size) return null;
+    if (!dom.images.length || dom.changedAll || dom.sceneId !== session.sceneId || dom.partsVersion !== session.parts.version || performance.now() - dom.lastFull > 10000 || !dom.changed.size) return null;
     const layers = layersFor(scene);
     const set = new Set();
     // The layer a node painted in when the held drawing was cut, as well as the one it
@@ -3700,7 +4587,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // it now, frozen until a whole drawing (Greptile). One in a layer not being decoded
     // is no worse off than it was waiting for the next drawing anyway.
     if (dom.changedAttr.size) {
-      const layers = layersFor(session.scene);
+      const layers = layersFor(cutsOf(session));
       for (const node of dom.changedAttr) {
         if (only.has(layers.of(node))) return null;
         const held = dom.cloneMap.get(node);
@@ -3779,11 +4666,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       watchPage(session);
       watchLongFrames();
       const windows = [];
-      const job = { deadline: performance.now() + rec.domDeadlineMs, sliceMs: rec.domSliceMs, sliceIdleMs: rec.domSliceIdleMs, spent: 0,
+      const job = { deadline: performance.now() + rec.domDeadlineMs * (dom.patience || 1), sliceMs: rec.domSliceMs, sliceIdleMs: rec.domSliceIdleMs, spent: 0,
         bytes: 0, slowest: 0, lightOnly: dom.lightOnly, cache: dom.cache, files: dom.files, pictures: dom.pictures, sizes: dom.sizes, refused: dom.refused, scale: session.scale, windows: windows,
-        stop: new AbortController(), active: 0, queue: [] };
-      const scene = session.scene;
+        stop: new AbortController(), active: 0, queue: [], fetching: session.fetchStop.signal };
+      // A page past partsElements elements is drawn in parts from its first drawing on, and a
+      // part asked for is lifted by a whole drawing, never by one that decodes some layers only:
+      // the layers left standing would go on showing it (THE PAGE IN PARTS).
+      const parts = session.parts;
+      if (!parts.off && !dom.heavy && document.getElementsByTagName('*').length > rec.partsElements) { dom.heavy = true; dom.changedAll = true; }
+      if (parts.wish.size) dom.changedAll = true;
+      const scene = cutsOf(session);
       const sceneId = session.sceneId;
+      const partsVersion = parts.version;
       // A view that moved or changed its zoom since the held drawing was cut redraws the
       // whole page: its layers were rasterized for another part of the layout.
       const viewNow = viewRect();
@@ -3794,6 +4688,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // Words alone changed: write them into the held copy and decode only their layers,
       // without walking the page. A typed line then costs a markup pass and one layer.
       const patches = only ? textPatches(session, only) : null;
+      job.parts = parts.off ? null : parts;
+      job.gen = parts.gen;
+      if (!only && !parts.off) {
+        job.gen = ++parts.gen;
+        job.lift = { all: dom.heavy, roots: new Set(parts.wish), session: session, big: new Map() };
+        parts.wish.clear();
+      }
+      const viewSize = innerWidth + 'x' + innerHeight;
       if (patches) {
         for (const [copyNode, words, isElement, realEl] of patches) {
           if (isElement) copyNode.textContent = words;
@@ -3845,6 +4747,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           job.slowest = Math.max(job.slowest || 0, paintedFor);
           if (paintedFor > rec.domStepMaxMs) throw new Error(SLOW);
         }
+        if (job.lift) for (const el of job.lift.roots) if (!parts.byRoot.has(el)) parts.refused.set(el, performance.now() + 5000);
+        // The parts this drawing lifted out of a page already in the clip are drawn before it
+        // is shown, so nothing blinks out between the two (fillParts).
+        if (dom.images.length && !session.stopped && parts.list.some((part) => !part.gone && part.drawn === -Infinity && part.gen <= job.gen)) {
+          parts.hold = false;
+          await fillParts(session, job.gen);
+        }
         // A drawing one of whose steps held the thread for a frame or more is spaced by what
         // that step cost, up to domBackoffMs: a page that costs a frame to draw costs the game
         // one now and then, not one every second (a thousand-element HUD decodes in about
@@ -3870,11 +4779,21 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         dom.changedAll = true;
         dom.dirty = true;
         let again = false;
-        if (job.crowdedBy === 'layers' && !session.crowded) { session.crowded = true; session.lastScan = -Infinity; again = true; }
+        // Too many layers with the parts among the cuts: cut around the canvases and videos
+        // alone, which is what a page's layers were counted against before there were parts.
+        if (job.crowdedBy === 'layers' && !session.noPartCuts && scene.some((mark) => mark.part)) { session.noPartCuts = true; again = true; }
+        else if (job.crowdedBy === 'layers' && !session.crowded) { session.crowded = true; session.lastScan = -Infinity; again = true; }
         else if (job.crowdedBy === 'elements' && job.walkedShadow && !dom.lightOnly) { dom.lightOnly = true; again = true; }
         if (again) dom.dirty = true;
-        dom.next = performance.now() + (again || (error && error.message === SLOW) ? 0 : rec.domBackoffMs);
+        // Out of time with little of it spent: the thread had no idle time to give (a game
+        // holding every frame), which is no fault of the page's size. It is tried again in a
+        // second with twice as long to finish in, where until 2 Dec 2026 it waited domBackoffMs
+        // and failed the same way, and such a game's HTML never reached its clip at all.
+        const starved = Boolean(error) && error.message === 'over budget' && job.spent < rec.domDeadlineMs / 8;
+        if (starved) dom.patience = Math.min(8, (dom.patience || 1) * 2);
+        dom.next = performance.now() + (again || (error && error.message === SLOW) ? 0 : starved ? 1000 : rec.domBackoffMs);
       }
+      parts.hold = false;
       dom.windows = windows;
       dom.busy = false;
       if (session.stopped || dom.broken) return;
@@ -3885,8 +4804,23 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         dom.images = images;
         dom.sceneEls = scene.map((item) => item.el);
         dom.sceneId = sceneId;
+        if (!only) dom.partsVersion = partsVersion;
         dom.any = images.some(Boolean);
         dom.viewKey = viewKey;
+        dom.patience = 1;
+        dom.partsGen = Math.max(dom.partsGen, job.gen);
+        if (!only && !patches) dom.viewDrawn = viewSize;
+        // The faces and scrollbar rules this drawing read are what each part carries from here on.
+        if (job.sheetMade !== undefined && job.sheetMade !== dom.sheet) {
+          dom.sheet = job.sheetMade;
+          dom.faceList = job.faceList || [];
+          dom.scrollRules = job.scrollsMade || '';
+          const at = performance.now();
+          for (const part of parts.list) markPart(part, at);
+        }
+        // Parts this drawing lifted were not among what it was cut around: it is drawn once
+        // more, around them, so what the page paints over a part is over it in the clip.
+        if (job.lifted) { dom.dirty = true; dom.changedAll = true; }
         if (!only) dom.lastFull = performance.now();
         if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
       }
@@ -3903,7 +4837,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const markDirty = (session) => {
     session.dom.dirty = true;
     session.dom.changedAll = true;
-    if (session.watch) { session.watch.disconnect(); session.watch = null; }
+    // The watch stays on while any part of the page is drawn on its own: a change inside one is
+    // only ever seen there.
+    if (session.watch && !session.parts.list.length) { session.watch.disconnect(); session.watch = null; }
   };
   const watchPage = (session) => {
     if (session.watch || session.stopped || typeof MutationObserver !== 'function') return;
@@ -3915,16 +4851,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         // where a whole drawing each time spaces itself seconds apart by its cost and the
         // words arrive in snapshots. The watch stays on between drawings for that; a flood
         // of changes gives up counting and draws the whole page, as before.
+        const now = performance.now();
         for (const record of records) {
           const target = record.target;
           if (record.type === 'attributes' && (target instanceof HTMLCanvasElement || target instanceof HTMLVideoElement)) continue;
           if (record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].every((node) => probeHosts.has(node))) continue;
-          session.dom.dirty = true;
-          if (session.dom.changedAll) continue;
-          session.dom.changed.add(target);
-          if (record.type === 'attributes') session.dom.changedAttr.add(target);
-          if (record.type === 'childList') for (const node of record.removedNodes) if (node.nodeType === 1) session.dom.changed.add(node);
-          if (session.dom.changed.size > 64) { session.dom.changedAll = true; session.dom.changed.clear(); }
+          // A change inside a part of the page drawn on its own is that part's (THE PAGE IN PARTS).
+          if (routePart(session, record, now)) continue;
+          baseChanged(session, record, now);
         }
       });
       const what = { subtree: true, childList: true, attributes: true, characterData: true };
@@ -3932,7 +4866,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // A change inside a shadow root is not seen from the document, so each root is watched
       // too, and one attached while the watch runs is a change in itself.
       for (const root of liveRoots()) watch.observe(root, what);
-      shadowAttached = () => { if (session.watch === watch) markDirty(session); };
+      // Watched from here on as the others are: the watch stays on while the page has parts
+      // (markDirty), so nothing else would ever look inside it.
+      shadowAttached = (shadow) => { if (session.watch !== watch) return; try { if (shadow) watch.observe(shadow, what); } catch { /* Not a root. */ } markDirty(session); };
       session.watch = watch;
     } catch { session.watch = null; }
   };
@@ -3978,9 +4914,22 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     session.baked = baked;
     session.ground = groundOf();
     session.lastScan = now;
-    if (!session.dom.dirty && typeof document.getAnimations === 'function') {
+    if (typeof document.getAnimations === 'function' && (!session.dom.dirty || session.parts.list.length || !session.parts.off)) {
       try {
-        if (document.getAnimations().some((animation) => animation.playState === 'running' && !(animation.effect && (animation.effect.target instanceof HTMLCanvasElement || animation.effect.target instanceof HTMLVideoElement)))) markDirty(session);
+        // A running animation is a reason to draw again: the part it runs in, unless it only moves
+        // or fades that part's own root, which every picture reads anyway; else the element it
+        // runs on is asked for as a part; else the page.
+        let page = false;
+        for (const animation of document.getAnimations()) {
+          if (animation.playState !== 'running') continue;
+          const target = animation.effect && animation.effect.target;
+          if (!target || target instanceof HTMLCanvasElement || target instanceof HTMLVideoElement) continue;
+          const part = partOf(session, target);
+          if (part) { if (!(part.root === target && movesOnly(animation))) part.animUntil = now + rec.layerScanMs * 2; continue; }
+          if (wishLift(session, target, now)) continue;
+          page = true;
+        }
+        if (page && !session.dom.dirty) markDirty(session);
       } catch { /* No answer; the timed refresh still comes. */ }
     }
     refreshDom(session);
@@ -4198,6 +5147,24 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       stageCanvas(session, size.width, size.height);
       session.lastKey = -1;
       markDirty(session);
+      // The scale the page is drawn at is the new picture's from here, as copyFrame will
+      // work it out: no frame is copied while this runs, and the drawing waited for below
+      // would otherwise be made at the old one.
+      { const view = viewRect(); session.scale = Math.min(size.width / (view.width || size.width), size.height / (view.height || size.height)); }
+      // The first picture of the new shape waits for the page to be drawn at it, up to
+      // reshapeDomMs: no picture is taken while this runs, and the one held was drawn for the
+      // old shape. Asked for here, ahead of the spacing the last drawing's cost imposed.
+      if (why === null && !session.dom.broken && session.dom.images.length) {
+        const asked = performance.now();
+        const want = innerWidth + 'x' + innerHeight;
+        while (!session.stopped && performance.now() - asked < rec.reshapeDomMs && !(session.dom.viewDrawn === want && session.dom.last > asked)) {
+          // A drawing in flight when the shape changed lands for the old one and spaces the
+          // next by its cost: the one for the new shape is asked for as soon as it has.
+          if (!session.dom.busy) { session.dom.next = 0; session.dom.dirty = true; session.dom.changedAll = true; }
+          refreshDom(session);
+          await new Promise((resolve) => nativeSetTimeout.call(globalThis, resolve, 30));
+        }
+      }
       return true;
     } catch { return false; /* It keeps the shape it has. */ }
     finally {
@@ -4217,6 +5184,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // Which canvases the game painted this frame, counted in every frame whether or not a
     // picture is due in it (THE LAST PICTURE OF A CANVAS), and timed with the copies.
     const counted = performance.now();
+    if (frameSeen) frameGap = frameGap * 0.9 + Math.min(1000, Math.max(0, now - frameSeen)) * 0.1;
+    frameSeen = now;
     notePaints(session, now);
     // Paced to the session's rate on any display: a frame is due every 1000 / fps ms, so a
     // 144 Hz screen records 60 a second rather than every second refresh, 48.
@@ -4242,6 +5211,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // that costs the same a second whatever the picture rate, so counting it per picture would
     // push the rate down for nothing.
     if (now - session.lastScan > rec.layerScanMs) rescan(session, now);
+    // The parts of the page drawn on their own are settled here, outside the copy's timing as
+    // the scan is: what arrived is looked at, and the layout the game's frame left to be done
+    // is done, as the browser was about to do it, so reading each part's box in the copy costs
+    // the read and not the page's layout.
+    if (session.parts.list.length || session.parts.arrivals.length || session.parts.hot.size) {
+      try { settleParts(session, now); if (session.parts.list.length) void document.documentElement.offsetWidth; } catch { /* The next frame settles them. */ }
+      refreshParts(session, now);
+    }
     const began = performance.now();
     capturing = true;
     try { copyFrame(session, now, encoder); } finally {
@@ -4416,11 +5393,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   };
   const copyFrame = (session, now, encoder) => {
     const dom = session.dom;
-    if (!session.scene.length && !dom.any) return;
+    let partsAny = false;
+    try { partsAny = placeParts(session); } catch { partsAny = false; }
+    if (!session.scene.length && !dom.any && !partsAny) return;
     // A frame the game did not repaint, with the page unchanged too, is the same picture
     // again: while the encoder is behind, encoding it again only deepens the queue that
     // steps the recording down. The next real frame's timestamp carries the duration.
-    if (!session.forceFrame && gameFrameAt > -Infinity && gameFrameAt === session.lastGameFrameAt && !dom.dirty && dom.images === session.lastImages && !session.stillsDue && encoder.encodeQueueSize > 1 && now - session.lastEncodeAt < 250) return;
+    if (!session.forceFrame && (!partsAny || session.parts.mark === session.lastPartsMark) && gameFrameAt > -Infinity && gameFrameAt === session.lastGameFrameAt && !dom.dirty && dom.images === session.lastImages && !session.stillsDue && encoder.encodeQueueSize > 1 && now - session.lastEncodeAt < 250) return;
     const { width, height } = session.size;
     const view = viewRect();
     const pageWidth = view.width || width;
@@ -4430,16 +5409,6 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const left = (width - pageWidth * scale) / 2;
     const top = (height - pageHeight * scale) / 2;
     const context = session.context;
-    // The HTML's layers were cut around the canvases and videos on screen when it was drawn.
-    // Until it is drawn again after they change, the held layers stay interleaved with the
-    // media they were cut around, by element: a layer above a canvas stays above that
-    // canvas, and one below stays below, with anything new in at its place in the order.
-    // Until 29 Nov 2026 the held layers beyond the first were all drawn
-    // over the media instead, so one opaque layer among them (a loading screen's black
-    // ground, in World at War Zombies) covered every video and canvas under it from the
-    // moment the scene changed until a redraw landed, which on a thread busy loading a map
-    // was the whole load: a black clip but for the progress bar.
-    const aligned = dom.sceneId === session.sceneId;
     const drawn = [];
     // One canvas filling the view with nothing over it needs no composite at all: the
     // frame is wrapped straight from it (or from its held copy), which is the zero-copy
@@ -4460,7 +5429,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // record the whole canvas instead of the visible crop (Greptile).
       const vx = view.fromBridge ? view.left : 0, vy = view.fromBridge ? view.top : 0;
       const covers = Math.abs(r.left - vx) <= 1 && Math.abs(r.top - vy) <= 1 && Math.abs(r.width - pageWidth) <= 1 && Math.abs(r.height - pageHeight) <= 1;
-      const above = dom.images.some((layer, at) => at >= 1 && layer);
+      const above = partsAny || dom.images.some((layer, at) => at >= 1 && layer);
       if (covers && !above && sole.alpha >= 0.999 && sole.filter === 'none' && sole.blend === 'source-over') {
         const picked = pickSource(session, sole, now, true);
         if (picked.w === width && picked.h === height && Math.abs(picked.w / picked.h - r.width / r.height) < 0.01 && !picked.alpha) fast = picked;
@@ -4469,31 +5438,81 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (!fast) try {
       context.fillStyle = session.ground;
       context.fillRect(0, 0, width, height);
-      const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, pageHeight * scale); };
+      // A layer drawn for a view of another shape (the stage went fullscreen and the page has
+      // not been drawn since) keeps its own proportions, from the corner: until 2 Dec 2026 it
+      // was stretched over the new shape, and every clip that began with the stage going
+      // fullscreen opened on a HUD pulled a fifth taller than it was.
+      const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, layer.height * (pageWidth * scale / layer.width)); };
       // A view told by the parent is in layout coordinates, where a canvas's own rect
       // also sits; the frame's own pinch already puts its rects in the view's.
       const mediaLeft = view.fromBridge ? left - view.left * scale : left;
       const mediaTop = view.fromBridge ? top - view.top * scale : top;
       const paintMedia = (item) => { if (item && drawMedia(session, now, context, item, mediaLeft, mediaTop, scale)) drawn.push(item.el); };
-      if (aligned || !dom.images.length) {
-        const steps = Math.max(session.scene.length, dom.images.length - 1);
-        for (let at = 0; at <= steps; at++) { paintLayer(dom.images[at]); paintMedia(session.scene[at]); }
-      } else {
-        // Held layers at the places they were cut, current media in their order now: a
-        // medium the drawing knows is preceded by every layer cut under it, and one it
-        // does not know goes where the order puts it among those it does. The ground layer
-        // goes first either way: it was cut under every medium there was, and a replacement
-        // canvas painted before it would sit under the page's own background (Greptile).
-        const heldAt = new Map(dom.sceneEls.map((el, at) => [el, at]));
-        paintLayer(dom.images[0]);
-        let layerAt = 1;
-        for (const item of session.scene) {
-          const was = heldAt.get(item.el);
-          if (was !== undefined) while (layerAt <= was) paintLayer(dom.images[layerAt++]);
-          paintMedia(item);
+      // The parts of the page drawn on their own (THE PAGE IN PARTS), each picture over the
+      // canvas or video it was cut above, where the page has its part this frame: moved,
+      // turned and scaled about its origin as its own style says now, as faint as it and its
+      // ancestors are, inside the boxes that clip it.
+      const stamp = ++session.parts.frame;
+      const paintPart = (part, image) => {
+        const p = part.place;
+        image.stamp = stamp;
+        context.save();
+        if (part.clip) {
+          context.beginPath();
+          context.rect(mediaLeft + part.clip[0] * scale, mediaTop + part.clip[1] * scale, Math.max(0, part.clip[2] - part.clip[0]) * scale, Math.max(0, part.clip[3] - part.clip[1]) * scale);
+          context.clip();
         }
-        while (layerAt < dom.images.length) paintLayer(dom.images[layerAt++]);
+        context.globalAlpha = part.alpha;
+        context.setTransform(scale * p.a, scale * p.b, scale * p.c, scale * p.d,
+          mediaLeft + scale * (p.x0 + p.ox - (p.a * p.ox + p.c * p.oy) + p.e), mediaTop + scale * (p.y0 + p.oy - (p.b * p.ox + p.d * p.oy) + p.f));
+        context.drawImage(image.canvas, part.ink.x, part.ink.y, part.ink.w, part.ink.h);
+        context.restore();
+      };
+      // The page's layers were cut around the canvases, videos and parts there were when it was
+      // drawn (marksOf). Each is painted in the order it stands in now, preceded by every layer
+      // cut under it, and one the drawing does not know goes where the order puts it among those
+      // it does: a layer above a canvas stays above that canvas, a new canvas or a part that has
+      // just arrived is in at its place, and the ground layer goes first either way, since a
+      // replacement canvas painted before it would sit under the page's own background
+      // (Greptile). Until 29 Nov 2026 the held layers beyond the first were all drawn over the
+      // media, and one opaque layer among them (a loading screen's black ground, in World at
+      // War Zombies) covered every video and canvas under it from the moment the scene changed
+      // until a redraw landed, which on a thread busy loading a map was the whole load: a black
+      // clip but for the progress bar.
+      // A part's own picture cut above a canvas inside it (a bubble's words over the canvas that
+      // draws its shape) is painted once that canvas has been.
+      const heldAt = new Map(dom.sceneEls.map((el, at) => [el, at]));
+      const reached = [];
+      const done = new Set();
+      // The list of marks is kept across frames; where each canvas sits is this frame's.
+      const present = partsAny ? new Map(session.scene.map((item) => [item.el, item])) : null;
+      paintLayer(dom.images[0]);
+      let layerAt = 1;
+      let lastWas = -1;
+      for (const mark of partsAny ? marksOf(session) : session.scene) {
+        const el = mark.el;
+        const was = heldAt.get(el);
+        if (was !== undefined) { while (layerAt <= was) paintLayer(dom.images[layerAt++]); lastWas = was; }
+        const part = partsAny ? mark.part : null;
+        if (part) {
+          if (!part.place) continue;
+          // A part the held drawing was not cut around (lifted by that very drawing, or
+          // arrived since) was, or would have been, in the layer over the last mark the
+          // drawing does know: it goes over that layer, as a menu's buttons go over the
+          // menu's own ground, until the page is drawn again around it.
+          if (was === undefined) while (layerAt <= lastWas + 1 && layerAt < dom.images.length) paintLayer(dom.images[layerAt++]);
+          reached.push(part);
+          for (const image of part.images) if (image.after === null || done.has(image.after) || !present.has(image.after)) paintPart(part, image);
+          continue;
+        }
+        paintMedia(partsAny ? present.get(el) : mark);
+        if (partsAny) {
+          done.add(el);
+          for (const each of reached) for (const image of each.images) if (image.stamp !== stamp && image.after === el) paintPart(each, image);
+        }
       }
+      while (layerAt < dom.images.length) paintLayer(dom.images[layerAt++]);
+      for (const each of reached) for (const image of each.images) if (image.stamp !== stamp) paintPart(each, image);
     } catch { return; /* A canvas mid-resize: the next frame tries again. */ }
     // Right after the game's frame, which is when a WebGL canvas to be baked into the page
     // still holds its picture (stillsFor).
@@ -4512,6 +5531,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         session.lastGameFrameAt = gameFrameAt;
         session.lastEncodeAt = now;
         session.lastImages = dom.images;
+        session.lastPartsMark = session.parts.mark;
       } catch { /* The next frame tries again. */ }
       return;
     }
@@ -4530,10 +5550,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         let found = false;
         for (const el of drawn) if (!readable(el)) { session.skip.add(el); found = true; }
         if (dom.images.some((layer) => layer && !readable(layer))) { dom.broken = true; releaseDom(dom); found = true; }
+        if (session.parts.list.some((part) => part.images.some((image) => !readable(image.canvas)))) { session.parts.off = true; releaseParts(session); markDirty(session); found = true; }
         if (!found && ++session.refused > 3) {
           for (const el of drawn) session.skip.add(el);
           dom.broken = true;
           releaseDom(dom);
+          session.parts.off = true;
+          releaseParts(session);
         }
         stageCanvas(session, width, height);
         session.lastScan = -Infinity;
@@ -4548,6 +5571,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       session.lastGameFrameAt = gameFrameAt;
       session.lastEncodeAt = now;
       session.lastImages = dom.images;
+      session.lastPartsMark = session.parts.mark;
     } catch { /* The next frame tries again. */ }
     frame.close();
   };
@@ -4597,6 +5621,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     for (const hold of session.holds || []) { try { if (hold.frame) hold.frame.close(); } catch { /* Closed. */ } hold.frame = null; hold.canvas = null; hold.ctx = null; }
     session.holds = [];
     releaseDom(session.dom);
+    releaseParts(session);
+    try { session.fetchStop.abort(); } catch { /* Stopped already. */ }
+    for (const type of POINTED) document.removeEventListener(type, partPointed, true);
     untapMedia(session);
     flushRecord(session);
   };
@@ -4637,7 +5664,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
       dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, outputs: 0, outputsSeen: 0, stuck: 0, settleUntil: 0, tick: 0, dead: false, raised: false, sizeSettled: false, topEdges: null, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
       dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
-        ...pageCaches(), windows: [], stalls: 0 },
+        ...pageCaches(), windows: [], stalls: 0, heavy: false, patience: 1, partsGen: 0, partsVersion: 0, sheet: '', faceList: [], scrollRules: '', viewDrawn: '' },
+      parts: { list: [], byRoot: new Map(), wish: new Set(), hot: new Set(), heat: new WeakMap(), cold: new WeakMap(), never: new WeakSet(), refused: new WeakMap(), arrivals: [], gen: 0, version: 0, sorted: true, off: false,
+        spent: [], running: 0, turns: Promise.resolve(0), sliceUntil: 0, frame: 0, hold: false, drawn: 0, mark: 0 },
+      fetchStop: new AbortController(), noPartCuts: false, stillsWaiting: null, lastPartsMark: -1,
       watch: null, mediaTaps: new Map(), mediaContext: null,
       hardware: false, streaming: false, streamTried: false, stream: null, streamDry: 0, asked: 0, askedLook: 0, streamed: 0, streamedLook: 0, lastStamp: -1 };
     recording = session;
@@ -4677,7 +5707,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     tellRecord(session, { op: 'started', width: session.size.width, height: session.size.height, fps: session.fps,
       codec: chosen.config.codec, hardware: chosen.hardware });
     session.flusher = setInterval(() => flushRecord(session), rec.flushMs);
+    frameSeen = 0;
+    frameGap = 1000 / 60;
     watchPage(session);
+    for (const type of POINTED) document.addEventListener(type, partPointed, { capture: true, passive: true });
     // A game that makes its sound only after the first press has no context yet, and one may
     // make another later; look again every second.
     session.audioWatch = setInterval(() => tapAudio(session), 1000);
@@ -4786,7 +5819,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
  * suites that check what a clip holds run with the copy budget and the encoder's limit lifted.
  * The suites that check the stepping down run with the real ones.
  */
-export function gameAudioRuntime(origins: string[], overrides: { recording?: Partial<typeof RECORDING> } = {}): string {
+export function gameAudioRuntime(origins: string[], overrides: { recording?: Partial<typeof RECORDING>; outside?: boolean } = {}): string {
   // Replacer functions, so a `$` in either value is copied rather than read as a pattern.
   const parents = JSON.stringify(origins).replaceAll("<", "\\u003c");
   const capture = JSON.stringify(SCREENSHOT);
@@ -4799,7 +5832,21 @@ export function gameAudioRuntime(origins: string[], overrides: { recording?: Par
     .replace("__OG_CAPTURE__", () => capture)
     .replace("__OG_FRAME_RATE__", () => JSON.stringify(FRAME_RATE))
     .replace("__OG_RECORDING__", () => JSON.stringify({ ...RECORDING, ...overrides.recording }))
+    .replaceAll("__OG_OUTSIDE__", () => (overrides.outside ? "true" : "false"))
     .replace("__OG_AUDIO_PARENTS__", () => parents);
+}
+
+/**
+ * Whether a policy lets the page connect to any https origin, which is what lets the
+ * receiver copy a file the page shows from another origin (FILES FROM OTHER ORIGINS in the
+ * runtime). Read from the policy the document is served with, so the answer is the
+ * contract's and never the game's: a page under a contract that names its hosts one by one
+ * is told no, and a fetch it would be refused is never made.
+ */
+export function connectsOut(policy: string | null): boolean {
+  const sources = policy?.split(";").map((directive) => directive.trim().split(/\s+/))
+    .find((parts) => parts[0] === "connect-src")?.slice(1) ?? [];
+  return sources.includes("https:");
 }
 
 /**
@@ -4845,7 +5892,7 @@ export function frameAncestorsOf(policy: string | null): string[] {
  * so callers pass the platform's ancestors and nothing a creator added.
  */
 export function withGameAudio(response: Response, parents: string[], after = ""): Response {
-  const runtime = gameAudioRuntime(parents);
+  const runtime = gameAudioRuntime(parents, { outside: connectsOut(response.headers.get("Content-Security-Policy")) });
   const headers = new Headers(response.headers);
   headers.delete("Content-Length");
   let inserted = false;

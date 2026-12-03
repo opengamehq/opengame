@@ -294,8 +294,11 @@ export class Api {
    * One part of an archive sent in parts (packages/protocol archive-parts.ts). The URL names
    * the upload and the part number and signs the length, so the only header is the length;
    * there is no create-only condition on a part, and a part sent twice replaces itself.
+   *
+   * Answers the part's ETag, which game page media's uploads hand back to complete them
+   * (media.ts); the deploy's parts are confirmed by the server listing them instead.
    */
-  async uploadPart(value: unknown, bytes: Uint8Array, progress?: (sent: number, total: number) => void, streams = 1): Promise<void> {
+  async uploadPart(value: unknown, bytes: Uint8Array, progress?: (sent: number, total: number) => void, streams = 1): Promise<string | null> {
     const upload = value as { url?: unknown; headers?: Record<string, unknown> } | undefined;
     const url = this.uploadUrl(upload, upload?.headers?.["content-length"] === String(bytes.byteLength)
       && Object.keys(upload?.headers ?? {}).length === 1);
@@ -321,11 +324,12 @@ export class Api {
     const expected = sha256 && /^[0-9a-f]{64}$/.test(sha256) ? Buffer.from(sha256, "hex").toString("base64") : undefined;
     const url = this.uploadUrl(upload, upload?.headers?.["content-type"] === contentType && upload.headers["if-none-match"] === "*" &&
       upload.headers["content-length"] === String(bytes.byteLength) && (checksum === undefined || (expected !== undefined && checksum === expected)));
-    return this.put(url, bytes, { "content-type": contentType, "content-length": String(bytes.byteLength), "if-none-match": "*",
+    await this.put(url, bytes, { "content-type": contentType, "content-length": String(bytes.byteLength), "if-none-match": "*",
       ...(checksum !== undefined ? { "x-amz-checksum-sha256": String(checksum) } : {}) }, progress, streams);
   }
 
-  private async put(url: URL, bytes: Uint8Array, headers: Record<string, string>, progress?: (sent: number, total: number) => void, streams = 1): Promise<void> {
+  /** Answers the stored object's ETag, when storage sent one. */
+  private async put(url: URL, bytes: Uint8Array, headers: Record<string, string>, progress?: (sent: number, total: number) => void, streams = 1): Promise<string | null> {
     // One PUT, so the deadline scales with the archive: the fixed limit, or
     // 64 KiB a second, whichever is longer. A slow link can finish a large build.
     // A PUT that shares the link with `streams` others (transport.ts) gets its share of the slowest
@@ -354,6 +358,7 @@ export class Api {
       // The API verifies the stored size and the scanner verifies the digest. A part
       // has no create-only condition, so it never answers 412.
       if (!response.ok && !(response.status === 412 && headers["if-none-match"] === "*")) throw new UploadInterrupted(`storage answered ${response.status}`);
+      return response.headers.get("etag");
     } catch (error) {
       if (error instanceof UploadInterrupted) throw error;
       throw new UploadInterrupted(uploadFailureCause(error));

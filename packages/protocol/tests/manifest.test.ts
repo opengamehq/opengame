@@ -292,6 +292,7 @@ test("a stale deploy carries every checkout field the schema has, owner included
     build: { command: "npm run build", output: "dist" }, sdk: "^2",
     runtimes: [{ id: "ruffle", version: pins.ruffle.version }],
     achievements: [{ id: "first_win", title: "First win" }],
+    page: { banner: "art/key-art.png", gallery: [{ file: "media/trailer.mp4", title: "Launch trailer", trailer: true }] },
   };
   const product = new Set<string>([...METADATA_FIELDS, "cover"]);
   const fields = Object.keys(manifestSchema.shape).filter(key => !product.has(key));
@@ -546,4 +547,20 @@ test("multiplayer on the wire takes a smallest count and how players meet, and a
   }
   assert.throws(() => playersSchema.parse({ mode: "online", max: 1 }));
   assert.throws(() => playersSchema.parse({ mode: "private", min: 0, max: 4 }));
+});
+
+/* Game page media (2 Dec 2026): the page block is the creator's, applied by `opengame media
+   sync` and never sent with a build, so an older server never meets a field it would refuse. */
+test("the page block lists files with their words, and a deploy never carries it", () => {
+  const page = { banner: "art/key-art.png", shareImage: "art/card.png",
+    gallery: [{ file: "media/trailer.mp4", title: "Launch trailer", description: "Ninety seconds of the first boss.", trailer: true }, { file: "media/courtyard.png" }] };
+  const parsed = parseManifest({ ...game(), page });
+  assert.deepEqual(parsed.page, page);
+  assert.equal("page" in withoutCover(parsed), false);
+  assert.equal(new Ajv2020({ strict: false }).compile(manifestJsonSchema())({ ...game(), page }), true);
+  assert.throws(() => parseManifest({ ...game(), page: { gallery: [{ file: "a.png" }, { file: "a.png" }] } }), /each gallery file once/);
+  assert.throws(() => parseManifest({ ...game(), page: { gallery: [{ file: "a.png", title: "x".repeat(41) }] } }));
+  assert.throws(() => parseManifest({ ...game(), page: { banner: "../outside.png" } }));
+  assert.throws(() => parseManifest({ ...game(), page: { cover: "a.png" } }), "an unknown key in the block is refused, as everywhere in opengame.json");
+  assert.equal(METADATA_FIELDS.includes("page" as never), false);
 });

@@ -274,7 +274,7 @@ export async function sendFiles(api: Api, token: string, operation: string, file
           const bytes = await options.read(file, offset, size);
           if (bytes.byteLength !== size) throw new CliError("archive_unavailable", "A saved file changed. Restore it, or start a new deploy.", 1);
           await ensure(part);
-          await attempt(`${item.sha256}:${part}`, progress => api.uploadPart(signed.get(part), bytes, sent => progress(sent), UPLOAD.concurrency), async () => {
+          await attempt(`${item.sha256}:${part}`, async progress => { await api.uploadPart(signed.get(part), bytes, sent => progress(sent), UPLOAD.concurrency); }, async () => {
             signed.delete(part); await ensure(part); return true;
           });
           doneBytes += size; report();

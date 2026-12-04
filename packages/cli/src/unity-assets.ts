@@ -19,7 +19,7 @@ export { LARGE_ASSET_DELIVERY };
 /** `delivery` is absent in state saved before the Kaigen lane, which means Unity. */
 export type UnityAssetsState = { assets: LargeAssetFile[]; inputDigest: string; sourceRoot: string; delivery?: string };
 export const planDelivery = (state: { delivery?: string } | undefined) => state?.delivery ?? LARGE_ASSET_DELIVERY;
-const invalidPlan = () => new CliError("unity_assets_plan", "Use an asset plan such as {\"assets\":[\"Build/game.data\"]} for Unity, {\"delivery\":\"kaigen-assets-v1\",\"assets\":[\"cooked/\",\"oc_heads/\"]} for Kaigen, or {\"delivery\":\"large-game-v1\",\"assets\":\"auto\"} for a large game no recognised engine made, where \"auto\" lets opengame choose the files. List files relative to the export root; a path ending in / takes every eligible file under that folder. Code (HTML, JavaScript, CSS, wasm) always stays in the boot archive.", 2);
+const invalidPlan = () => new CliError("unity_assets_plan", "Use an asset plan such as {\"assets\":[\"Build/game.data\"]} for Unity, {\"delivery\":\"kaigen-assets-v1\",\"assets\":[\"cooked/\",\"oc_heads/\"]} for Kaigen, or {\"delivery\":\"large-game-v1\",\"assets\":\"auto\"} for any large game, where \"auto\" lets opengame choose the files. List files relative to the export root; a path ending in / takes every eligible file under that folder. Code (HTML, JavaScript, CSS, wasm) always stays in the boot archive.", 2);
 
 /** A plan file is `{"assets": [...]}` for Unity, as it always was, or
  * `{"delivery": "<kind>", "assets": [...]}` for any kind. Under --unity-assets the

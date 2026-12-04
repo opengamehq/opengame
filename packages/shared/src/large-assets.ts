@@ -22,13 +22,15 @@ export interface LargeAssetPathRule { prefix: string; suffixes?: readonly string
  * `largeAssetPlans`. */
 export interface LargeAssetPlanPolicy {
   engines: readonly string[]; limits: string; assetPaths: readonly LargeAssetPathRule[];
-  /** Admit whatever the scan detects, or nothing, except `refusedEngines` (large-game-v1).
-   * `engines` stays empty on such a plan, so a reader that has never heard of this key
-   * refuses rather than admits. */
+  /** Admit whatever the scan detects, or nothing (large-game-v1). `engines` stays empty on
+   * such a plan, so a reader that has never heard of this key refuses rather than admits. */
   anyEngine?: boolean;
-  /** Engines an anyEngine plan refuses: those whose own plan asks for a statement or a
-   * licence stamp, so naming the general lane is not a way round either. */
-  refusedEngines?: readonly string[];
+  /** On an anyEngine plan, the plan kind whose rules a build detected as each engine keeps:
+   * its licence stamp and its image review. Until 4 Dec 2026 such an engine was refused
+   * here instead (refusedEngines), which kept OpenGame's own Kaigen game out of the only
+   * lane big enough for it. See largeAssetStampsOwed; the image review half is the
+   * pipeline's (image_inventory.review_caps) and the database's (the image plan seal). */
+  engineLanes?: Readonly<Record<string, string>>;
   /** How the CLI chooses the external files for a plan whose `assets` is "auto". Read by
    * nothing on the server: the server checks the plan it is sent, however it was chosen. */
   autoSplit?: { fileBytesMin: number };
@@ -104,19 +106,36 @@ export function largeAssetInputHeader(kind: string): string {
 
 /** Whether the scan's detected engines may use this plan kind. A missing kind or an
  * engine set that names none of the plan's engines is a no. An anyEngine plan says yes
- * to any set, the empty one included, that names none of its refusedEngines: every
- * detected engine counts there, not only the first, because a build that carries
- * Kaigen's runtime beside something else is still a Kaigen build. */
+ * to every set, the empty one included; what an engine owes there is largeAssetStampsOwed. */
 export function largeAssetPlanAdmits(kind: unknown, engines: Iterable<string>): boolean {
   const plan = largeAssetPlan(kind);
   if (!plan) return false;
-  if (plan.anyEngine === true) {
-    for (const engine of engines) if ((plan.refusedEngines ?? []).includes(engine)) return false;
-    return true;
-  }
+  if (plan.anyEngine === true) return true;
   for (const engine of engines) if (plan.engines.includes(engine)) return true;
   return false;
 }
+
+/** The engineLanes kinds a build on an anyEngine plan answers to, one per detected engine
+ * the plan names, in engine order. `engines` is every engine any reader saw, with every
+ * licence stamp in a boot module counted as its engine: a review of 27 Oct 2026 hid a real
+ * Kaigen export from detection by quoting one glue key, and the stamp stayed. */
+function engineLaneKinds(plan: LargeAssetPlanPolicy, engines: Iterable<string>): string[] {
+  const seen = new Set(engines);
+  return Object.keys(plan.engineLanes ?? {}).sort().filter(engine => seen.has(engine)).map(engine => plan.engineLanes![engine]!);
+}
+
+/** The licence stamps a build on this plan kind must carry in a boot .wasm: the plan's own,
+ * and on an anyEngine plan the stamp of each engineLanes kind whose engine was detected, so
+ * a Kaigen build on large-game-v1 is held to the check the Kaigen lane makes. The stamp is a
+ * copyable string, so this catches an honest mistake and is no control. */
+export function largeAssetStampsOwed(kind: unknown, engines: Iterable<string>): string[] {
+  const plan = largeAssetPlan(kind);
+  if (!plan) return [];
+  const kinds = plan.anyEngine === true ? engineLaneKinds(plan, engines) : [];
+  return [...new Set([plan.licenceStamp, ...kinds.map(other => largeAssetPlan(other)?.licenceStamp)]
+    .filter((stamp): stamp is string => typeof stamp === "string"))];
+}
+
 export interface LargeAssetFile { path: string; sha256: string; byteSize: number }
 export interface LargeAssetReceipt {
   schema: 1;

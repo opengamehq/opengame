@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.18
+
+`large-game-v1` takes a game from any engine, Kaigen included with its licence stamp, and up to 51,200 files. (4 Dec 2026)
+
 ## 1.1.17
 
 A game's description may be up to 1,000 characters, from 500. (2 Dec 2026)

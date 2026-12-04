@@ -523,6 +523,10 @@ export interface CheckProgress { check: string; label: string; state: CheckProgr
   fact?: string }
 export function checkProgress(wanted: readonly { check: string }[], receipts: readonly FindingReceipt[], stage: OperationStage["code"]): CheckProgress[] {
   const ended = stage === "ready" || stage === "failed" || stage === "expired";
+  /* A check that did not run because another one refused the build is not our outage, as
+     receiptFindings says too. Until 4 Dec 2026 these rows read "Stopped on our side" under a
+     failed archive check, and a creator read the pair as a contradiction (Blood Atlas). */
+  const refused = receipts.some(receipt => receipt.state === "failed" && !shadowed(receipt.check, receipt.evidence));
   const running = (check: string) => stage === "scanning" ? SCAN_CHECKS.includes(check)
     : stage === "images" ? check === "images" : stage === "text" ? check === "text-policy" : false;
   return wanted.map(({ check }) => {
@@ -534,6 +538,7 @@ export function checkProgress(wanted: readonly { check: string }[], receipts: re
       : shadowed(check, receipt.evidence) ? "advisory"
       : receipt.state === "failed" ? "failed"
       : receipt.state === "inconclusive" ? INCONCLUSIVE_BLOCKS.includes(check) ? "failed" : "advisory"
+      : receipt.state === "not run" && refused ? "skipped"
       : ended ? "stopped" : "held";
     const fact = check === "engine" && receipt ? detectedEngine(receipt.evidence) : undefined;
     return { check, label: named, state, ...(fact ? { fact } : {}) };

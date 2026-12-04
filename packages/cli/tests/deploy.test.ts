@@ -86,7 +86,7 @@ test("dry-run rejects manifest secrets and uses the actual packaging checks", as
       .split("\n").filter(Boolean).map(line => JSON.parse(line));
     const notices = events.filter(event => event.type === "notice" && event.code === "cover_ignored");
     assert.equal(notices.length, 1);
-    assert.equal(notices[0].message, "OpenGame now makes your cover after approval, so the cover field in opengame.json is not used. You can remove it.");
+    assert.equal(notices[0].message, "The cover field in opengame.json is not used, so you can remove it. OpenGame draws your banner after approval. To use your own, run opengame banner set <file>, or add a page block to opengame.json and run opengame media sync.");
     assert.ok(!events.some(event => event.type === "notice" && event.code === "cover_included"));
     await assert.rejects(readFile(join(root, ".opengame", "project.json")), { code: "ENOENT" });
   } finally { await rm(root, { recursive: true, force: true }); }

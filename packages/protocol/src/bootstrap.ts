@@ -38,7 +38,11 @@ export const bootstrapSchema = z.object({
        is open to it and the server is taking per-file uploads. A CLI sends a build too big
        for the file route through large-game-v1 when it is listed, and as one archive when
        it is not. Absent from older servers, which is the archive. */
-    externalAssets: z.array(z.string().max(64)).max(16).optional() }).optional(),
+    externalAssets: z.array(z.string().max(64)).max(16).optional(),
+    /* The file counts this account's plans are held to (4 Dec 2026): "admin" for an account the
+       server resolved as holding platform.no_account_caps, which takes large-game-v1's
+       adminFileCountMax. Absent from older servers, which is "standard". */
+    externalAssetAllowance: z.enum(["standard", "admin"]).optional() }).optional(),
 });
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
 

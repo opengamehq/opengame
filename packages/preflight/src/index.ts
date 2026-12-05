@@ -1,4 +1,4 @@
-import { LARGE_ASSET_DELIVERY, isLargeAssetPath, largeAssetLimits, largeAssetPlan, largeAssetPlanAdmits, validateLargeAssetFiles, type LargeAssetFile } from "@opengame/shared/large-assets";
+import { LARGE_ASSET_DELIVERY, isLargeAssetPath, largeAssetLimits, largeAssetPlan, largeAssetPlanAdmits, largeAssetStampsOwed, validateLargeAssetFiles, type LargeAssetAllowance, type LargeAssetFile } from "@opengame/shared/large-assets";
 import { bootDownloadFindings, engineFindings, encryptedPckFindings, engineArchiveShapeFindings, engineRuntimeUrl, sourceUsesThreads, withGodotPckVersion } from "./engine-findings";
 import { defoldCustomKeyFindings } from "./defold-archive";
 import { nameFindings, compressedBrowserAsset, canonicalName, precompressedAsset } from "./names";
@@ -358,6 +358,10 @@ export interface PreflightOptions {
   /** The plan kind (limits.json largeAssetPlans) the two fields above belong to. Absent
    * means unity-assets-v1, the kind that existed before this field. */
   externalDelivery?: string;
+  /** Which file counts the plan is held to: "admin" for a plan the server admitted at the
+   * admin allowance (large-game-v1's adminFileCountMax, 4 Dec 2026), which the pipeline reads
+   * from the frozen plan and the CLI from bootstrap. Absent means "standard". */
+  externalAllowance?: LargeAssetAllowance;
   /**
    * The manifest's `requires`, from a caller that read opengame.json itself. The CLI
    * leaves the manifest out of the files it hands this check (and out of the archive), so
@@ -435,7 +439,8 @@ export async function preflight(
   const findings: Finding[] = [];
   const externalPaths = options.externalPaths ?? [];
   const delivery = options.externalDelivery ?? LARGE_ASSET_DELIVERY;
-  const lane = largeAssetLimits(delivery);
+  const allowance = options.externalAllowance ?? "standard";
+  const lane = largeAssetLimits(delivery, allowance);
   if (!lane || !Array.isArray(externalPaths) || externalPaths.length > lane.fileCountMax ||
       externalPaths.some(path => !withinPathByteLimit(path)) ||
       externalPaths.some(path => !isLargeAssetPath(path, delivery)) ||
@@ -454,7 +459,7 @@ export async function preflight(
   const oversizedAssetPath = Array.isArray(options.externalAssets) &&
     options.externalAssets.some(row => typeof row?.path === "string" && !withinPathByteLimit(row.path));
   const externalAssets = oversizedAssetPath ? null :
-    options.externalAssets === undefined ? [] : validateLargeAssetFiles(options.externalAssets, delivery);
+    options.externalAssets === undefined ? [] : validateLargeAssetFiles(options.externalAssets, delivery, allowance);
   const external = new Map((externalAssets ?? []).map(row => [row.path, row]));
   // How many inputs carry each path at each size, counted once: a search per planned
   // asset was 170 million comparisons for OG Clash's 13,068 files.
@@ -1000,30 +1005,31 @@ export async function preflight(
      uploading 3 GiB. */
   const plan = largeAssetPlan(delivery);
   const keptPaths = new Set(kept.map(file => file.path));
-  /* An anyEngine plan (large-game-v1) admits a build whatever it is, or nothing, unless it
-     carries an engine whose own lane asks for a statement; the boot text must still have
-     been read completely, or "no Kaigen here" would be a guess. A licence stamp counts as
-     that engine whatever detection said: a review of 27 Oct 2026 hid a real Kaigen export
-     from detection by quoting one glue key and renaming its worker to .cjs, and the stamp
-     was still in its wasm. */
+  /* An anyEngine plan (large-game-v1) admits a build whatever it is, or nothing; the boot
+     text must still have been read completely, or "no Kaigen here" would be a guess, and a
+     Kaigen build there owes Kaigen's licence stamp (largeAssetStampsOwed). A licence stamp
+     counts as its engine whatever detection said: a review of 27 Oct 2026 hid a real Kaigen
+     export from detection by quoting one glue key and renaming its worker to .cjs, and the
+     stamp was still in its wasm. */
   const claimed = new Set<string>([...engineIds, ...licences]);
   /* A plan that names its engines admits on detection alone, as the scan does
      (engine_archives.py). Until 18 Nov 2026 the stamp counted here too, so a Kaigen 0.7.1
      build that neither reader recognised passed this check and was refused on the server
-     (deployment d3815c51). The stamp still counts against a plan that refuses an engine. */
+     (deployment d3815c51). */
   const admitting = plan?.anyEngine ? claimed : new Set<string>(engineIds);
+  const owed = largeAssetStampsOwed(delivery, admitting).filter(stamp => !licences.includes(stamp));
   if (external.size && (!plan || !largeAssetPlanAdmits(delivery, admitting) || !completeEngineText || strippedRoot ||
       externalAssets!.some(row => !keptPaths.has(row.path)))) {
-    const refused = plan?.anyEngine ? [...claimed].filter(id => (plan.refusedEngines ?? []).includes(id)) : [];
     const names = (plan?.engines ?? []).map(id => id[0]!.toUpperCase() + id.slice(1)).join(" or ");
     findings.push({ code: delivery === LARGE_ASSET_DELIVERY ? "external-assets-unity-required" : "external-assets-engine-required", severity: "blocker",
-      title: refused.length
-        ? `This is a ${ENGINE_NAMES[refused[0] as EngineId] ?? refused[0]} export, so its external assets go through that engine's own asset plan, not ${delivery}.`
-        : `External assets require a completely inspected ${names || "supported"} boot tree.` });
-  } else if (external.size && plan?.licenceStamp && !licences.includes(plan.licenceStamp)) {
+      title: `External assets require a completely inspected ${names || "supported"} boot tree.` });
+  } else if (external.size && owed.length) {
+    const engine = ENGINE_NAMES[owed[0] as EngineId] ?? owed[0];
     findings.push({ code: "external-assets-licence-required", severity: "blocker",
       title: "None of the boot .wasm files has the engine's licence stamp.",
-      detail: "This upload route is for licensed engine exports. Upload the build the engine produced, with its .wasm unchanged." });
+      detail: plan?.licenceStamp === owed[0]
+        ? "This upload route is for licensed engine exports. Upload the build the engine produced, with its .wasm unchanged."
+        : `This build is a ${engine} export, which needs ${engine}'s licence stamp on any asset plan. Upload the build the engine produced, with its .wasm unchanged.` });
   }
   // Name admission follows detection: a configured suffix permits a parser only
   // for its engine, and the archive stage still inspects the actual bytes. Detection

@@ -1,5 +1,5 @@
 import { z } from "./zod";
-import { LIMITS, GENRE_SLUGS, GAME_KINDS, GAME_KIND_SLUGS, compiledCredentialPatterns, parseGameKind, slurTextProblem } from "@opengame/shared/browser";
+import { GALLERY, LIMITS, GENRE_SLUGS, GAME_KINDS, GAME_KIND_SLUGS, compiledCredentialPatterns, parseGameKind, slurTextProblem } from "@opengame/shared/browser";
 import { lobbyAllowlist } from "@opengame/shared/lobby-configuration";
 import { BOARD_FORMATS, BOARD_KEEPS, COLUMN_AGGS, SCORE_AGGS, WHERE_OPS, crossCheckBoards, parseBoardShape, type BoardShape } from "@opengame/shared/game-boards";
 
@@ -280,7 +280,25 @@ export const manifestSchema = z.strictObject({
      server drops it from what an older CLI still sends (the web app's deploy candidate),
      so no release takes a cover from a bundle whichever CLI made it. */
   cover: bundlePath.optional().meta({ deprecated: true,
-    description: "Ignored. OpenGame makes the cover after approval; remove this field." }),
+    description: "Ignored. OpenGame makes the cover after approval; remove this field. Your own banner goes in page.banner, or use opengame banner set." }),
+  /* The game's page as the creator dresses it (game page media, 2 Dec 2026): their own banner,
+     share image and gallery, each a file in this folder. Applied by `opengame media sync`
+     alone, matching files by SHA-256, and never by a deploy: a deploy must not wait on a
+     video check, and a page is not part of a build. So it is not website metadata either
+     (METADATA_FIELDS), and withoutCover takes it out of what a deploy sends. The spec each
+     file is held to is gallery.ts's, read from limits.json. */
+  page: z.strictObject({
+    banner: bundlePath.optional().meta({ description: "Your own banner: 16:9, 1920x1080 or more. Once it passes review the banner style becomes Your own." }),
+    shareImage: bundlePath.optional().meta({ description: "The image links to the game unfurl to: exactly 1200x630. Without it, the card is built from the banner." }),
+    gallery: z.array(z.strictObject({
+      file: bundlePath.meta({ description: "An image or a video, relative to opengame.json." }),
+      title: text(GALLERY.text.titleMin, GALLERY.text.titleMax).optional(),
+      description: text(GALLERY.text.descriptionMin, GALLERY.text.descriptionMax).optional(),
+      trailer: z.boolean().optional().meta({ description: "Label a video a trailer. Trailers count as videos." }),
+    })).max(GALLERY.video.max + GALLERY.image.max)
+      .refine(items => new Set(items.map(item => item.file)).size === items.length, "List each gallery file once.")
+      .optional().meta({ description: "The gallery, in the order it shows after the banner." }),
+  }).optional().meta({ description: "Your game page's banner, share image and gallery. Applied only by opengame media sync, never by a deploy." }),
   controls: z.array(z.enum(["keyboard", "mouse", "gamepad"])).min(1)
     .refine((items) => new Set(items).size === items.length, "List each control once.").meta({ uniqueItems: true }),
   requires: gameRequirementsSchema.optional(),
@@ -515,11 +533,13 @@ export function parseManifest(input: unknown): GameManifest {
   return manifestSchema.parse(input);
 }
 
-/** The manifest with the retired cover field taken out: what a deploy sends, what a staged
- * copy carries, and what the server reads from whatever an older CLI sent. One function,
- * so the CLI and the server cannot disagree about what "ignored" means. */
-export function withoutCover<T extends { cover?: unknown }>(manifest: T): Omit<T, "cover"> {
-  const { cover: _retired, ...rest } = manifest;
+/** The manifest with the retired cover field and the page block taken out: what a deploy
+ * sends, what a staged copy carries, and what the server reads from whatever a CLI sent.
+ * One function, so the CLI and the server cannot disagree about what "ignored" means. The
+ * page block is the creator's and `opengame media sync` applies it; sent with a build, it
+ * would be refused by every server older than the block itself. */
+export function withoutCover<T extends { cover?: unknown; page?: unknown }>(manifest: T): Omit<T, "cover" | "page"> {
+  const { cover: _retired, page: _page, ...rest } = manifest;
   return rest;
 }
 

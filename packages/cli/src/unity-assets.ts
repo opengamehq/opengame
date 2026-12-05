@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { LARGE_ASSET_DELIVERIES, LARGE_ASSET_DELIVERY, compareAssetPaths, isLargeAssetPath, largeAssetInputText, largeAssetLimits, largeAssetPlan, validateLargeAssetFiles, type LargeAssetFile } from "@opengame/shared/large-assets";
+import { LARGE_ASSET_DELIVERIES, LARGE_ASSET_DELIVERY, compareAssetPaths, isLargeAssetPath, largeAssetInputText, largeAssetLimits, largeAssetPlan, validateLargeAssetFiles, type LargeAssetAllowance, type LargeAssetFile } from "@opengame/shared/large-assets";
 import { canonicalName } from "@opengame/shared/unicode-casefold";
 import { incrementalArchiveBytes, isBundlePath, type GameManifest, type IncrementalFile } from "@opengame/protocol";
 import { LIMITS } from "@opengame/shared";
@@ -19,7 +19,7 @@ export { LARGE_ASSET_DELIVERY };
 /** `delivery` is absent in state saved before the Kaigen lane, which means Unity. */
 export type UnityAssetsState = { assets: LargeAssetFile[]; inputDigest: string; sourceRoot: string; delivery?: string };
 export const planDelivery = (state: { delivery?: string } | undefined) => state?.delivery ?? LARGE_ASSET_DELIVERY;
-const invalidPlan = () => new CliError("unity_assets_plan", "Use an asset plan such as {\"assets\":[\"Build/game.data\"]} for Unity, {\"delivery\":\"kaigen-assets-v1\",\"assets\":[\"cooked/\",\"oc_heads/\"]} for Kaigen, or {\"delivery\":\"large-game-v1\",\"assets\":\"auto\"} for a large game no recognised engine made, where \"auto\" lets opengame choose the files. List files relative to the export root; a path ending in / takes every eligible file under that folder. Code (HTML, JavaScript, CSS, wasm) always stays in the boot archive.", 2);
+const invalidPlan = () => new CliError("unity_assets_plan", "Use an asset plan such as {\"assets\":[\"Build/game.data\"]} for Unity, {\"delivery\":\"kaigen-assets-v1\",\"assets\":[\"cooked/\",\"oc_heads/\"]} for Kaigen, or {\"delivery\":\"large-game-v1\",\"assets\":\"auto\"} for any large game, where \"auto\" lets opengame choose the files. List files relative to the export root; a path ending in / takes every eligible file under that folder. Code (HTML, JavaScript, CSS, wasm) always stays in the boot archive.", 2);
 
 /** A plan file is `{"assets": [...]}` for Unity, as it always was, or
  * `{"delivery": "<kind>", "assets": [...]}` for any kind. Under --unity-assets the
@@ -27,12 +27,15 @@ const invalidPlan = () => new CliError("unity_assets_plan", "Use an asset plan s
  * A kind with `autoSplit` in limits.json (large-game-v1) also takes `"assets": "auto"`,
  * which hands the choice to autoSplitAssets: a decompilation of 26,200 files has no
  * folder layout anybody could be expected to describe by hand. */
-export function parseAssetPlan(value: unknown, unityOnly = true): { delivery: string; paths: string[]; folders: string[]; auto?: true } {
+/* `allowance` is the account's (deploy.ts serverLimits, from bootstrap): "admin" lets an admin's
+   plan name large-game-v1's admin count of files. Without the server's word it is "standard",
+   and the server holds every plan to the count it resolves for the account itself. */
+export function parseAssetPlan(value: unknown, unityOnly = true, allowance: LargeAssetAllowance = "standard"): { delivery: string; paths: string[]; folders: string[]; auto?: true } {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw invalidPlan();
   const row = value as Record<string, unknown>;
   const keys = Object.keys(row);
   const delivery = row.delivery === undefined ? LARGE_ASSET_DELIVERY : row.delivery;
-  const limits = typeof delivery === "string" ? largeAssetLimits(delivery) : null;
+  const limits = typeof delivery === "string" ? largeAssetLimits(delivery, allowance) : null;
   if (!limits || (unityOnly && delivery !== LARGE_ASSET_DELIVERY) || keys.some(key => key !== "assets" && key !== "delivery")) throw invalidPlan();
   if (row.assets === "auto") {
     if (!largeAssetPlan(delivery)?.autoSplit) throw invalidPlan();
@@ -126,8 +129,8 @@ async function expandFolder(sourceRoot: string, folder: string, delivery: string
  * to arrive at the same list, or its input digest changes and the saved upload is lost.
  * Sizes only, from lstat; the hashing is readUnityAssetPlan's, after the choice.
  */
-export async function autoSplitAssets(sourceRoot: string, delivery: string): Promise<string[]> {
-  const plan = largeAssetPlan(delivery), limits = largeAssetLimits(delivery);
+export async function autoSplitAssets(sourceRoot: string, delivery: string, allowance: LargeAssetAllowance = "standard"): Promise<string[]> {
+  const plan = largeAssetPlan(delivery), limits = largeAssetLimits(delivery, allowance);
   if (!plan?.autoSplit || !limits) throw invalidPlan();
   const archiveMax = Math.min(LIMITS.bundle.archiveBytesMax, LIMITS.platform.incrementalUpload.archiveBytesMax);
   type Row = { path: string; byteSize: number };
@@ -189,12 +192,13 @@ export function assetPlanNotices(_delivery: string, count: number) {
 
 /** The union has the same path/count rules as an ordinary game. Only the
  * explicitly named asset partition gets a separate byte budget. */
-export function unityFileUnion(boot: IncrementalFile[], assets: LargeAssetFile[], delivery: string = LARGE_ASSET_DELIVERY): IncrementalFile[] {
-  if (!validateLargeAssetFiles(assets, delivery)) throw invalidPlan();
+export function unityFileUnion(boot: IncrementalFile[], assets: LargeAssetFile[], delivery: string = LARGE_ASSET_DELIVERY,
+  allowance: LargeAssetAllowance = "standard"): IncrementalFile[] {
+  if (!validateLargeAssetFiles(assets, delivery, allowance)) throw invalidPlan();
   const files = [...boot, ...assets].sort((a, b) => compareAssetPaths(a.path, b.path));
   const names = new Set(files.map(file => canonicalName(file.path)));
   const sizes = new Map<string, number>();
-  if (names.size !== files.length || files.length > largeAssetLimits(delivery)!.combinedFileCountMax) throw invalidPlan();
+  if (names.size !== files.length || files.length > largeAssetLimits(delivery, allowance)!.combinedFileCountMax) throw invalidPlan();
   for (const file of files) {
     const parts = canonicalName(file.path).split("/");
     if (parts.slice(0, -1).some((_, index) => names.has(parts.slice(0, index + 1).join("/"))) ||
@@ -216,7 +220,7 @@ export async function assertUnitySourceRoot(projectRoot: string, sourceRoot: str
 /** The plan's files on disk, folders expanded, without reading any of them: what dev needs
  * to know which requests to answer from disk. check and deploy go on to hash them. */
 export async function selectAssetPlan(folder: string, projectRoot: string, planPath: string | readonly string[],
-  options: { unityOnly?: boolean; delivery?: string } = {}) {
+  options: { unityOnly?: boolean; delivery?: string; allowance?: LargeAssetAllowance } = {}) {
   const sourceRoot = folder, sourceIdentity = await safeDirectoryIdentity(sourceRoot);
   let value: unknown;
   try {
@@ -241,10 +245,10 @@ export async function selectAssetPlan(folder: string, projectRoot: string, planP
     } else value = { assets: [...planPath], ...(options.delivery && options.delivery !== LARGE_ASSET_DELIVERY ? { delivery: options.delivery } : {}) };
   }
   catch (error) { if (error instanceof CliError) throw error; throw invalidPlan(); }
-  const plan = parseAssetPlan(value, options.unityOnly ?? true);
+  const plan = parseAssetPlan(value, options.unityOnly ?? true, options.allowance);
   const { delivery } = plan;
-  const limits = largeAssetLimits(delivery)!;
-  const paths = plan.auto ? await autoSplitAssets(sourceRoot, delivery) : [...plan.paths];
+  const limits = largeAssetLimits(delivery, options.allowance)!;
+  const paths = plan.auto ? await autoSplitAssets(sourceRoot, delivery, options.allowance) : [...plan.paths];
   const listed = new Set(paths.map(path => canonicalName(path)));
   // A plan folder the list leaves out whole is the same contradiction as a named file, and
   // was reported as an invalid plan, since its walk found nothing (second review, 25 Nov 2026).
@@ -263,7 +267,7 @@ export async function selectAssetPlan(folder: string, projectRoot: string, planP
 }
 
 export async function readUnityAssetPlan(folder: string, projectRoot: string, planPath: string | readonly string[],
-  options: { unityOnly?: boolean; delivery?: string; output?: Output } = {}) {
+  options: { unityOnly?: boolean; delivery?: string; output?: Output; allowance?: LargeAssetAllowance } = {}) {
   const { sourceRoot, sourceIdentity, delivery, limits, paths, auto } = await selectAssetPlan(folder, projectRoot, planPath, options);
   // Sizes first, so a plan over its stored-byte limit is refused before anything is
   // hashed, then the hashes, a few helper jobs in all and no bytes held in Node. Upload
@@ -278,16 +282,16 @@ export async function readUnityAssetPlan(folder: string, projectRoot: string, pl
     progress: done => options.output?.emit({ type: "progress", stage: "assets", message: `${message} (${readableBytes(done.totalBytes)})`,
       files: done.files, totalFiles: done.totalFiles, bytes: done.bytes, total: done.totalBytes }),
   });
-  if (!validateLargeAssetFiles(assets, delivery)) throw invalidPlan();
+  if (!validateLargeAssetFiles(assets, delivery, options.allowance)) throw invalidPlan();
   return { assets, sourceRoot, sourceIdentity, delivery, ...(auto ? { auto: true as const } : {}) };
 }
 
 export async function createUnityArchive(folder: string, manifest: GameManifest, output: Output, projectRoot: string, planPath: string | readonly string[],
-  options: { unityOnly?: boolean; delivery?: string; workDirectory?: string; planChosen?: boolean } = {}) {
-  const { assets, sourceRoot, sourceIdentity, delivery, auto } = await readUnityAssetPlan(folder, projectRoot, planPath, { unityOnly: options.unityOnly, delivery: options.delivery, output });
-  const archive = await createArchive(folder, manifest, output, { incremental: true, externalAssets: new Set(assets.map(file => file.path)), externalDelivery: delivery, rootIdentity: sourceIdentity, workDirectory: options.workDirectory, planChosen: options.planChosen });
+  options: { unityOnly?: boolean; delivery?: string; workDirectory?: string; planChosen?: boolean; allowance?: LargeAssetAllowance } = {}) {
+  const { assets, sourceRoot, sourceIdentity, delivery, auto } = await readUnityAssetPlan(folder, projectRoot, planPath, { unityOnly: options.unityOnly, delivery: options.delivery, output, allowance: options.allowance });
+  const archive = await createArchive(folder, manifest, output, { incremental: true, externalAssets: new Set(assets.map(file => file.path)), externalDelivery: delivery, externalAllowance: options.allowance, rootIdentity: sourceIdentity, workDirectory: options.workDirectory, planChosen: options.planChosen });
   if (!archive.incremental) { await archive.dispose(); throw new CliError("archive_limit", "The boot archive must fit the canonical file-upload limits. Send more of its files as external assets, then deploy again.", 1); }
-  unityFileUnion(archive.incremental, assets, delivery);
+  unityFileUnion(archive.incremental, assets, delivery, options.allowance);
   const unityAssets: UnityAssetsState = { assets, sourceRoot, inputDigest: unityInputDigest({ sha256: archive.sha256, byteSize: archive.byteSize }, assets, delivery),
     ...(delivery === LARGE_ASSET_DELIVERY ? {} : { delivery }) };
   if (auto) output.emit({ type: "notice", code: "external_assets_auto", message: `Chose ${files(assets.length, "file")} to send separately (${readableBytes(assets.reduce((sum, file) => sum + file.byteSize, 0))}). The boot archive keeps ${files(archive.fileCount, "file")} (${readableBytes(archive.byteSize)}).` });

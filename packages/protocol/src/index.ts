@@ -14,8 +14,11 @@ export * from "./review";
 export * from "./scorecard";
 export * from "./analytics";
 
+/* stillChecking is game page media's (2 Dec 2026, the plan's number): `--wait` ended with the
+   file still being checked, which carries on without the caller. 75 is EX_TEMPFAIL, so a
+   shell script reads "try again later" from it without knowing OpenGame. */
 export const EXIT = {
-  ok: 0, check: 1, input: 2, auth: 3, rateLimited: 4, server: 5, upgrade: 6, notLaunched: 7,
+  ok: 0, check: 1, input: 2, auth: 3, rateLimited: 4, server: 5, upgrade: 6, notLaunched: 7, stillChecking: 75,
 } as const;
 
 export type CliEvent =
@@ -25,7 +28,10 @@ export type CliEvent =
   | { type: "result"; command: string; data: unknown }
   | { type: "error"; code: string; message: string; exitCode: number; finding?: RepairFinding;
       /** Additive. Present when waiting is the fix; with exit 4 it is the wait the server asked for. */
-      retry?: RepairFinding["retry"]; retryAfterSeconds?: number; next?: string };
+      retry?: RepairFinding["retry"]; retryAfterSeconds?: number; next?: string;
+      /** Additive, game page media (2 Dec 2026): the command that refused, the spec's own fix
+       * sentence beside `message`, the item it was about, and the page to see it on. */
+      command?: string; fix?: string; mediaId?: string; url?: string };
 export * from "./token-management";
 export * from "./incremental-upload";
 export * from "./archive-parts";

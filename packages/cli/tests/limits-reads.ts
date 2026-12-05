@@ -54,7 +54,7 @@ interface IndexedRead { file: string; owner: string; uses: number; keys: (values
    each object is the scan's own sizing (avWorkers, zipContainers, scanCompute, the image
    review's workers) and per-account scan quotas, which no exported code reads and which
    said how much scanning the platform will do for whom (5 Nov 2026). */
-const LANE_FIELDS = ["storedBytesMax", "fileBytesMax", "decodedBytesMax", "fileCountMax", "combinedFileCountMax", "heldBytesPerAccountMax"];
+const LANE_FIELDS = ["storedBytesMax", "fileBytesMax", "decodedBytesMax", "fileCountMax", "combinedFileCountMax", "adminFileCountMax", "adminCombinedFileCountMax", "heldBytesPerAccountMax"];
 /* What a text cap holds that a caller is held to. `constraint`, `alsoOn` and `columnMax` name
    database constraints and columns for the schema test, which no bundle reads. */
 const TEXT_FIELDS = ["min", "max", "productMin"];

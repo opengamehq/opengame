@@ -197,7 +197,7 @@ test("a build past the file route goes file by file through large-game-v1 when t
    plan refuses a Kaigen export for its own lane, and it hashes through the Python helper,
    which Windows and some machines do not have. Either way the build used to deploy as one
    archive, and the chosen plan stopped it before upload. */
-test("a big build deploy chose to send file by file goes as an archive when the plan refuses its engine or Python is missing", async () => {
+test("a big Kaigen build goes file by file through large-game-v1, and as an archive when the plan refuses it or Python is missing", async () => {
   const { prepareDeploy } = await import("../src/deploy");
   const { PYTHON_CANDIDATES } = await import("../src/safe-fs");
   const { LIMITS } = await import("@opengame/shared");
@@ -215,10 +215,24 @@ test("a big build deploy chose to send file by file goes as an archive when the 
       + 'createGame({ canvas: c, wasmUrl: new URL("game.wasm", location.href).href });</script>');
     await writeFile(join(root, "main.js"), 'export function createGame(e){return new Worker(new URL("./main_worker.js",import.meta.url),{type:"module"})}');
     await writeFile(join(root, "main_worker.js"), kaigen.text);
-    await writeFile(join(root, "game.wasm"), Buffer.from(kaigen.wasm![0]!.base64, "base64"));
+    const wasm = Buffer.from(kaigen.wasm![0]!.base64, "base64");
+    await writeFile(join(root, "game.wasm"), wasm);
     await mkdir(join(root, "cooked"));
     for (let index = 0; index < 3; index++) await fill(join(root, "cooked", `chunk${index}.bin`), 2 * MiB);
     (LIMITS.platform.incrementalUpload as { archiveBytesMax: number }).archiveBytesMax = 4 * MiB;
+    // Since 4 Dec 2026 the general big-game lane accepts every engine. A Kaigen export
+    // with its licence stamp, too big for the file route, takes large-game-v1 by itself, as
+    // OG Snipes (6.75 GiB, 27,829 files) would, with nothing in opengame.json.
+    const chosen = await prepareDeploy(root, output, false, { autoAssets: true, incremental: true, workDirectory: work });
+    assert.equal(chosen.archive.unityAssets?.delivery, "large-game-v1", JSON.stringify(events.filter(event => event.type !== "progress")));
+    assert.ok(events.some(event => event.code === "external_assets_chosen"));
+    assert.ok(!events.some(event => event.code === "external_assets_fallback"));
+    await chosen.archive.dispose();
+    // Without its stamp the plan refuses it, as the server would, so deploy sends the archive.
+    const stamp = wasm.indexOf("HZLICSTAMP1");
+    assert.ok(stamp >= 0, "the fixture carries the stamp");
+    await writeFile(join(root, "game.wasm"), Buffer.concat([wasm.subarray(0, stamp), Buffer.from("XXXXXXXXXXX"), wasm.subarray(stamp + 11)]));
+    events.length = 0;
     const refused = await prepareDeploy(root, output, false, { autoAssets: true, incremental: true, workDirectory: work });
     assert.equal(refused.archive.unityAssets, undefined);
     assert.ok(events.some(event => event.code === "external_assets_fallback"), JSON.stringify(events.filter(event => event.type !== "progress")));

@@ -1,6 +1,7 @@
 import { LIMITS } from "@opengame/shared";
-import { parseScript } from "./script-source";
-import { parse as parseHtml, type DefaultTreeAdapterTypes } from "parse5";
+import { scriptFacts } from "./script-source";
+import { isScriptType, pageFacts } from "./html-source";
+import { sharingReadings } from "./parse-run";
 import { credentialChecks, latin1Bytes, preflight, type Finding, type PreflightFile, type PreflightOptions } from "./index";
 import { compressedBrowserAsset } from "./names";
 import { collectTextEvidence } from "./text-evidence";
@@ -8,61 +9,32 @@ import { redactFinding } from "./diagnostic-text";
 import { engineLabel } from "./engines";
 
 export type StaticCheckState = "passed" | "failed" | "inconclusive";
-type Node = { type: string; [key: string]: unknown };
 type Evidence = { portrait: boolean; portraitCanvas: boolean; touch: boolean; desktop: boolean; unreadable: boolean; sdk: boolean };
-const node = (value: unknown): Node | undefined => value && typeof value === "object" && "type" in value ? value as Node : undefined;
-function name(value: unknown): string {
-  const n = node(value);
-  if (n?.type === "Identifier") return String(n.name);
-  if (n?.type === "ChainExpression") return name(n.expression);
-  if (n?.type !== "MemberExpression") return "";
-  const property = n.computed ? node(n.property)?.value : node(n.property)?.name;
-  return typeof property === "string" ? `${name(n.object)}.${property}` : "";
-}
 
 /** Strings only the SDK writes: the key its local leaderboard keeps scores under, the
  * package name in an unbundled import, and the script the platform injects. */
 const SDK_MARKER = /og:dev:leaderboard:v1|@opengamehq\/sdk|\/_og\/sdk\.js/;
 
+/* The facts come from the one pass over each script that module paths and the engine
+   findings share (script-source.ts). A script acorn refuses and a script past what one
+   reading holds are the same answer here, as an unparseable one always was: unreadable,
+   so the layout check ends inconclusive and never passed. */
 function inspectScript(text: string, evidence: Evidence) {
-  const root = parseScript(text);
-  if (!root) { evidence.unreadable = true; return; }
-  const pending = [root];
-  while (pending.length) {
-    const n = pending.pop()!;
-    if (n.type === "NewExpression" || n.type === "CallExpression") {
-      const callee = name(n.callee);
-      const args = Array.isArray(n.arguments) ? n.arguments : [];
-      const first = node(args[0]);
-      evidence.portrait ||= /^(?:window\.)?screen\.orientation\.lock$/.test(callee)
-        && first?.type === "Literal" && /^portrait(?:-primary|-secondary)?$/.test(String(first.value));
-      if (callee.endsWith(".addEventListener") || callee === "addEventListener") {
-        const event = first?.type === "Literal" ? first.value : null;
-        evidence.touch ||= typeof event === "string" && /^touch(?:start|move|end)$/.test(event);
-        evidence.desktop ||= typeof event === "string" && /^(?:key(?:down|up)|mouse(?:down|move|up)|pointer(?:down|move|up)|click)$/.test(event);
-      }
-    }
-    for (const value of Object.values(n)) {
-      if (Array.isArray(value)) { for (const child of value) { const next = node(child); if (next) pending.push(next); } }
-      else { const next = node(value); if (next) pending.push(next); }
-    }
-  }
+  const facts = scriptFacts(text);
+  if (facts.state !== "parsed") { evidence.unreadable = true; return; }
+  evidence.portrait ||= facts.portraitLock;
+  evidence.touch ||= facts.touch;
+  evidence.desktop ||= facts.desktop;
 }
 
 function inspectHtml(text: string, evidence: Evidence) {
-  const pending: DefaultTreeAdapterTypes.Node[] = [parseHtml(text)];
-  while (pending.length) {
-    const n = pending.pop()!;
-    if ("childNodes" in n) pending.push(...n.childNodes);
-    if (!("tagName" in n)) continue;
-    const attributes = new Map(n.attrs.map((attribute) => [attribute.name, attribute.value]));
-    if (n.tagName === "script" && !attributes.has("src")) {
-      const type = (attributes.get("type") ?? "").trim().toLowerCase();
-      if (["", "module", "text/javascript", "application/javascript", "text/ecmascript", "application/ecmascript"].includes(type)) {
-        inspectScript(n.childNodes.filter((child) => "value" in child).map((child) => (child as DefaultTreeAdapterTypes.TextNode).value).join(""), evidence);
-      }
-    }
-    if (n.tagName === "canvas" && !attributes.has("hidden")) {
+  const page = pageFacts(text);
+  // Refused by name in module paths (unreadable-file); here it is simply not evidence.
+  if (page.state === "too-large") { evidence.unreadable = true; return; }
+  for (const element of page.elements) {
+    const attributes = new Map(element.attrs.map((attribute) => [attribute.name, attribute.value]));
+    if (element.tagName === "script" && !attributes.has("src") && isScriptType(attributes.get("type"))) inspectScript(element.text, evidence);
+    if (element.tagName === "canvas" && !attributes.has("hidden")) {
       const width = attributes.get("width") ?? "";
       const height = attributes.get("height") ?? "";
       evidence.portraitCanvas ||= /^\d+$/.test(width) && /^\d+$/.test(height) && Number(width) > 0 && Number(height) > Number(width);
@@ -94,7 +66,12 @@ function ktx1Etc(head: Uint8Array): boolean {
 
 /** Parse source as data. Mixed or unavailable evidence stays inconclusive;
  * runtime behaviour is checked in the browser at submit. */
-export async function platformPreflight(files: PreflightFile[], options: PreflightOptions & { inspectDecodedCredentials?: boolean } = {}) {
+export function platformPreflight(files: PreflightFile[], options: PreflightOptions & { inspectDecodedCredentials?: boolean } = {}) {
+  // One reading of each page and script for the whole check, the base rules included.
+  return sharingReadings(() => platformRules(files, options));
+}
+
+async function platformRules(files: PreflightFile[], options: PreflightOptions & { inspectDecodedCredentials?: boolean }) {
   const texts = new Map<string, Promise<string>>();
   const cached = files.map((file) => ({ ...file, text: () => {
     let value = texts.get(file.path);

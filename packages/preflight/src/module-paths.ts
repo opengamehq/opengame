@@ -1,16 +1,14 @@
-import { parse as parseHtml } from "parse5";
-import { parseScript, type ScriptNode } from "./script-source";
+import { scriptFacts, type ScriptImport } from "./script-source";
+import { HTML_LIMITS, isScriptType, pageFacts, type PageElement } from "./html-source";
 import type { Finding } from "./index";
 import { precompressedAsset } from "./names";
 
 type TextFile = { path: string; text: string };
-type Import = { value: string; line: number; dynamic: boolean };
-type HtmlNode = { tagName?: string; nodeName?: string; namespaceURI?: string; value?: string; attrs?: { name: string; value: string }[]; childNodes?: HtmlNode[] };
+type Import = ScriptImport;
 type ImportMap = { imports?: Record<string, unknown>; scopes?: Record<string, Record<string, unknown>> };
 const LOCAL = /^(?:\.{1,2}\/|\/)/;
 const REMOTE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 const host = "https://packaging.invalid/";
-const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 const SRCDOC_DEPTH = 4;
 
 function localPath(value: string, from: string): string | null {
@@ -28,25 +26,6 @@ function moduleUrl(value: string, from: string): string | null {
     const url = new URL(value, host + from);
     return url.origin === new URL(host).origin ? url.href : null;
   } catch { return null; }
-}
-
-function imports(text: string): Import[] {
-  const tree = parseScript(text);
-  if (!tree) return [];
-  const found: Import[] = [];
-  const pending: ScriptNode[] = [tree];
-  while (pending.length) {
-    const node = pending.pop()!;
-    if (["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression"].includes(node.type)) {
-      const source = node.source as ScriptNode | undefined;
-      if (typeof source?.value === "string") found.push({ value: source.value, dynamic: node.type === "ImportExpression", line: text.slice(0, Number(source.start ?? 0)).split("\n").length });
-    }
-    for (const value of Object.values(node)) {
-      if (Array.isArray(value)) { for (const child of value) if (child && typeof child === "object" && "type" in child) pending.push(child as ScriptNode); }
-      else if (value && typeof value === "object" && "type" in value) pending.push(value as ScriptNode);
-    }
-  }
-  return found;
 }
 
 function match(table: Record<string, unknown> | undefined, specifier: string, documentBase: string): { found: boolean; value?: string } {
@@ -104,6 +83,15 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
   const parsed = new Map<string, Import[]>();
   const findings: Finding[] = [];
   const seenFindings = new Set<string>();
+  /* Files with a script past what one reading holds (script-source.ts, SCRIPT_LIMITS), so
+     the imports in it were not followed. Named by the caller in a finding of its own: a
+     rule that did not run is said out loud, never left looking like a rule that passed. */
+  const unparsed = new Set<string>();
+  function imports(file: string, text: string): Import[] {
+    const facts = scriptFacts(text);
+    if (facts.state === "too-large") unparsed.add(file);
+    return facts.imports;
+  }
   function finding(code: string, file: string, item: Import, message: string, detail: string) {
     const key = `${code}:${file}:${item.line}:${item.value}`;
     if (findings.length >= 8 || seenFindings.has(key)) return;
@@ -161,7 +149,7 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
     try { fallback = new URL(host + document.path); } catch { fallback = new URL(host); }
     documentBases.set(document.path, analyseDocument(document.path, document.path, document.text, fallback, document.path, 0));
   }
-  return { findings, documentBases, checkedSpecifiers, sourceLoads };
+  return { findings, documentBases, checkedSpecifiers, sourceLoads, unparsed };
 
   /* One HTML document: a file, or the srcdoc of an iframe inside one, which is reported
      against the file that carries it. `fallback` is the URL a relative <base> resolves
@@ -170,28 +158,44 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
      an iframe srcdoc document and what Chrome 151 did when measured (23 Oct 2026).
      Returns the document's base as a path, which the reference check reads. */
   function analyseDocument(path: string, label: string, text: string, fallback: URL, fallbackLocal: string, depth: number): string {
-    const scripts: HtmlNode[] = [];
+    const scripts: PageElement[] = [];
     const preloads: string[] = [];
     const frames: string[] = [];
     let documentBase = fallbackLocal, baseFound = false, baseUrl = fallback, bases = 0;
+    const page = pageFacts(text);
+    /* A PAGE PAST WHAT THE CHECK READS IS REFUSED, NOT SKIPPED (html-source.ts,
+       HTML_LIMITS). Its import maps, its <base> and its modules are all unread, and the
+       same reasoning as a srcdoc nested too deep applies: making a page large must not be
+       a way to have it go unjudged. Outside the cap of eight, because this one is the
+       reason the others are missing. */
+    if (page.state === "too-large") {
+      const seen = `unreadable-file:${label}`;
+      if (!seenFindings.has(seen)) {
+        seenFindings.add(seen);
+        findings.push({ code: "unreadable-file", severity: "blocker", path,
+          title: `Could not read ${label}.`,
+          detail: `This page is larger than the check reads. The limit is ${Math.round(HTML_LIMITS.chars / 1024 / 1024)} MB of HTML, or ${HTML_LIMITS.units.toLocaleString("en-GB")} elements, attributes and runs of text. Move embedded data and long scripts into files of their own and load them from the page, then check again.` });
+      }
+      return documentBase;
+    }
     /* Only HTML elements. An <svg><base> or <math><base> is in another namespace and the
        browser ignores it, but it has the same tag name, so reading tag names alone took
        one as the page's base and resolved the map against it while the real <base> after
        it sent every relative target to another host (round 4 review of #390, B1 and B2).
        A <script> inside <svg> is an SVG script and never an import map or a module. */
-    function walkHtml(node: HtmlNode) {
-      const html = node.namespaceURI === HTML_NAMESPACE;
-      if (html && node.tagName === "script") scripts.push(node);
+    for (const node of page.elements) {
+      if (!node.html) continue;
+      if (node.tagName === "script") scripts.push(node);
       /* A module preload is the parser fetching a module before any script asks for it,
          which is how a build tool that has run writes its entry. One that names a source
          file is the same mistake as a script that does. */
-      if (html && node.tagName === "link") {
-        const rel = node.attrs?.find(row => row.name === "rel")?.value ?? "";
-        const href = node.attrs?.find(row => row.name === "href")?.value;
+      if (node.tagName === "link") {
+        const rel = node.attrs.find(row => row.name === "rel")?.value ?? "";
+        const href = node.attrs.find(row => row.name === "href")?.value;
         if (href !== undefined && rel.toLowerCase().split(/[\t\n\f\r ]+/).includes("modulepreload")) preloads.push(href);
       }
-      if (html && node.tagName === "base") {
-        const href = node.attrs?.find(row => row.name === "href")?.value;
+      if (node.tagName === "base") {
+        const href = node.attrs.find(row => row.name === "href")?.value;
         if (href !== undefined) bases++;
         if (href !== undefined && !baseFound) {
           baseFound = true;
@@ -199,13 +203,11 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
           documentBase = baseUrl.origin === new URL(host).origin ? localPath(baseUrl.href, "") ?? fallbackLocal : fallbackLocal;
         }
       }
-      if (html && node.tagName === "iframe") {
-        const srcdoc = node.attrs?.find(row => row.name === "srcdoc")?.value;
+      if (node.tagName === "iframe") {
+        const srcdoc = node.attrs.find(row => row.name === "srcdoc")?.value;
         if (srcdoc !== undefined) frames.push(srcdoc);
       }
-      for (const child of node.childNodes ?? []) walkHtml(child);
     }
-    walkHtml(parseHtml(text) as HtmlNode);
     /* MORE THAN ONE <base href> AND THE PAGE IS NOT READ. Chrome takes the base that is
        current when each URL is parsed, and parse5 builds a different tree from Chrome's in
        places: a second <base> foster-parented out of a table came first in parse5's tree
@@ -219,8 +221,8 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
     let map: ImportMap = {};
     const modules: { from: string; base?: string; imports: Import[] }[] = [];
     for (const script of scripts) {
-      const attrs = Object.fromEntries((script.attrs ?? []).map(attr => [attr.name, attr.value]));
-      const scriptText = (script.childNodes ?? []).map(child => child.value ?? "").join("");
+      const attrs = Object.fromEntries(script.attrs.map(attr => [attr.name, attr.value]));
+      const scriptText = script.text;
       if (isImportMapType(attrs.type)) {
         let parsedMap: ImportMap | null = null;
         try { const value: unknown = JSON.parse(scriptText); if (value && typeof value === "object" && !Array.isArray(value)) parsedMap = value as ImportMap; } catch { /* The browser reports malformed maps during runtime review. */ }
@@ -242,15 +244,14 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
           if (!Object.keys(map).length) map = parsedMap;
         }
       }
-      const type = (attrs.type ?? "").trim().toLowerCase();
-      if (!["", "module", "text/javascript", "application/javascript", "text/ecmascript", "application/ecmascript"].includes(type)) continue;
-      const classic = type !== "module";
+      if (!isScriptType(attrs.type)) continue;
+      const classic = (attrs.type ?? "").trim().toLowerCase() !== "module";
       if (attrs.src) {
         const unbuilt = unbuiltSource(attrs.src, documentBase);
         if (unbuilt) sourceLoads.push({ document: path, target: unbuilt });
         const target = localPath(attrs.src, documentBase);
         if (target && source.has(target)) modules.push({ from: target, imports: moduleImports(target).filter(item => !classic || item.dynamic) });
-      } else modules.push({ from: path, base: documentBase, imports: imports(scriptText).filter(item => !classic || item.dynamic) });
+      } else modules.push({ from: path, base: documentBase, imports: imports(path, scriptText).filter(item => !classic || item.dynamic) });
     }
     for (const href of preloads) {
       const unbuilt = unbuiltSource(href, documentBase);
@@ -258,7 +259,7 @@ export function modulePathAnalysis(files: TextFile[], exact: Set<string>) {
     }
     const visited = new Set<string>();
     function moduleImports(file: string) {
-      if (!parsed.has(file)) parsed.set(file, imports(source.get(file) ?? ""));
+      if (!parsed.has(file)) parsed.set(file, imports(file, source.get(file) ?? ""));
       return parsed.get(file)!;
     }
     const pending = [...modules];

@@ -391,10 +391,10 @@ test('a forged Kaigen build without the licence stamp is refused the Kaigen lane
   assert.ok(unityShaped.findings.some(finding => finding.code === 'external-assets-engine-required'));
 });
 
-/* The large-game lane (27 Oct 2026). A build no recognised engine made is what it is for,
-   so a plain canvas page with a wasm and gigabytes of original data needs no engine at
-   all; a Kaigen runtime anywhere in the boot tree sends the build to the Kaigen lane,
-   whose statement this one does not collect. */
+/* The large-game lane (27 Oct 2026). A build no recognised engine made is what it was made
+   for, so a plain canvas page with a wasm and gigabytes of original data needs no engine at
+   all. Since 4 Dec 2026 it takes a Kaigen build too, held to Kaigen's licence stamp as the
+   Kaigen lane holds it. */
 const LARGE_GAME = 'large-game-v1';
 const gameData = (index: number) => ({ path: `main/zone${String(index).padStart(5, '0')}.ff`, byteSize: 64, sha256: 'c'.repeat(64) });
 const decompBoot = () => [
@@ -402,31 +402,37 @@ const decompBoot = () => [
   file('game.js', 'fetch("main/zone00000.ff").then(r => r.arrayBuffer()).then(b => console.log(b.byteLength));'),
 ];
 
-test('a Kaigen runtime hidden from detection is still refused the large-game lane by its licence stamp', async () => {
-  /* Review of 27 Oct 2026: quoting one glue key and renaming the worker took a real Kaigen
-     export out of detection on both readers, while its wasm still carried the stamp. Since
-     18 Nov 2026 the module's hz_flags section is enough, so the glue cannot hide it; a module
-     with that section renamed away still carries the stamp, and the stamp still refuses. */
+test('the large-game lane takes a Kaigen build with its licence stamp, however detection reads it, and refuses one without', async () => {
+  /* Until 4 Dec 2026 every one of these was refused here, and a Kaigen game too big for the
+     Kaigen lane (OG Snipes, 6.75 GiB in 27,829 files) fitted no lane. Review of 27 Oct 2026:
+     quoting one glue key and renaming the worker took a real Kaigen export out of detection
+     on both readers, while its wasm still carried the stamp. Since 18 Nov 2026 the module's
+     hz_flags section is enough, so the glue cannot hide it. */
   const rows = [gameData(0)];
+  const blockers = (result: Awaited<ReturnType<typeof preflight>>) => result.findings.filter(finding => finding.severity === 'blocker').map(finding => finding.code);
   const quoted = KAIGEN_ROW.text.replace(/\bjs_gpu_get_supported_compressed_formats\s*:/, '"js_gpu_get_supported_compressed_formats":');
   assert.notEqual(quoted, KAIGEN_ROW.text, 'the fixture names the glue key');
   const glueHidden = kaigenBoot(KAIGEN_WASM).map(row => row.path === 'main_worker.js' ? file('main_worker.cjs', quoted) : row);
   const seen = await preflight([...glueHidden, ...rows.map(deferred)], { authoritative: true, externalAssets: rows, externalDelivery: LARGE_GAME });
   assert.equal(seen.engine?.id, 'kaigen', 'the module is read whatever the glue says');
-  assert.ok(seen.findings.some(finding => finding.code === 'external-assets-engine-required'), JSON.stringify(seen.findings));
+  assert.deepEqual(blockers(seen), []);
   const renamed = Buffer.from(KAIGEN_WASM);
   renamed.write('xx_flags', renamed.indexOf('hz_flags'), 'latin1');
   const boot = glueHidden.map(row => row.path === 'game.wasm' ? wasmFile('game.wasm', new Uint8Array(renamed)) : row);
   const hidden = await preflight([...boot, ...rows.map(deferred)], { authoritative: true, externalAssets: rows, externalDelivery: LARGE_GAME });
   assert.notEqual(hidden.engine?.id, 'kaigen', 'detection is fooled');
-  assert.deepEqual(hidden.engine?.licences, ['kaigen'], 'the stamp is still read');
-  assert.ok(hidden.findings.some(finding => finding.code === 'external-assets-engine-required'), JSON.stringify(hidden.findings));
+  assert.deepEqual(hidden.engine?.licences, ['kaigen'], 'the stamp is still read, and satisfies itself');
+  assert.deepEqual(blockers(hidden), []);
+  // A Kaigen build with its stamp scrubbed is refused here as on the Kaigen lane.
+  const forged = await preflight([...kaigenBoot(scrubbed), ...rows.map(deferred)], { authoritative: true, externalAssets: rows, externalDelivery: LARGE_GAME });
+  assert.equal(forged.engine?.id, 'kaigen');
+  assert.deepEqual(blockers(forged), ['external-assets-licence-required'], JSON.stringify(forged.findings));
 });
 
 test('a stamp the scan would not call Kaigen is refused the Kaigen lane here too', async () => {
   /* The check counted the stamp as Kaigen for this plan and the scan did not, so a build
      neither reader recognised passed opengame check and failed on the server (d3815c51,
-     18 Nov 2026). Now both admit on detection; the stamp still refuses large-game-v1. */
+     18 Nov 2026). Now both admit on detection. */
   const renamed = Buffer.from(KAIGEN_WASM);
   renamed.write('xx_flags', renamed.indexOf('hz_flags'), 'latin1');
   const boot = kaigenBoot(new Uint8Array(renamed));
@@ -462,9 +468,8 @@ test('a game no engine made may move its data out of the boot tree on the large-
   assert.equal(result.credentialScan?.complete, false, 'external bytes stay unread here and are scanned on the server');
   const kaigen = await preflight([...kaigenBoot(KAIGEN_WASM), ...rows.slice(0, 1).map(deferred)],
     { authoritative: true, externalAssets: rows.slice(0, 1), externalDelivery: LARGE_GAME });
-  const refusal = kaigen.findings.find(finding => finding.code === 'external-assets-engine-required');
-  assert.ok(refusal, JSON.stringify(kaigen.findings));
-  assert.match(refusal.title, /Kaigen export/);
+  assert.deepEqual(kaigen.findings.filter(finding => finding.severity === 'blocker').map(finding => finding.code), [],
+    'a Kaigen build with its stamp takes this lane too (4 Dec 2026)');
   const script = await preflight([...decompBoot(), deferred({ path: 'main/boot.js', byteSize: 64, sha256: 'd'.repeat(64) })],
     { authoritative: true, externalAssets: [{ path: 'main/boot.js', byteSize: 64, sha256: 'd'.repeat(64) }], externalDelivery: LARGE_GAME });
   assert.ok(script.findings.some(finding => finding.code === 'external-assets-invalid'), 'code never leaves the boot tree');

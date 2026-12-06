@@ -135,21 +135,47 @@ const TEXT_PROBES: { id: EngineId; name: string; probe: Probe }[] = [
        assigned `REVISION` by name, and a reader that took only a name gave three-racer no
        version (24 Oct 2026). Both spellings are read. */
     const registered = /__THREE__[ \t\n\r\f\v]*=[ \t\n\r\f\v]*(?:(["'\x60])(\d+(?:dev)?)\1|([\w$]+))/.exec(text);
-    if (!registered && !text.includes("Multiple instances of Three.js being imported")) return null;
-    const revision = registered ? registered[2] ?? declared(text, registered[3]!) : null;
+    const warning = text.includes("Multiple instances of Three.js being imported");
+    /* r127 and earlier register nothing and print no duplicate warning, and a game on r100
+       or r120 read as custom code (3 Dec 2026). Every revision prefixes its renderer's
+       messages with "THREE.WebGLRenderer: " in a string, 46 to 64 of them a build, and
+       assigns REVISION a quoted number. */
+    const legacy = /["'\x60]THREE\.WebGLRenderer: /.test(text);
+    if (!registered && !warning && !legacy) return null;
+    const revision = registered ? registered[2] ?? declared(text, registered[3]!)
+      : /\bREVISION[ \t\n\r\f\v]*[=:][ \t\n\r\f\v]*(["'\x60])(\d+(?:dev)?)\1/.exec(text)?.[2] ?? null;
     return { version: revision && /^\d+(?:dev)?$/.test(revision) ? `r${revision}` : null,
-      evidence: registered ? "window.__THREE__ registration" : "the Three.js duplicate-instance warning" };
+      evidence: registered ? "window.__THREE__ registration" : warning ? "the Three.js duplicate-instance warning" : "the THREE.WebGLRenderer messages" };
   } },
   { id: "phaser", name: "Phaser", probe: (text) => {
     const m = new RegExp(String.raw`\bVERSION[ \t\n\r\f\v]*:[ \t\n\r\f\v]*(["'\x60])(${VERSION})\1[\s\S]{0,400}?\bLOG_VERSION[ \t\n\r\f\v]*:`).exec(text);
-    return m ? { version: m[2]!, evidence: "the VERSION and LOG_VERSION constants" } : null;
+    if (m) return { version: m[2]!, evidence: "the VERSION and LOG_VERSION constants" };
+    /* LOG_VERSION arrived in 3.90. Phaser 2, CE and every 3.x before it print a banner
+       naming the version beside phaser.io, and keep VERSION at the head of the constants
+       object, before BlendModes (3.x), GAMES (2.x) or AUTO (CE). Measured on the published
+       builds of 2.6.2, CE 2.20.0, 3.11.0, 3.55.2 and 3.80.1 on 3 Dec 2026. */
+    if (!text.includes("phaser.io") || !/Phaser (?:CE )?v(?:["'\x60][ \t\n\r\f\v]*\+|\$\{)[^\n]{0,100}?phaser\.io/.test(text)) return null;
+    const constants = new RegExp(String.raw`\bVERSION[ \t\n\r\f\v]*:[ \t\n\r\f\v]*(["'\x60])(${VERSION})\1[ \t\n\r\f\v]*,[ \t\n\r\f\v]*(?:BlendModes|GAMES|AUTO)[ \t\n\r\f\v]*:`).exec(text);
+    return { version: constants?.[2] ?? null, evidence: "the Phaser console banner" };
   } },
   { id: "pixijs", name: "PixiJS", probe: (text) => {
     const init = /__PIXI_APP_INIT__[ \t\n\r\f\v]*\?\.[ \t\n\r\f\v]*\([ \t\n\r\f\v]*this[ \t\n\r\f\v]*,[ \t\n\r\f\v]*([\w$]+)[ \t\n\r\f\v]*\)/.exec(text);
     const banner = /PixiJS (?:%c )?v?\$\{([\w$]+)\}/.exec(text);
-    if (!init && !banner && !/__PIXI_(?:APP|RENDERER)_INIT__/.test(text)) return null;
-    const version = (init && declared(text, init[1]!)) ?? (banner && declared(text, banner[1]!)) ?? null;
-    return { version, evidence: init || /__PIXI_(?:APP|RENDERER)_INIT__/.test(text) ? "the PixiJS devtools hook" : "the PixiJS console banner" };
+    /* PixiJS 3 to 7 print their banner as a concatenation ("PixiJS "+VERSION+...) or, from 6
+       on, with the version already written in ("PixiJS 7.4.3 - ${...} - https://pixijs.com"),
+       and have no devtools hook. Singularity, a PixiJS 7.4.3 game, read as React and so as a
+       plain page (3 Dec 2026). Each banner names pixijs.com within 50 characters, and the window
+       is kept short and asked only of a file that names pixijs.com at all, because every
+       "Pixi.js "+ in an upload starts it again. Only a bare identifier is resolved for a
+       version: `w.VERSION` is a property, and the `w` declared nearest is somebody else's. */
+    const older = text.includes("pixijs.com")
+      ? /Pixi(?:JS|\.js) (?:%c )?v?(?:(\d+\.\d+\.\d+)|["'\x60][ \t\n\r\f\v]*\+)[^\n]{0,80}?pixijs\.com/.exec(text) : null;
+    const named = older && !older[1] ? /^Pixi(?:JS|\.js) (?:%c )?v?["'\x60][ \t\n\r\f\v]*\+[ \t\n\r\f\v]*([\w$]+)[ \t\n\r\f\v]*\+/.exec(older[0]) : null;
+    const hook = /__PIXI_(?:APP|RENDERER)_INIT__/.test(text);
+    if (!init && !banner && !hook && !older) return null;
+    const version = (init && declared(text, init[1]!)) ?? (banner && declared(text, banner[1]!))
+      ?? older?.[1] ?? (named ? declared(text, named[1]!) : null) ?? null;
+    return { version, evidence: init || hook ? "the PixiJS devtools hook" : "the PixiJS console banner" };
   } },
   { id: "babylonjs", name: "Babylon.js", probe: (text) => {
     const npm = new RegExp(String.raw`["'\x60]babylonjs@(${VERSION})["'\x60]`).exec(text);
@@ -160,10 +186,16 @@ const TEXT_PROBES: { id: EngineId; name: string; probe: Probe }[] = [
   } },
   { id: "playcanvas", name: "PlayCanvas", probe: (text) => {
     const attribute = /["'\x60]data-engine["'\x60][ \t\n\r\f\v]*,[ \t\n\r\f\v]*(?:\x60PlayCanvas \$\{([\w$]+)\}\x60|["'\x60]PlayCanvas ["'\x60][ \t\n\r\f\v]*\+[ \t\n\r\f\v]*([\w$]+))/.exec(text);
-    if (!attribute && !/Symbol\.for\([ \t\n\r\f\v]*["'\x60]playcanvas\.inspector["'\x60][ \t\n\r\f\v]*\)/.test(text)) return null;
+    const inspector = /Symbol\.for\([ \t\n\r\f\v]*["'\x60]playcanvas\.inspector["'\x60][ \t\n\r\f\v]*\)/.test(text);
+    /* 1.x and 2.0 to 2.3 have neither: they carry the shader precompile script the engine
+       writes out for a project, which names pc.Application, and declare the version beside
+       the "GpuTimings" label (1.70.0 and 2.3.0, 3 Dec 2026). */
+    const precompile = /pc\.Application\.getApplication\(\)\.graphicsDevice/.test(text);
+    if (!attribute && !inspector && !precompile) return null;
     const ident = attribute?.[1] ?? attribute?.[2];
-    return { version: ident ? declared(text, ident) : null,
-      evidence: attribute ? "the canvas data-engine attribute" : "the PlayCanvas inspector hook" };
+    const timings = new RegExp(String.raw`["'\x60]GpuTimings["'\x60][ \t\n\r\f\v]*,[ \t\n\r\f\v]*[\w$]+[ \t\n\r\f\v]*=[ \t\n\r\f\v]*(["'\x60])(${VERSION})\1`).exec(text);
+    return { version: ident ? declared(text, ident) : timings?.[2] ?? null,
+      evidence: attribute ? "the canvas data-engine attribute" : inspector ? "the PlayCanvas inspector hook" : "the PlayCanvas shader precompile script" };
   } },
   { id: "gdevelop", name: "GDevelop", probe: (text) => {
     if (!/\bgdjs\.(?:RuntimeGame|projectData)\b/.test(text)) return null;
@@ -222,6 +254,100 @@ function layoutProbes(paths: string[], sources: EngineSource[]): DetectedEngine[
   if ((dmloader || (archive && wasm)) && textHas(/\bEngineLoader\b|\bDEFOLD_ENGINE_VERSION\b/)) out.push({ id: "defold", name: "Defold", version: null,
     evidence: dmloader ?? `${archive} beside ${wasm}` });
 
+  return out;
+}
+
+/* A LIBRARY LOADED FROM A CDN IS NOT IN THE BUNDLE, so no text probe can see it. On
+   3 Dec 2026 two live Three.js games, one through cdnjs's <script src> and one through an
+   import() from jsdelivr, read as Canvas 2D, because the only contexts their own files asked
+   for were their HUD's, and discovery shelved both as plain pages. So the address a page
+   loads a script or a module from is read too: a <script src> or a `.src =`, an import or
+   import(), and a value in an import map or any object (`"three": "https://..."`). Only the
+   public package CDNs and the engines' own, and only a package named in CDN_PACKAGES, so
+   an address names an engine only where it names its package. HTML comments are taken
+   out first: a commented-out tag loads nothing. And only an address shaped like a script or
+   a module, so a logo in a package's folder names nothing. Like every signature here this is
+   identification, never a safety or compatibility verdict. What an engine id does beyond the
+   name is what a copied string could already do: engineDefault's origin rows still ask for
+   the engine's own line, which a page loading it from elsewhere does not have, while its
+   reference rows and engine-findings' WebGPU excuse read the id alone. The hosts are in the
+   pattern itself, so any other address fails at its host instead of being matched and then
+   parsed: an upload of nothing but `:"//a"` cost seconds. engines.py cdn_engines is the same
+   reader. engine-findings.ts engineRuntimeUrl asks a different question, which runtime
+   downloads earn the engine-cdn-runtime warning, and names no engine. */
+const CDN_LOAD = /(?:\bsrc[ \t\n\r\f\v]*=|\bfrom|\bimport(?:[ \t\n\r\f\v]*\()?|:)[ \t\n\r\f\v]*(["'\x60])((?:https?:)?\/\/(?:cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdn\.skypack\.dev|esm\.run|ga\.jspm\.io|cdnjs\.cloudflare\.com|pixijs\.download|cdn\.babylonjs\.com|code\.playcanvas\.com)\/[^"'\x60 \t\n\r\f\v<>]{0,300})\1/gi;
+const CDN_NPM = /^(?:https?:)?\/\/(cdn\.jsdelivr\.net\/npm\/|unpkg\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|cdn\.skypack\.dev\/|esm\.run\/|ga\.jspm\.io\/npm:)((?:@[\w.-]+\/)?[\w.-]+)(?:@([^/?#]+))?/i;
+const CDN_CDNJS = /^(?:https?:)?\/\/(cdnjs\.cloudflare\.com)\/ajax\/libs\/([\w.-]+)\/([^/?#]+)\//i;
+const CDN_OWN: [RegExp, EngineId][] = [
+  [/^(?:https?:)?\/\/(pixijs\.download)\/v?([^/?#]+)\//i, "pixijs"],
+  [/^(?:https?:)?\/\/(cdn\.babylonjs\.com)\//i, "babylonjs"],
+  [/^(?:https?:)?\/\/(code\.playcanvas\.com)\//i, "playcanvas"],
+];
+/** npm and cdnjs package names, each the library itself (cdnjs calls three `three.js`), and
+ * PixiJS's own scope, whose packages are its parts. A Map, so `constructor` names nothing. */
+const CDN_PACKAGES = new Map<string, EngineId>([
+  ["three", "threejs"], ["three.js", "threejs"], ["pixi.js", "pixijs"], ["pixi.js-legacy", "pixijs"],
+  ["phaser", "phaser"], ["phaser-ce", "phaser"], ["babylonjs", "babylonjs"], ["@babylonjs/core", "babylonjs"],
+  ["playcanvas", "playcanvas"], ["excalibur", "excalibur"], ["kaplay", "kaplay"], ["littlejsengine", "littlejs"], ["melonjs", "melonjs"],
+]);
+const cdnPackage = (name: string): EngineId | undefined => CDN_PACKAGES.get(name) ?? (name.startsWith("@pixi/") ? "pixijs" : undefined);
+
+/* A script or a module: a file ending .js, .mjs or .cjs, or a package address with no file
+   (`esm.sh/phaser@3.80.1`, `unpkg.com/three`). Not `phaser@3.80.1/logo.png`. */
+function scriptShaped(url: string): boolean {
+  const last = url.replace(/[?#][\s\S]*$/, "").replace(/^[\s\S]*\//, "");
+  return /\.[mc]?js$/i.test(last) || !last.includes(".") || last.includes("@");
+}
+
+/* A version only when the address pins one: `phaser@3` and `pixi.js@latest` say which
+   release the CDN will choose, not which one the game got. Three.js publishes revision N as
+   0.N.x on npm and as rN on cdnjs, and is named rN either way, as its probe names it. */
+function cdnVersion(id: EngineId, raw: string | undefined): string | null {
+  if (!raw) return null;
+  if (id === "threejs") { const r = /^(?:0\.(\d+)\.\d+|r(\d+))$/.exec(raw); return r ? `r${r[1] ?? r[2]}` : null; }
+  return /^\d+(?:\.\d+){1,3}$/.test(raw) ? raw : null;
+}
+
+/* What a page says outside its comments. A loop rather than `/<!--[\s\S]*?-->/g`, which
+   reads to the end of the file again for every `<!--` left open. As the HTML parser reads
+   them: `<!-->` and `<!--->` are whole empty comments, and an open comment runs to the end. */
+function withoutHtmlComments(text: string): string {
+  let out = "", at = 0;
+  for (;;) {
+    const open = text.indexOf("<!--", at);
+    if (open < 0) return out + text.slice(at);
+    out += text.slice(at, open);
+    if (text.startsWith(">", open + 4)) { at = open + 5; continue; }
+    if (text.startsWith("->", open + 4)) { at = open + 6; continue; }
+    const close = text.indexOf("-->", open + 4);
+    if (close < 0) return out;
+    at = close + 3;
+  }
+}
+
+function cdnEngines(sources: EngineSource[]): DetectedEngine[] {
+  const out: DetectedEngine[] = [];
+  for (const source of sources) {
+    const text = /\.html?$/i.test(source.path) ? withoutHtmlComments(source.text) : source.text;
+    for (const load of text.matchAll(CDN_LOAD)) {
+      const url = load[2]!;
+      if (!scriptShaped(url)) continue;
+      let id: EngineId | undefined, host: string | undefined, version: string | null = null;
+      const npm = CDN_NPM.exec(url) ?? CDN_CDNJS.exec(url);
+      if (npm) {
+        id = cdnPackage(npm[2]!.toLowerCase());
+        host = npm[1]!.replace(/\/.*$/, "");
+        if (id) version = cdnVersion(id, npm[3]);
+      } else {
+        for (const [pattern, engine] of CDN_OWN) {
+          const own = pattern.exec(url);
+          if (own) { id = engine; host = own[1]!; version = cdnVersion(engine, own[2]); break; }
+        }
+      }
+      if (!id || out.some((engine) => engine.id === id)) continue;
+      out.push({ id, name: ENGINE_NAMES[id], version, evidence: `loaded from ${host!.toLowerCase()} in ${source.path}` });
+    }
+  }
   return out;
 }
 
@@ -479,6 +605,13 @@ export function detectEngine(paths: string[], sources: EngineSource[], options: 
       else if (!known.version && hit.version) known.version = hit.version;
       if (found.get(id)!.version) break;
     }
+  }
+  /* The bundle's own copy, when there is one, is the better evidence; a CDN address only
+     adds an engine nothing in the bundle named, or a version where none was read. */
+  for (const engine of cdnEngines(sources)) {
+    const known = found.get(engine.id);
+    if (!known) found.set(engine.id, engine);
+    else if (!known.version && engine.version) known.version = engine.version;
   }
   const engines = PRIMARY_ORDER.flatMap((id) => found.get(id) ?? []);
   if (engines.length > 0) {

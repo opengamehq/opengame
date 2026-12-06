@@ -63,6 +63,12 @@ export const RUNS: Record<string, string[][]> = {
   /* Neither touches the home folder the sweep runs in: the opt-out writes only the CLI's own
      state under its scratch XDG_CONFIG_HOME, and an unknown agent is refused before anything. */
   setup: [["setup", "--no-skills"], ["setup", "--agent", "nobody"]],
+  /* Game page media: the rules (the stand-in has no spec route, so the CLI's own copy), a
+     folder where a file was meant (refused before anything is read), and the reads and
+     changes that end on the stand-in's answer. rm without --yes is refused before anything is sent. */
+  media: [["media", "spec"], ["media", "check", "{root}"], ["media", "list"], ["media", "rm", "7f3c2a91", "--game", "abc123"]],
+  banner: [["banner", "style", "classic", "--game", "abc123"], ["banner", "set"]],
+  "share-image": [["share-image", "reset", "--game", "abc123"], ["share-image", "set"]],
   // Both games at once is refused before any request, so it ends on its own too.
   stats: [["stats", "{root}"], ["stats", gameId, "--game", gameId]],
 };

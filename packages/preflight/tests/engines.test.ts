@@ -445,6 +445,81 @@ test('a build whose minifier writes strings as template literals is named, with 
   assert.equal((await game('e.exports={VERSION:`4.2.1",LOG_VERSION:`v4021`}')).engine?.id, 'custom');
 });
 
+/* Excerpts copied from the published builds on jsDelivr on 3 Dec 2026 (pixi.js 3.0.11 to
+   7.4.2, phaser 2.6.2, phaser-ce 2.20.0, phaser 3.80.1, three 0.100.0, playcanvas 2.3.0).
+   Every one of those read as custom code, because each probe had been written from the
+   newest release of its library: no devtools hook before PixiJS 8, no LOG_VERSION before
+   Phaser 3.90, no __THREE__ before r128, no data-engine attribute before PlayCanvas 2.4. */
+test('older PixiJS, Phaser, Three.js and PlayCanvas builds are named, with their version where it is written', async () => {
+  const named = async (code: string) => { const r = (await game(code)).engine; return [r?.id, r?.version ?? null]; };
+  /* Singularity's own bundle (PixiJS 7.4.3 under React 18), which read as React and so as a
+     plain page: PixiJS ranks first and React is kept beside it. */
+  const singularity = 'var gb=Symbol.for("react.element"),ib=Symbol.for("react.fragment");if("undefined"!==typeof __REACT_DEVTOOLS_GLOBAL_HOOK__){}'
+    + '}=this;t.runners.init.emit(t.options),e.hello&&console.log(`PixiJS 7.4.3 - ${t.rendererLogId} - https://pixijs.com`),t.resize(t.screen.width,t.screen.height)';
+  const both = (await game(singularity)).engine;
+  assert.deepEqual([both?.id, both?.version, both?.also.map((engine) => engine.id)], ['pixijs', '7.4.3', ['react']]);
+  assert.deepEqual(await named('globalThis.console&&globalThis.console.log("PixiJS 6.5.10 - "+t+" - http://www.pixijs.com/");Kt=!0'), ['pixijs', '6.5.10']);
+  assert.deepEqual(await named('var Ft="5.3.12";window.console&&window.console.log("PixiJS "+Ft+" - "+t+" - http://www.pixijs.com/");Nt=!0'), ['pixijs', '5.3.12']);
+  /* `w.VERSION` is a property, so the `w` declared nearby is not read as PixiJS's version. */
+  assert.deepEqual(await named('var w="1.2.3";r.VERSION="4.8.9";window.console&&window.console.log("PixiJS "+w.VERSION+" - "+t+" - http://www.pixijs.com/");X=!0'), ['pixijs', null]);
+  assert.deepEqual(await named('e.log("Pixi.js "+i.VERSION+" - "+t+" - http://www.pixijs.com/");n._saidHello=!0'), ['pixijs', null]);
+  /* A credit line is not the library, and Phaser 2's own banner names its Pixi fork. */
+  assert.deepEqual(await named('document.title="Made with PixiJS 7.4.3";'), ['custom', null]);
+  const phaser2 = 'var c=c||{VERSION:"2.6.2",GAMES:[],AUTO:0,CANVAS:1,WEBGL:2,HEADLESS:3,NONE:0};'
+    + 'for(var f=["%c %c %c Phaser v"+a+" | Pixi.js | "+b+" | "+d+"  %c %c %c http://phaser.io %c♥%c♥%c♥","background: #fb8cb3"];;)break;';
+  const two = (await game(phaser2)).engine;
+  assert.deepEqual([two?.id, two?.version, two?.also.map((engine) => engine.id)], ['phaser', '2.6.2', []]);
+  assert.deepEqual(await named('X=X||{VERSION:"2.20.0",AUTO:0,CANVAS:1,WEBGL:2};this.device.ie)console.log("Phaser v"+t+" | Pixi.js | "+e+" | "+i+" | http://phaser.io");'), ['phaser', '2.20.0']);
+  assert.deepEqual(await named('var s={VERSION:"3.80.1",BlendModes:i(10312),ScaleModes:i(29795),AUTO:0,CANVAS:1,WEBGL:2};'
+    + 'window.console&&console.log("Phaser v"+s.VERSION+" / https://phaser.io");'), ['phaser', '3.80.1']);
+  /* Phaser's constants alone are a common shape, and a game naming Phaser in its credits is not Phaser. */
+  assert.deepEqual(await named('var s={VERSION:"3.80.1",BlendModes:0,AUTO:0};'), ['custom', null]);
+  assert.deepEqual(await named('credits.textContent="Phaser v3 / https://phaser.io";'), ['custom', null]);
+  assert.deepEqual(await named('l.REVISION="100";l.MOUSE={LEFT:0,MIDDLE:1,RIGHT:2};null===d&&console.warn("THREE.WebGLRenderer: "+c+" extension not supported.")'), ['threejs', 'r100']);
+  assert.deepEqual(await named('var REVISION="100";'), ['custom', null]);
+  assert.deepEqual(await named('var a="GpuTimings",o="2.3.0",h="e8bd6e8";'
+    + 't+="let device = pc.app ? pc.app.graphicsDevice : pc.Application.getApplication().graphicsDevice;\\n"'), ['playcanvas', '2.3.0']);
+});
+
+/* Sniper Arena 3D (three r128 from cdnjs) and Beat Overdrive (three 0.160.1 through import()
+   from jsDelivr), both read as Canvas 2D on 3 Dec 2026 and shelved as plain pages. */
+test('a library loaded from a public CDN is named, and an address that loads nothing is not', async () => {
+  const hud = 'const c=document.querySelector("canvas").getContext("2d");c.fillRect(0,0,9,9);';
+  const onPage = async (head: string, code = hud) => {
+    const html = `<!doctype html><html><head>${head}</head><body><canvas></canvas><script type="module" src="./assets/index.js"></script></body></html>`;
+    const r = (await platformPreflight([file('index.html', html), file('assets/index.js', code)])).engine;
+    return [r?.id, r?.name, r?.version ?? null, r?.evidence];
+  };
+  assert.deepEqual(await onPage('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'),
+    ['threejs', 'Three.js', 'r128', 'loaded from cdnjs.cloudflare.com in index.html']);
+  assert.deepEqual(await onPage('', `const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js");${hud}`),
+    ['threejs', 'Three.js', 'r160', 'loaded from cdn.jsdelivr.net in assets/index.js']);
+  assert.deepEqual((await onPage('<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js"}}</script>')).slice(0, 3),
+    ['threejs', 'Three.js', 'r170']);
+  assert.deepEqual((await onPage('', `import Phaser from "https://esm.sh/phaser@3.80.1";${hud}`)).slice(0, 3), ['phaser', 'Phaser', '3.80.1']);
+  assert.deepEqual((await onPage('<script src="https://pixijs.download/v7.4.2/pixi.min.js"></script>')).slice(0, 3), ['pixijs', 'PixiJS', '7.4.2']);
+  /* A range is the CDN's choice, not a version the game was built against. */
+  assert.deepEqual((await onPage('<script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.min.js"></script>')).slice(0, 3), ['phaser', 'Phaser', null]);
+  assert.deepEqual((await onPage('', `const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js";${hud}`)).slice(0, 3),
+    ['pixijs', 'PixiJS', '8.6.6']);
+  /* A commented-out tag, a link, and a package that is not an engine load no engine. */
+  assert.deepEqual((await onPage('<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script> -->')).slice(0, 2), ['custom', 'Canvas 2D']);
+  assert.deepEqual((await onPage('<!-- an old note <script src="https://unpkg.com/three@0.150.0/build/three.min.js">')).slice(0, 2), ['custom', 'Canvas 2D']);
+  assert.deepEqual((await onPage('<a href="https://cdn.jsdelivr.net/npm/three@0.160.1/">three.js</a>')).slice(0, 2), ['custom', 'Canvas 2D']);
+  assert.deepEqual((await onPage('<script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>')).slice(0, 2), ['custom', 'Canvas 2D']);
+  assert.deepEqual((await onPage('<script src="https://evil.example/npm/three@0.160.1/three.js"></script>')).slice(0, 2), ['custom', 'Canvas 2D']);
+  /* A picture in a package's folder is not the package's code (review of the branch). */
+  assert.deepEqual((await onPage('<img src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/logo.png">')).slice(0, 2), ['custom', 'Canvas 2D']);
+  /* Attribute names have no case, `<!-->` is a whole comment to the parser, esm.sh prefixes
+     its build, PixiJS 7's parts are @pixi packages, and a name Object.prototype carries is
+     still no package of ours. */
+  assert.deepEqual((await onPage('<SCRIPT SRC="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></SCRIPT>')).slice(0, 3), ['threejs', 'Three.js', 'r128']);
+  assert.deepEqual((await onPage('<!--><script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>')).slice(0, 3), ['phaser', 'Phaser', '3.60.0']);
+  assert.deepEqual((await onPage('', `import * as THREE from "https://esm.sh/v135/three@0.160.0";${hud}`)).slice(0, 3), ['threejs', 'Three.js', 'r160']);
+  assert.deepEqual((await onPage('', `import { Application } from "https://cdn.skypack.dev/@pixi/app@7.4.2";${hud}`)).slice(0, 3), ['pixijs', 'PixiJS', '7.4.2']);
+  assert.deepEqual((await onPage('<script src="https://unpkg.com/constructor@1.0.0/index.js"></script>')).slice(0, 2), ['custom', 'Canvas 2D']);
+});
+
 /* Simulador Presidencial Global, 27 Nov 2026: React 18 never writes the transitional
    element symbol React 19 is found by, so it was sealed as custom code. */
 test('React 18 is named from react-dom, and its element symbols alone are not React', async () => {
@@ -500,7 +575,11 @@ test('a LittleJS banner or name constant alone, without the engine beside it, is
    registry pattern has to stay linear on the inputs a bundle really carries. */
 test('engine signatures stay fast on long word runs and long whitespace', async () => {
   const { detectEngine } = await import('../src/engines');
-  for (const text of ['A'.repeat(2_000_000), `x="${'A'.repeat(2_000_000)}"`, `${'a'.repeat(500_000)}=${' '.repeat(100_000)}`]) {
+  /* And the shapes that restart the older-build and CDN readers at every character: each
+     cost seconds before their windows were bounded and their hosts written into the pattern. */
+  for (const text of ['A'.repeat(2_000_000), `x="${'A'.repeat(2_000_000)}"`, `${'a'.repeat(500_000)}=${' '.repeat(100_000)}`,
+    `${'Pixi.js "+'.repeat(400_000)}pixijs.com`, `${'Phaser v${'.repeat(400_000)}phaser.io`, ':"//'.repeat(1_000_000),
+    ':"//unpkg.com/a"'.repeat(250_000), '<!--'.repeat(1_000_000), `import${' '.repeat(4_000_000)}`]) {
     const started = performance.now();
     detectEngine(['a.js'], [{ path: 'a.js', text }], { complete: true });
     assert.ok(performance.now() - started < 2000, `${Math.round(performance.now() - started)} ms on a ${text.length}-character input`);

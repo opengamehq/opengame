@@ -11,7 +11,7 @@ import { PACKAGE_VERSION_PATTERN } from "@opengame/shared/browser";
  * version and command per day.
  *
  * Only names from these lists are kept. The command header carries a command's name and,
- * for the three commands that take one, its subcommand: never an argument, a path, a game
+ * for the commands that take one, its subcommand: never an argument, a path, a game
  * id or a flag's value. Anything the server does not recognise is stored as `other`, so a
  * header cannot write free text into the table, and a newer CLI's new command is counted
  * rather than refused until this list learns its name.
@@ -46,6 +46,10 @@ export const CLI_USAGE_COMMANDS = [
   "deployments", "releases", "rollback", "unpublish", "restore", "delete", "details", "handle",
   "jam:withdraw", "jam:reenter", "achievements", "achievements:retire", "stats", "link", "open",
   "pull", "upgrade", "jams",
+  /* Game page media (2 Dec 2026). `media check` reads files on the machine and asks nothing,
+     so it has no name of its own; the rest each name the route family they reach. */
+  "media", "media:spec", "media:add", "media:add-recording", "media:list", "media:order", "media:edit", "media:rm", "media:sync",
+  "banner", "banner:set", "banner:style", "share-image", "share-image:set", "share-image:reset",
 ] as const;
 
 /** The commands that run on the machine alone. They send no command name (see above). */
@@ -55,7 +59,8 @@ export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "s
 export const MCP_USAGE_TOOLS = ["opengame_stats"] as const;
 
 const KNOWN_COMMANDS = new Set<string>([...CLI_USAGE_COMMANDS, ...MCP_USAGE_TOOLS.map(tool => `mcp:${tool}`)]);
-const SUBCOMMANDS: Record<string, readonly string[]> = { jam: ["withdraw", "reenter"], achievements: ["retire"] };
+const SUBCOMMANDS: Record<string, readonly string[]> = { jam: ["withdraw", "reenter"], achievements: ["retire"],
+  media: ["spec", "add", "add-recording", "list", "order", "edit", "rm", "sync"], banner: ["set", "style"], "share-image": ["set", "reset"] };
 
 /** The name the CLI sends for a command line, or null for a command that sends none. Only a
  * subcommand from SUBCOMMANDS is appended; `achievements retire first-lap` is

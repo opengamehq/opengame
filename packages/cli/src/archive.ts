@@ -6,7 +6,7 @@ import { runPreflight, matchedRawRuntime } from "./preflight";
 import { createHash, randomUUID } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { LIMITS } from "@opengame/shared";
-import { largeAssetPlan, largeAssetPlanAdmits } from "@opengame/shared/large-assets";
+import { largeAssetPlan, largeAssetPlanAdmits, largeAssetStampsOwed, type LargeAssetAllowance } from "@opengame/shared/large-assets";
 import { detectedIds, ENGINE_NAMES } from "@opengame/preflight/engines";
 import { isBundlePath, moreLead, incrementalZipLocalHeader, incrementalZipDescriptor, incrementalZipCentralHeader, incrementalZipEnd, incrementalCrc32,
   type GameManifest, type IncrementalFile, type RepairFinding } from "@opengame/protocol";
@@ -22,7 +22,7 @@ import { prepareRuntimeAssets, validateDeclaredRuntimes, type RuntimeArtifacts }
 
 /** Check and package one snapshot. A build tool editing files after this read
  * cannot change the bytes between preflight and upload. */
-export async function inspectArchive(folder: string, manifest: GameManifest, output: Output, options: { vendor?: boolean; artifacts?: RuntimeArtifacts; externalAssets?: ReadonlySet<string>; externalDelivery?: string; rootIdentity?: DirectoryIdentity; workDirectory?: string; planChosen?: boolean } = {}) {
+export async function inspectArchive(folder: string, manifest: GameManifest, output: Output, options: { vendor?: boolean; artifacts?: RuntimeArtifacts; externalAssets?: ReadonlySet<string>; externalDelivery?: string; externalAllowance?: LargeAssetAllowance; rootIdentity?: DirectoryIdentity; workDirectory?: string; planChosen?: boolean } = {}) {
   if (!options.vendor && manifest.runtimes?.length) {
     await validateDeclaredRuntimes(manifest.runtimes, options.artifacts);
     output.emit({ type: "notice", code: "runtime_acquisition_deferred", message: "Runtime declarations match this CLI's reviewed inventory. Runtime bytes have not been acquired by this check; use vendor or dev to acquire and verify them locally. Server runtime derivation still runs before preview." });
@@ -62,9 +62,9 @@ export async function externalFileSizes(folder: string, paths: Iterable<string>)
   return sizes;
 }
 
-async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest: GameManifest, output: Output, options: { vendor?: boolean; artifacts?: RuntimeArtifacts; externalAssets?: ReadonlySet<string>; externalSizes?: Readonly<Record<string, number>>; externalDelivery?: string; planChosen?: boolean }) {
+async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest: GameManifest, output: Output, options: { vendor?: boolean; artifacts?: RuntimeArtifacts; externalAssets?: ReadonlySet<string>; externalSizes?: Readonly<Record<string, number>>; externalDelivery?: string; externalAllowance?: LargeAssetAllowance; planChosen?: boolean }) {
   const inspect = async () => {
-    const result = await runPreflight(snapshot.preflightFiles(), undefined, { externalPaths: options.externalAssets ? [...options.externalAssets] : undefined, externalSizes: options.externalSizes, externalDelivery: options.externalDelivery,
+    const result = await runPreflight(snapshot.preflightFiles(), undefined, { externalPaths: options.externalAssets ? [...options.externalAssets] : undefined, externalSizes: options.externalSizes, externalDelivery: options.externalDelivery, externalAllowance: options.externalAllowance,
       // opengame.json never reaches the checker as a file; its requires does, from the manifest read here.
       manifestRequires: manifest.requires ?? null, transferBytes: true });
     assertNoReservedRuntimePaths(result.include);
@@ -74,9 +74,10 @@ async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest:
      Nothing reads it now: OpenGame makes the cover after approval, so the file is not added
      to the upload and the manifest sent leaves it out (deploy.ts). This used to copy the
      cover in from outside build.output and refuse a build that lacked it, which is how an
-     unreadable or oversized picture used to stop a game that played. */
+     unreadable or oversized picture used to stop a game that played. Since 2 Dec 2026 a
+     creator's own banner is game page media, so the notice names where it goes now. */
   if (manifest.cover !== undefined) output.emit({ type: "notice", code: "cover_ignored",
-    message: "OpenGame now makes your cover after approval, so the cover field in opengame.json is not used. You can remove it." });
+    message: "The cover field in opengame.json is not used, so you can remove it. OpenGame draws your banner after approval. To use your own, run opengame banner set <file>, or add a page block to opengame.json and run opengame media sync." });
   let result = await inspect();
   const originalHashes = new Map([...snapshot.keys()].map(path => [path, snapshot.sha256Of(path)!]));
   const originalRaw = matchedRawRuntime(result, snapshot);
@@ -104,9 +105,10 @@ async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest:
      which has the rows, would refuse the deploy after the upload. That is what happened to a
      Kaigen 0.7.1 export on 18 Nov 2026 (d3815c51): check passed its kaigen-assets-v1 plan and
      the scan refused it. The rule is the scan's (engine_archives.py) and preflight's: a plan
-     that names its engines admits on detection alone, a plan open to any engine refuses one it
-     names, counting every licence stamp as that engine, and a plan that asks for a licence
-     stamp needs one in a boot .wasm. A plan deploy chose by itself (prepareDeploy) is not the
+     that names its engines admits on detection alone, a plan open to any engine admits every
+     build, and a build owes a licence stamp in a boot .wasm when its plan asks for one or, on
+     a plan open to any engine, when it is detected as an engine whose own plan does
+     (largeAssetStampsOwed: a Kaigen build on large-game-v1 owes Kaigen's). A plan deploy chose by itself (prepareDeploy) is not the
      creator's to fix: deploy sends the build as one archive instead (the fallback there), and
      that check reports whatever else is wrong. A creator's plan is refused after the findings
      below are shown, so a refusal here does not hide another blocker. Not copied: the scan
@@ -119,15 +121,15 @@ async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest:
     const claimed = plan?.anyEngine ? [...detected, ...licences] : detected;
     const name = (id: string) => ENGINE_NAMES[id as keyof typeof ENGINE_NAMES] ?? id;
     const names = (plan?.engines ?? []).map(name).join(" or ");
+    const owed = largeAssetStampsOwed(options.externalDelivery, claimed).find(stamp => !licences.includes(stamp));
     if (!largeAssetPlanAdmits(options.externalDelivery, claimed)) {
-      const refused = plan?.anyEngine ? claimed.find(id => (plan.refusedEngines ?? []).includes(id)) : undefined;
-      planRefusal = new CliError("unity_assets_plan", refused
-        ? `This is a ${name(refused)} export, so its external assets go through that engine's own plan, not ${options.externalDelivery}.`
-        : `This build is not recognised as a ${names} export, so the server would refuse its ${options.externalDelivery} plan after the upload. ${(plan?.engines ?? []).includes("unity")
+      planRefusal = new CliError("unity_assets_plan", `This build is not recognised as a ${names} export, so the server would refuse its ${options.externalDelivery} plan after the upload. ${(plan?.engines ?? []).includes("unity")
           ? "Upload the export Unity wrote: its Build folder with the loader beside the framework, wasm or data files, and a page that calls createUnityInstance."
           : `Upload the build as ${names} wrote it, with its .wasm unchanged.`}`, 2);
-    } else if (plan?.licenceStamp && !licences.includes(plan.licenceStamp)) {
-      planRefusal = new CliError("unity_assets_plan", `None of the boot .wasm files has ${name(plan.licenceStamp)}'s licence stamp, which the ${options.externalDelivery} plan needs. Upload the build ${name(plan.licenceStamp)} produced, with its .wasm unchanged.`, 2);
+    } else if (owed) {
+      planRefusal = new CliError("unity_assets_plan", plan?.licenceStamp === owed
+        ? `None of the boot .wasm files has ${name(owed)}'s licence stamp, which the ${options.externalDelivery} plan needs. Upload the build ${name(owed)} produced, with its .wasm unchanged.`
+        : `This is a ${name(owed)} export, and none of its boot .wasm files has ${name(owed)}'s licence stamp, which a ${name(owed)} build needs on any plan. Upload the build ${name(owed)} produced, with its .wasm unchanged.`, 2);
     }
     if (planRefusal && options.planChosen) throw new CliError("unity_assets_plan", "This build cannot take the file-by-file plan deploy chose for it.", 1);
   }
@@ -205,7 +207,7 @@ export function localFinding(finding: { code: string; severity: string; title: s
 export type PackedArchive = { file: string; byteSize: number; sha256: string; blocks: string[]; bytes?: Uint8Array };
 export const BLOCK_BYTES = 1 << 20;
 
-export async function createArchive(folder: string, manifest: GameManifest, output: Output, options: { vendor?: boolean; incremental?: boolean; artifacts?: RuntimeArtifacts; externalAssets?: ReadonlySet<string>; externalDelivery?: string; rootIdentity?: DirectoryIdentity;
+export async function createArchive(folder: string, manifest: GameManifest, output: Output, options: { vendor?: boolean; incremental?: boolean; artifacts?: RuntimeArtifacts; externalAssets?: ReadonlySet<string>; externalDelivery?: string; externalAllowance?: LargeAssetAllowance; rootIdentity?: DirectoryIdentity;
   /** Where the snapshot and the archive are written: the project's .opengame folder for a
    * deploy, so the archive is already beside its cache and on the build's own disk. A new
    * private folder in the system's temporary folder when none is named. */

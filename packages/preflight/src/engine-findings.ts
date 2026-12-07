@@ -1,8 +1,8 @@
 import { LIMITS, formatBytes } from "@opengame/shared";
 import type { Finding, PreflightFile } from "./index";
 import { detectedIds, godotPackOrder, godotPckVersion, type EngineReport, type EngineSource } from "./engines";
-import { parseScript, type ScriptNode } from "./script-source";
-import { parse as parseHtml, type DefaultTreeAdapterTypes } from "parse5";
+import { scriptFacts } from "./script-source";
+import { pageFacts } from "./html-source";
 import { compressedBrowserAsset, engineArchive, engineArchiveMembers, engineArchiveShape } from "./names";
 import { zipMemberNames } from "./raw-runtime";
 
@@ -16,33 +16,6 @@ export function engineRuntimeUrl(value: string): boolean {
   if (!["cdn.jsdelivr.net", "unpkg.com"].includes(url.hostname)) return false;
   return /\/(?:npm\/)?(?:js-dos|@ruffle-rs\/ruffle|ruffle-mirror|pyodide|wasmoon)(?:@|\/)/.test(path)
     || /\/pyodide\/v[^/]+\/full\//.test(path);
-}
-
-function callName(value: unknown): string {
-  if (!value || typeof value !== "object") return "";
-  const node = value as ScriptNode;
-  if (node.type === "Identifier") return String(node.name);
-  if (node.type === "ChainExpression") return callName(node.expression);
-  if (node.type !== "MemberExpression") return "";
-  const property = node.property as ScriptNode;
-  const name = node.computed ? property?.value : property?.name;
-  return typeof name === "string" ? `${callName(node.object)}.${name}` : "";
-}
-
-function calls(text: string): Set<string> {
-  const found = new Set<string>();
-  const root = parseScript(text);
-  if (!root) return found;
-  const pending: ScriptNode[] = [root];
-  while (pending.length) {
-    const node = pending.pop()!;
-    if (node.type === "CallExpression") found.add(callName(node.callee));
-    for (const value of Object.values(node)) {
-      if (Array.isArray(value)) pending.push(...value.filter((v): v is ScriptNode => Boolean(v && typeof v === "object" && "type" in v)));
-      else if (value && typeof value === "object" && "type" in value) pending.push(value as ScriptNode);
-    }
-  }
-  return found;
 }
 
 /** Observe explicit thread use, not a SharedArrayBuffer feature-detection check.
@@ -110,24 +83,15 @@ export function engineFindings(paths: string[], sources: EngineSource[], report:
     ?? (optionalBackend ? undefined : hit(/\bnavigator\.gpu\s*\.\s*requestAdapter\s*\(/));
   if (webgpu && renderer !== "webgpu") add("engine-webgpu-undeclared", "warning", "This export contains a WebGPU renderer.",
     'If WebGPU is required, add "requires": { "renderer": "webgpu" } to opengame.json so players without it get a clear message.', webgpu.path);
-  // Each call name, with the first file it appears in.
-  const scriptCalls = new Map<string, string>();
-  for (const source of sources) {
-    if (/\.html?$/i.test(source.path)) {
-      const pending: DefaultTreeAdapterTypes.Node[] = [parseHtml(source.text)];
-      while (pending.length) {
-        const node = pending.pop()!;
-        if ("childNodes" in node) pending.push(...node.childNodes);
-        if ("tagName" in node && node.tagName === "script" && "childNodes" in node) {
-          const text = node.childNodes.filter(child => "value" in child).map(child => "value" in child ? child.value : "").join("");
-          for (const call of calls(text)) if (!scriptCalls.has(call)) scriptCalls.set(call, source.path);
-        }
-      }
-    } else if (/\.[cm]?js(?:\.(?:br|gz|unityweb))?$/i.test(source.path)) {
-      for (const call of calls(source.text)) if (!scriptCalls.has(call)) scriptCalls.set(call, source.path);
-    }
-  }
-  if ([...scriptCalls.keys()].some(call => /^(?:(?:window|globalThis)\.)?(?:alert|confirm|prompt)$/.test(call))) add("engine-modal-dialog", "note",
+  /* Read from the same one pass over each script that module paths and the desktop check
+     use (script-source.ts). Every <script> on a page is asked, whatever its type or
+     namespace, as before. A script past what one reading holds is not asked, and since
+     this is a note and decides nothing, it adds no finding of its own; index.ts names the
+     file when it is a script the browser would run. */
+  const modal = sources.some(source => /\.html?$/i.test(source.path)
+    ? pageFacts(source.text).elements.some(element => element.tagName === "script" && scriptFacts(element.text).modalDialog)
+    : /\.[cm]?js(?:\.(?:br|gz|unityweb))?$/i.test(source.path) && scriptFacts(source.text).modalDialog);
+  if (modal) add("engine-modal-dialog", "note",
     "This export calls a browser modal dialog.", "The game frame does not allow modal dialogs. Replace alert, confirm, prompt or GameMaker show_message with an in-game panel.");
   if (ids.has("unity")) {
     const fallback = paths.find(path => /\.unityweb$/i.test(path));

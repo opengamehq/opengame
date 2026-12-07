@@ -1038,6 +1038,7 @@
       ],
       "replayCompactMaxSeconds": 60,
       "recordMaxSeconds": 900,
+      "clipMinSeconds": 7,
       "warnSeconds": 15,
       "flushMs": 500,
       "startTimeoutMs": 10000,
@@ -1060,14 +1061,23 @@
       "heldCheckMs": 2000,
       "shedFpsMin": 15,
       "queueMs": 100,
-      "streamWhenBehind": 1,
+      "streamWhenBehind": 2,
       "streamDryLooks": 3,
       "streamShareMin": 0.4,
       "streamDrainMs": 600,
       "settleMs": 3000,
       "stuckAfterLooks": 5,
       "raiseSizeAfterLooks": 20,
+      "raiseAfterLooksMax": 240,
+      "encoderSizeStep": 0,
+      "wideFill": 1,
       "reshapeMs": 800,
+      "reshapeDomMs": 900,
+      "partsMax": 64,
+      "partsElements": 250,
+      "partCostFactor": 8,
+      "partRefreshMs": 10000,
+      "partHeatMs": 3000,
       "hevcEdge": 2560,
       "hevcShortEdge": 1440,
       "hevcScreenPx": 2400,
@@ -1099,11 +1109,11 @@
         "cutsMax": 20,
         "cutMsMin": 250,
         "perGameOnPageMax": 3,
-        "publicFpsMin": 30,
+        "publicFpsMin": 20,
         "publicFpsSlack": 0.05,
-        "publicSecondFramesMin": 24,
-        "publicLongEdgeMin": 1920,
-        "publicShortEdgeMin": 1080
+        "publicSecondFramesMin": 15,
+        "publicLongEdgeMin": 1280,
+        "publicShortEdgeMin": 720
       }
     },
     "frameEventStringCharsMax": 120,
@@ -1272,6 +1282,10 @@
       "min": 1,
       "max": 40
     },
+    "mediaDescription": {
+      "min": 1,
+      "max": 280
+    },
     "profileDisplayName": {
       "min": 1,
       "productMin": 3,
@@ -1322,6 +1336,9 @@
     },
     "auditNote": {
       "max": 4000
+    },
+    "shadowbanNote": {
+      "max": 500
     },
     "jamTrackEvidence": {
       "max": 2000
@@ -1887,12 +1904,14 @@
       "combinedFileCountMax": 16384
     },
     "largeGameAssets": {
-      "storedBytesMax": 12884901888,
+      "storedBytesMax": 10737418240,
       "fileBytesMax": 1073741824,
-      "decodedBytesMax": 17179869184,
-      "fileCountMax": 32768,
+      "decodedBytesMax": 15032385536,
+      "fileCountMax": 30000,
       "combinedFileCountMax": 40960,
-      "heldBytesPerAccountMax": 25769803776
+      "adminFileCountMax": 50000,
+      "adminCombinedFileCountMax": 61440,
+      "heldBytesPerAccountMax": 21474836480
     },
     "largeAssetPlans": {
       "unity-assets-v1": {
@@ -1966,9 +1985,9 @@
       "large-game-v1": {
         "engines": [],
         "anyEngine": true,
-        "refusedEngines": [
-          "kaigen"
-        ],
+        "engineLanes": {
+          "kaigen": "kaigen-assets-v1"
+        },
         "limits": "largeGameAssets",
         "autoSplit": {
           "fileBytesMin": 1048576
@@ -2139,7 +2158,7 @@
     "incrementalUpload": {
       "bodyBytesMax": 4194304,
       "archiveBytesMax": 209715200,
-      "assetPlanBodyBytesMax": 8388608,
+      "assetPlanBodyBytesMax": 16777216,
       "batchFilesMax": 32,
       "chunkBytesMax": 1048576,
       "concurrency": 16,
@@ -2559,5 +2578,100 @@
     ],
     "sizeDefault": 256,
     "version": 2
+  },
+  "gallery": {
+    "aspect": {
+      "width": 16,
+      "height": 9,
+      "tolerance": 0.01
+    },
+    "banner": {
+      "minWidth": 1920,
+      "minHeight": 1080,
+      "maxWidth": 3840,
+      "maxHeight": 2160,
+      "bytesMax": 12582912,
+      "formats": [
+        "png",
+        "jpeg",
+        "webp",
+        "avif"
+      ],
+      "cardTrimFraction": 0.034
+    },
+    "shareImage": {
+      "width": 1200,
+      "height": 630,
+      "bytesMax": 4194304,
+      "formats": [
+        "png",
+        "jpeg",
+        "webp"
+      ]
+    },
+    "image": {
+      "max": 10,
+      "minWidth": 1920,
+      "minHeight": 1080,
+      "maxWidth": 3840,
+      "maxHeight": 2160,
+      "legacyMinWidth": 1280,
+      "legacyMinHeight": 720,
+      "bytesMax": 12582912,
+      "formats": [
+        "png",
+        "jpeg",
+        "webp",
+        "avif"
+      ]
+    },
+    "video": {
+      "max": 4,
+      "minWidth": 1920,
+      "minHeight": 1080,
+      "maxWidth": 3840,
+      "maxHeight": 2160,
+      "fpsMin": 24,
+      "fpsMax": 60,
+      "secondsMin": 5,
+      "secondsMax": 60,
+      "bytesMax": 104857600,
+      "containers": [
+        "mp4",
+        "mov",
+        "webm"
+      ],
+      "videoCodecs": [
+        "h264",
+        "hevc",
+        "av1",
+        "vp9"
+      ],
+      "audioCodecs": [
+        "aac",
+        "opus"
+      ],
+      "titleCardShareMax": 0.25
+    },
+    "recording": {
+      "longEdgeMin": 1920,
+      "shortEdgeMin": 1080,
+      "secondsMax": 60
+    },
+    "hover": {
+      "secondsMin": 3,
+      "secondsMax": 6,
+      "width": 854,
+      "height": 480,
+      "bytesTarget": 600000,
+      "defaultSeconds": 5,
+      "fpsMax": 30
+    },
+    "text": {
+      "titleMin": 1,
+      "titleMax": 40,
+      "descriptionMin": 1,
+      "descriptionMax": 280
+    }
   }
 }

@@ -5,7 +5,11 @@ import { MASCOT_LINES, STAGE_COLUMNS, MascotStage, randomCharacter, stillMascot,
 import { CLOCK_AFTER_MS, SPINNER, holdCursor, spinnerFrame, stageText } from "./spinner";
 import { INVISIBLE_CONTROLS, errorExit, findingLabel, groupFindings, type CliEvent, type RepairFinding } from "@opengame/protocol";
 
-interface ErrorExtra { retry?: RepairFinding["retry"]; retryAfterSeconds?: number; next?: string; finding?: RepairFinding }
+interface ErrorExtra { retry?: RepairFinding["retry"]; retryAfterSeconds?: number; next?: string; finding?: RepairFinding;
+  /** Fields the JSON error carries beside the code and message (game page media's refusals). */
+  details?: ErrorDetails }
+/** What a refusal about one game page media item adds to its JSON error (protocol CliEvent). */
+export interface ErrorDetails { command?: string; fix?: string; mediaId?: string; url?: string }
 
 /** The exit code comes from the protocol's one table unless a caller has a
  * reason to differ, so an agent reads the same code from every command. */
@@ -15,6 +19,7 @@ export class CliError extends Error {
   readonly retryAfterSeconds?: number;
   readonly next?: string;
   readonly finding?: RepairFinding;
+  readonly details?: ErrorDetails;
   constructor(public code: string, message: string, exitCode?: number, extra: ErrorExtra = {}) {
     super(message);
     const row = errorExit(code);
@@ -23,6 +28,7 @@ export class CliError extends Error {
     if (extra.retryAfterSeconds !== undefined) this.retryAfterSeconds = extra.retryAfterSeconds;
     if (extra.next !== undefined) this.next = extra.next;
     if (extra.finding !== undefined) this.finding = extra.finding;
+    if (extra.details !== undefined) this.details = extra.details;
   }
 }
 
@@ -378,7 +384,7 @@ export class Output {
       if (event.type === "notice") { this.notices.push(event); return; }
       if (event.type === "progress") return;
       const data = event.type === "result" && event.data && typeof event.data === "object" ? event.data as Record<string, unknown> : {};
-      this.write(JSON.stringify({ ...event, ok: event.type === "result", url: data.url ?? data.previewUrl ?? data.certifyUrl ?? null,
+      this.write(JSON.stringify({ ...event, ok: event.type === "result", url: event.type === "error" ? event.url ?? null : data.url ?? data.previewUrl ?? data.certifyUrl ?? null,
         next: event.type === "error" ? event.next ?? null : data.next ?? null,
         findings: this.findings, notices: this.notices }, null, 2));
       this.findings = []; this.notices = [];
@@ -562,6 +568,26 @@ export class Output {
     }
     lastLine = "step";
   }
+  /**
+   * A stage that finished with its own time: one the command timed itself, or one the server
+   * ran and reported (game page media's review stages). The stage under way, if any, is
+   * cleared rather than ticked, since this line replaces it. Plain output prints the words;
+   * --jsonl gets a progress event with the time; --json, which keeps only the result, nothing.
+   */
+  finished(stage: string, text: string, ms: number | null) {
+    if (this.json) {
+      if (this.stream) this.write(JSON.stringify({ type: "progress", stage, message: text, ...(ms !== null ? { elapsedMs: Math.round(ms) } : {}) }));
+      return;
+    }
+    this.settleSpinner(false);
+    if (this.style !== "rich") { this.write(terminalText(text)); lastLine = "text"; return; }
+    if (this.wantFace && !this.stage?.live && this.roomForFace()) this.openStage(true);
+    const time = ms !== null ? ` ${ansi("2", `${(ms / 1000).toFixed(1)}s`)}` : "";
+    const line = `${ansi("32", "✓")} ${clip(terminalText(text), this.width() - 10)}${time}`;
+    lastLine = "step";
+    if (this.stage) this.stage.above([line]); else this.raw(`${line}\n`);
+  }
+
   /** Settle the current stage: a tick and its time when it finished, nothing when it did
    * not. With a face in the corner, the corner is then given back, and whatever comes
    * next prints where the text was going. */

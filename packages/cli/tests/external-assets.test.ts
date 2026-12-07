@@ -257,8 +257,9 @@ test("the begin body is sent as it always was below bodyBytesMax, and gzipped ab
   const limits = { sentMax: LIMITS.platform.incrementalUpload.bodyBytesMax, decodedMax: LIMITS.platform.incrementalUpload.assetPlanBodyBytesMax };
   const small = { delivery: LARGE, assets: [{ path: "a.pak", sha256: "0".repeat(64), byteSize: 1 }] };
   assert.deepEqual(encodeJsonBody(small, limits), { body: JSON.stringify(small) });
-  // The lane's largest plan, with random digests (the part that does not compress).
-  const assets = Array.from({ length: LIMITS.platform.largeGameAssets.fileCountMax }, (_, index) =>
+  // The lane's largest plan, an admin's (adminFileCountMax, 4 Dec 2026), with random digests
+  // (the part that does not compress).
+  const assets = Array.from({ length: LIMITS.platform.largeGameAssets.adminFileCountMax }, (_, index) =>
     ({ path: `main/zone/sub${index % 97}/chunk_${String(index).padStart(5, "0")}.ff`, sha256: randomBytes(32).toString("hex"), byteSize: 1048576 + index }));
   const large = encodeJsonBody({ delivery: LARGE, assets }, limits);
   assert.equal(large.encoding, "gzip");
@@ -449,3 +450,14 @@ test("check asks whether the creator's plan admits the build, as the server does
   await assert.rejects(createUnityArchive(join(root, "stamp"), manifest as never, quiet, join(root, "stamp"), "kaigen-assets.json", { unityOnly: false }),
     (error: { code?: string; message?: string }) => error.code === "unity_assets_plan" && /not recognised as a Kaigen export/.test(error.message ?? ""));
 }));
+
+test("a plan names 30,000 large-game files for a creator and 50,000 for an admin (4 Dec 2026)", () => {
+  /* The allowance is the server's word for the account (bootstrap externalAssetAllowance, read by
+     deploy.ts serverLimits); the server holds every plan to the count it resolves itself. */
+  const plan = (count: number) => ({ delivery: LARGE, assets: Array.from({ length: count }, (_, index) => `data/${String(index).padStart(6, "0")}.bin`) });
+  assert.equal(parseAssetPlan(plan(30_000), false).paths.length, 30_000);
+  assert.throws(() => parseAssetPlan(plan(30_001), false), { code: "unity_assets_plan" });
+  assert.throws(() => parseAssetPlan(plan(30_001), false, "standard"), { code: "unity_assets_plan" });
+  assert.equal(parseAssetPlan(plan(50_000), false, "admin").paths.length, 50_000);
+  assert.throws(() => parseAssetPlan(plan(50_001), false, "admin"), { code: "unity_assets_plan" });
+});

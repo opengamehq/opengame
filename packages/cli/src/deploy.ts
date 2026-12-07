@@ -4,6 +4,7 @@ import { lstat, mkdir, open, readdir, rm, unlink } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import type { LargeAssetAllowance } from "@opengame/shared/large-assets";
 import { LIMITS, compiledCredentialPatterns, tidiedOrNull, tidyDescription, tidyTitle } from "@opengame/shared";
 import { ERRORS, DEAD_UPLOAD_CODES, LISTING, OPERATION_STATUS, RELEASE_STATUS, SUBMISSION_OPEN, findingLabel, submissionStatus, operationNext, operationOutcome, creatorGamePath, deploymentPath, withoutCover,
   incrementalArchiveBytes, type CreatorGame, type GameManifest, type OperationSummary, type RepairFinding, type Submission, PLACEHOLDER_DESCRIPTION } from "@opengame/protocol";
@@ -46,6 +47,20 @@ export function assetPlanFlag(flags: Flags): { plan: string; unityOnly: boolean 
 type Flags = Record<string, string | boolean>;
 type Operation = OperationSummary;
 
+/** The account's large-asset allowance for a command that runs locally (check, deploy
+ * --dry-run, dev): asked of the server's bootstrap when a credential is saved, "standard"
+ * without one or on any failure, which costs an admin the larger count locally and nothing
+ * else. deploy reads it from its own bootstrap (serverLimits), and the server checks again. */
+export async function localAssetAllowance(): Promise<LargeAssetAllowance> {
+  try {
+    const api = new Api();
+    const active = await activeToken(api.origin, false);
+    if (!active) return "standard";
+    const data = await readBootstrap(api, active.token, "limits") as { capabilities?: { externalAssetAllowance?: unknown } };
+    return data.capabilities?.externalAssetAllowance === "admin" ? "admin" : "standard";
+  } catch { return "standard"; }
+}
+
 async function serverLimits(api: Api, token: string) {
   const data = await readBootstrap(api, token, "limits");
   const minimum = typeof data.minimumCliVersion === "string" && /^\d+\.\d+\.\d+$/.test(data.minimumCliVersion) ? data.minimumCliVersion : null;
@@ -56,12 +71,16 @@ async function serverLimits(api: Api, token: string) {
   if (!limits || !Number.isSafeInteger(limits.archiveBytesMax) || limits.archiveBytesMax < 1 || !Number.isSafeInteger(limits.fileCountMax) || limits.fileCountMax < 1) {
     throw new CliError("invalid_response", "The server limits could not be read. Run opengame deploy again.", 5);
   }
-  const capabilities = data.capabilities as { incrementalUpload?: unknown; archiveParts?: unknown; fileParts?: unknown; filePacks?: unknown; externalAssets?: unknown } | undefined;
+  const capabilities = data.capabilities as { incrementalUpload?: unknown; archiveParts?: unknown; fileParts?: unknown; filePacks?: unknown; externalAssets?: unknown; externalAssetAllowance?: unknown } | undefined;
   /* The asset plan kinds this account may send file by file (bootstrap, 11 Nov 2026). A
      server that names none, or predates the field, gets the archive as before. */
   const externalAssets = Array.isArray(capabilities?.externalAssets) ? capabilities.externalAssets.filter((kind): kind is string => typeof kind === "string") : [];
+  /* The file counts this account's plans are held to (bootstrap, 4 Dec 2026): "admin" for an
+     account the server resolved as an admin, which takes large-game-v1's admin count. Anything
+     else, or a server that predates the field, is "standard"; the server checks again either way. */
+  const externalAssetAllowance: LargeAssetAllowance = capabilities?.externalAssetAllowance === "admin" ? "admin" : "standard";
   return { ...limits, incrementalUpload: capabilities?.incrementalUpload === true, archiveParts: capabilities?.archiveParts === true,
-    fileParts: capabilities?.fileParts === true, filePacks: capabilities?.filePacks === true, externalAssets };
+    fileParts: capabilities?.fileParts === true, filePacks: capabilities?.filePacks === true, externalAssets, externalAssetAllowance };
 }
 
 const TAIL_BYTES = 4096;
@@ -476,6 +495,8 @@ export async function builtExportFolder(root: string, manifest: GameManifest, fr
  */
 export async function prepareDeploy(root: string, output: Output, runBuild = true, options: { vendor?: boolean; incremental?: boolean;
   unityAssets?: string | readonly string[]; unityOnly?: boolean; delivery?: string; noBuild?: boolean; workDirectory?: string;
+  /** The account's file-count allowance for a plan, from the server (serverLimits). */
+  allowance?: LargeAssetAllowance;
   /** Send a build too big for the file route file by file, through the large-game plan,
    * when the server says this account may (deploy.ts serverLimits, externalAssets). */
   autoAssets?: boolean } & BuildOptions = {}) {
@@ -521,7 +542,7 @@ export async function prepareDeploy(root: string, output: Output, runBuild = tru
   if (unityAssets && !options.unityAssets) output.emit({ type: "notice", code: "external_assets_chosen",
     message: "This build is large, so its bigger files are sent one at a time. Files OpenGame already has are skipped." });
   const archive = unityAssets
-    ? await createUnityArchive(folder, manifest, output, root, unityAssets, { unityOnly: options.unityAssets ? options.unityOnly : false, delivery: options.delivery, workDirectory: options.workDirectory, planChosen: !options.unityAssets })
+    ? await createUnityArchive(folder, manifest, output, root, unityAssets, { unityOnly: options.unityAssets ? options.unityOnly : false, delivery: options.delivery, workDirectory: options.workDirectory, planChosen: !options.unityAssets, allowance: options.allowance })
       .catch(async (error: unknown) => {
         /* A plan this command chose, which the build cannot take (its code alone is past
            the file route, or the lane refuses a path), falls back to the archive, which
@@ -1037,7 +1058,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       }
       if (resume && saved?.unityAssets) await assertUnitySourceRoot(root, saved.unityAssets.sourceRoot);
       if (resume && assetPlan && saved?.unityAssets) {
-        const selected = await readUnityAssetPlan(saved.unityAssets.sourceRoot, root, assetPlan.plan, { unityOnly: assetPlan.unityOnly, output });
+        // A saved plan was held to the account's allowance when it began; the larger count here
+        // keeps a role read that fails on resume from stranding it, and the server checks again.
+        const selected = await readUnityAssetPlan(saved.unityAssets.sourceRoot, root, assetPlan.plan, { unityOnly: assetPlan.unityOnly, output, allowance: "admin" });
         if (selected.delivery !== planDelivery(saved.unityAssets) ||
             unityInputDigest(saved.request, selected.assets, selected.delivery) !== saved.unityAssets.inputDigest) {
           throw new CliError("build_changed", "The selected asset plan differs from this saved deploy. Use a new --idempotency-key to upload the changed assets.", 1);
@@ -1067,7 +1090,8 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
              delivery named: left to the default, which only a Unity plan passes, a large-game
              plan deploy chose by itself could never be restarted. */
           unityAssets: assetPlan?.plan ?? retainedAssets, unityOnly: assetPlan?.unityOnly ?? (retainedAssets ? false : undefined),
-          autoAssets: !assetPlan && !retainedAssets && limits.externalAssets.includes("large-game-v1"), delivery: retainedAssets ? planDelivery(saved!.unityAssets) : undefined }));
+          autoAssets: !assetPlan && !retainedAssets && limits.externalAssets.includes("large-game-v1"), delivery: retainedAssets ? planDelivery(saved!.unityAssets) : undefined,
+          allowance: limits.externalAssetAllowance }));
         // The same bytes are already being checked: follow that deploy rather than
         // spend a second scan on an identical build.
         if (!key && !restarted && saved && !saved.terminal && saved.uploaded && (saved.unityAssets?.inputDigest ?? saved.request.sha256) === (prepared.archive.unityAssets?.inputDigest ?? prepared.archive.sha256)) {
@@ -1149,7 +1173,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         const fileUpload = pending.transport === "files" || assetUpload;
         const archiveBytes = fileUpload ? await wholeArchive(freshArchive ?? await timed("restore", () => cachedArchive(root, pending))) : undefined;
         const fileManifest = archiveBytes ? filesFromArchive(archiveBytes) : undefined;
-        const uploadFiles = assetUpload ? unityFileUnion(fileManifest!, pending.unityAssets!.assets, delivery) : fileManifest;
+        const uploadFiles = assetUpload ? unityFileUnion(fileManifest!, pending.unityAssets!.assets, delivery, "admin") : fileManifest;
         // Unity keeps the route it always had; every later kind uses the general one.
         const assetRoute = delivery === LARGE_ASSET_DELIVERY ? "/api/v1/deploys/unity-assets" : "/api/v1/deploys/external-assets";
         let response = await timed("create", () => api.json(assetUpload ? assetRoute : fileUpload ? "/api/v1/deploys/files" : "/api/v1/deploys", {

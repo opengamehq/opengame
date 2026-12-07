@@ -1,7 +1,7 @@
 import { constants as bufferConstants } from "node:buffer";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { LIMITS } from "@opengame/shared";
-import { LARGE_ASSET_DELIVERY, largeAssetLimits, validateLargeAssetFiles, type LargeAssetFile } from "@opengame/shared/large-assets";
+import { LARGE_ASSET_DELIVERY, largeAssetLimits, validateLargeAssetFiles, type LargeAssetAllowance, type LargeAssetFile } from "@opengame/shared/large-assets";
 import { compressedBrowserAsset } from "./names";
 
 /** The output ceiling handed to Node's decoder: the budget, but never more than this runtime's
@@ -20,11 +20,11 @@ export function decodeCeiling(budget: number, runtimeMax: number = bufferConstan
  * aggregate budget so one compressed asset cannot spend another asset's limit. */
 export function compressedTextReaders(
   ordinaryBytes: (partition: "boot" | "asset") => number = () => 0,
-  options: { externalAssets?: readonly LargeAssetFile[]; externalDelivery?: string } = {},
+  options: { externalAssets?: readonly LargeAssetFile[]; externalDelivery?: string; externalAllowance?: LargeAssetAllowance } = {},
 ) {
   const delivery = options.externalDelivery ?? LARGE_ASSET_DELIVERY;
-  const plan = options.externalAssets === undefined ? [] : validateLargeAssetFiles(options.externalAssets, delivery);
-  const lane = largeAssetLimits(delivery);
+  const plan = options.externalAssets === undefined ? [] : validateLargeAssetFiles(options.externalAssets, delivery, options.externalAllowance);
+  const lane = largeAssetLimits(delivery, options.externalAllowance);
   if (plan === null || !lane) throw new Error("external_assets_invalid");
   const external = new Map(plan.map(row => [row.path, row]));
   const decodedBytes = { boot: 0, asset: 0 };

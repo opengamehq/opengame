@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./manifest": "./src/manifest.ts",
-    "./jam-time": "./src/jam-time.ts"
+    "./jam-time": "./src/jam-time.ts",
+    "./gallery": "./src/gallery.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

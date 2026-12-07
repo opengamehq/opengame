@@ -5,7 +5,7 @@ import { legacyRoomBridge, roomRequest } from './legacy-multiplayer.js';
 
 declare const __BRIDGE_CONFIG__: { argsBytesMax: number };
 
-export type BridgeEvent = 'player' | 'pause' | 'mute' | 'fullscreen';
+export type BridgeEvent = 'player' | 'signingIn' | 'pause' | 'mute' | 'fullscreen';
 /** Operations accepted by `request`. Achievement calls use the same published-game
  * session as `og.achievements`; native adapters receive their results as JSON. */
 export type BridgeOperation = 'init' | 'track' | 'openLink' | 'fullscreen' | 'signIn' | 'invite.code' | 'invite.link'
@@ -67,6 +67,8 @@ export function createBridge(client: OpenGameClient): OpenGameBridge {
   };
   const snapshot = (name: BridgeEvent, value: unknown) => { current.set(name, value); emit('event', 0, name, value); };
   client.player.onChange(value => snapshot('player', value));
+  /* A core from before 0.5.2 has no sign-in progress to report. Not the game's use either. */
+  if (client.player.onSigningIn) { const watch = () => client.player.onSigningIn(value => snapshot('signingIn', value)); if (client.hush) client.hush(watch); else watch(); }
   /* The bridge listens for every native game, so these are not counted as the game's use.
      A core from before SDK 0.5.1 counts nothing and has no hush. */
   const listen = () => { client.onPause(value => snapshot('pause', value)); client.audio.onHostMute(value => snapshot('mute', value)); };

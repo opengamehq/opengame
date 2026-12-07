@@ -120,6 +120,9 @@ send no command name.
 | `opengame link [dir] [options]` | Connect this folder to an existing game. |
 | `opengame pull [dir] [options]` | Bring website metadata into this folder. |
 | `opengame stats [game\|dir] [options]` | Read analytics for a game you own, or this folder's linked game, for one complete ISO week, Monday to Sunday in UTC. Average playtime is total playtime divided by distinct players in the week. |
+| `opengame media <spec\|check\|add\|add-recording\|list\|order\|edit\|rm\|sync> [args] [options]` | The linked game's page: its gallery of up to 4 videos and 10 images, each checked automatically before players see it. spec prints the rules. check measures files on this machine, as the server will, without uploading them. add uploads one image or video and, with --wait, follows the check: exit 0 when it is live, 3 when it is refused (with the code, the message and the fix), 75 when the check has not finished as the wait times out. add-recording features a recording you made of the game, and lists them when you name none. list, order, edit and rm change what is there. sync applies the page block in opengame.json, matching files by SHA-256 so each file is uploaded only once. Needs a token with media or deploy; opengame login has both. |
+| `opengame banner <set <file>\|style <directed\|classic\|own>> [options]` | The linked game's banner. set uploads key art you made, checked automatically; your house banner remains until yours passes, and then the banner style is Your own. style chooses which banner the page shows: directed or classic, made by OpenGame, or own once yours is live. Needs a token with media or deploy; opengame login has both. |
+| `opengame share-image <set <file>\|reset> [options]` | The picture links to the linked game unfurl to in X, Discord and iMessage: 1200×630 only, checked automatically. Without one, the card is built from the banner. set uploads one; reset returns to the built card. Needs a token with media or deploy; opengame login has both. |
 | `opengame whoami [options]` | Show the account and permissions for this token. |
 | `opengame handle <name> [options]` | Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings. |
 | `opengame token create\|list\|revoke [options]` | Create, list or revoke tokens in your browser. |
@@ -136,11 +139,12 @@ send no command name.
 | 0 | `ok` | Done. With done:false in the result, the deploy is still running on our side: open data.url to watch it, or follow it with opengame status --watch. |
 | 1 | `check` | The game needs a change. Read the finding events, or the error's finding and message when there are none, fix it, then run the finding's verify command. |
 | 2 | `input` | The command needs input: a flag, a choice or a different command. The message names it. With retry never, running the same command again cannot help. |
-| 3 | `auth` | Sign in, or use a token with the right scope. Run the error's next command when it has one. With retry never, signing in again will not help: the account itself has no access. |
+| 3 | `auth` | Sign in, or use a token with the right scope. Run the error's next command when it has one. With retry never, signing in again will not help: the account itself has no access. From opengame media, banner or share-image with --wait, 3 with a code starting review. means the review turned down the file instead: show message and do what fix says. |
 | 4 | `rateLimited` | An allowance is used. Wait retryAfterSeconds when the error has it, then run the same command. |
 | 5 | `server` | Our side or the network, and the game is fine. Run the error's next command when it has one. With retry after-fix or never, waiting will not help; read the message. Otherwise wait (retryAfterSeconds when given) and run the same command. |
 | 6 | `upgrade` | This CLI is too old. Run opengame upgrade. |
 | 7 | `notLaunched` | OpenGame refused this caller as not open to creators, so nothing ran. Every signed-in account may use it: sign in (next is opengame login) and run the command again. Nothing about the game is wrong. |
+| 75 | `stillChecking` | From opengame media, banner or share-image with --wait: the wait timed out before the check finished. The check continues; run opengame media list later to see the result. |
 <!-- /generated:commands -->
 
 `opengame <command> --help` prints that command's flags and examples.

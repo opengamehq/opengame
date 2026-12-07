@@ -1,5 +1,17 @@
 # opengame-all-in-one changelog
 
+## 1.0.25
+
+Carries `opengame-sdk` 1.0.17: a sign-in from the game finishes in the running game. (6 Dec 2026)
+
+## 1.0.24
+
+Carries `opengame-deploy` 1.1.19: `large-game-v1` holds up to 10 GiB in 30,000 files. (4 Dec 2026)
+
+## 1.0.23
+
+Carries `opengame-deploy` 1.1.18: `large-game-v1` takes a game from any engine, Kaigen included, and up to 51,200 files. (4 Dec 2026)
+
 ## 1.0.22
 
 Carries `opengame-deploy` 1.1.17: a game's description may be up to 1,000 characters. (2 Dec 2026)

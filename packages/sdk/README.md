@@ -108,7 +108,9 @@ script loads. See "The player during your loading screen".
 - `onChange` fires when a guest signs in while playing. The game keeps running; do not
   copy the player object, read it again in the callback.
 - `requestSignIn()` asks the page to offer sign-in. It returns at once; the answer is an
-  `onChange` later, or no change if the player does not sign in.
+  `onChange` later, or no change if the player does not sign in. The page signs them in
+  over the running game, with a handle, and moves their guest scores; the game is never
+  reloaded, so refresh names, stats and the OG inside `onChange`.
 - The player object has no email, account id or anonymous platform id.
 
 ### The player during your loading screen

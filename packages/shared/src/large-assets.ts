@@ -22,13 +22,15 @@ export interface LargeAssetPathRule { prefix: string; suffixes?: readonly string
  * `largeAssetPlans`. */
 export interface LargeAssetPlanPolicy {
   engines: readonly string[]; limits: string; assetPaths: readonly LargeAssetPathRule[];
-  /** Admit whatever the scan detects, or nothing, except `refusedEngines` (large-game-v1).
-   * `engines` stays empty on such a plan, so a reader that has never heard of this key
-   * refuses rather than admits. */
+  /** Admit whatever the scan detects, or nothing (large-game-v1). `engines` stays empty on
+   * such a plan, so a reader that has never heard of this key refuses rather than admits. */
   anyEngine?: boolean;
-  /** Engines an anyEngine plan refuses: those whose own plan asks for a statement or a
-   * licence stamp, so naming the general lane is not a way round either. */
-  refusedEngines?: readonly string[];
+  /** On an anyEngine plan, the plan kind whose rules a build detected as each engine keeps:
+   * its licence stamp and its image review. Until 4 Dec 2026 such an engine was refused
+   * here instead (refusedEngines), which kept OpenGame's own Kaigen game out of the only
+   * lane big enough for it. See largeAssetStampsOwed; the image review half is the
+   * pipeline's (image_inventory.review_caps) and the database's (the image plan seal). */
+  engineLanes?: Readonly<Record<string, string>>;
   /** How the CLI chooses the external files for a plan whose `assets` is "auto". Read by
    * nothing on the server: the server checks the plan it is sent, however it was chosen. */
   autoSplit?: { fileBytesMin: number };
@@ -47,6 +49,13 @@ export interface LargeAssetLimits {
   /** Boot files, external files and decoded members together. */
   combinedFileCountMax: number;
 }
+/** Which file counts a plan is held to. "admin" is an account holding
+ * platform.no_account_caps, resolved on the server (the web's accountCan, the database's
+ * account_can for p_actor) and never read from a request; it changes the counts only on a
+ * kind whose limits name adminFileCountMax (large-game-v1, 4 Dec 2026). A reader with no
+ * account in hand that only bounds a tree the database already admitted (a stored plan, a
+ * served inventory) asks for "admin", the larger of the two. */
+export type LargeAssetAllowance = "standard" | "admin";
 const plans = limits.platform.largeAssetPlans as Record<string, LargeAssetPlanPolicy>;
 /** Every plan kind limits.json names, in its order. */
 export const LARGE_ASSET_DELIVERIES: readonly string[] = Object.keys(plans).filter(kind => !kind.startsWith("_"));
@@ -57,13 +66,18 @@ export function largeAssetPlan(kind: unknown): LargeAssetPlanPolicy | null {
 
 /** The limits one plan kind is held to. The Unity lane predates combinedFileCountMax
  * and keeps the ordinary bundle count for it, which is what it always enforced. */
-export function largeAssetLimits(kind: unknown): LargeAssetLimits | null {
+export function largeAssetLimits(kind: unknown, allowance: LargeAssetAllowance = "standard"): LargeAssetLimits | null {
   const plan = largeAssetPlan(kind);
   if (!plan) return null;
-  const policy = (limits.platform as unknown as Record<string, Partial<LargeAssetLimits> | undefined>)[plan.limits];
+  const policy = (limits.platform as unknown as Record<string, Partial<LargeAssetLimits & { adminFileCountMax: number; adminCombinedFileCountMax: number }> | undefined>)[plan.limits];
   if (!policy) return null;
+  // Both admin numbers, the combined one no smaller, as limits.limits_variants and the database's
+  // begin function require; a lane with half of them has no admin variant.
+  const admin = allowance === "admin" && typeof policy.adminFileCountMax === "number" && typeof policy.adminCombinedFileCountMax === "number"
+    && policy.adminCombinedFileCountMax >= policy.adminFileCountMax;
   return { storedBytesMax: policy.storedBytesMax!, fileBytesMax: policy.fileBytesMax!, decodedBytesMax: policy.decodedBytesMax!,
-    fileCountMax: policy.fileCountMax!, combinedFileCountMax: policy.combinedFileCountMax ?? limits.bundle.fileCountMax };
+    fileCountMax: admin ? policy.adminFileCountMax! : policy.fileCountMax!,
+    combinedFileCountMax: (admin ? policy.adminCombinedFileCountMax : policy.combinedFileCountMax) ?? limits.bundle.fileCountMax };
 }
 
 /** Bytes of each granted lane's external files an account may keep on top of
@@ -104,19 +118,36 @@ export function largeAssetInputHeader(kind: string): string {
 
 /** Whether the scan's detected engines may use this plan kind. A missing kind or an
  * engine set that names none of the plan's engines is a no. An anyEngine plan says yes
- * to any set, the empty one included, that names none of its refusedEngines: every
- * detected engine counts there, not only the first, because a build that carries
- * Kaigen's runtime beside something else is still a Kaigen build. */
+ * to every set, the empty one included; what an engine owes there is largeAssetStampsOwed. */
 export function largeAssetPlanAdmits(kind: unknown, engines: Iterable<string>): boolean {
   const plan = largeAssetPlan(kind);
   if (!plan) return false;
-  if (plan.anyEngine === true) {
-    for (const engine of engines) if ((plan.refusedEngines ?? []).includes(engine)) return false;
-    return true;
-  }
+  if (plan.anyEngine === true) return true;
   for (const engine of engines) if (plan.engines.includes(engine)) return true;
   return false;
 }
+
+/** The engineLanes kinds a build on an anyEngine plan answers to, one per detected engine
+ * the plan names, in engine order. `engines` is every engine any reader saw, with every
+ * licence stamp in a boot module counted as its engine: a review of 27 Oct 2026 hid a real
+ * Kaigen export from detection by quoting one glue key, and the stamp stayed. */
+function engineLaneKinds(plan: LargeAssetPlanPolicy, engines: Iterable<string>): string[] {
+  const seen = new Set(engines);
+  return Object.keys(plan.engineLanes ?? {}).sort().filter(engine => seen.has(engine)).map(engine => plan.engineLanes![engine]!);
+}
+
+/** The licence stamps a build on this plan kind must carry in a boot .wasm: the plan's own,
+ * and on an anyEngine plan the stamp of each engineLanes kind whose engine was detected, so
+ * a Kaigen build on large-game-v1 is held to the check the Kaigen lane makes. The stamp is a
+ * copyable string, so this catches an honest mistake and is no control. */
+export function largeAssetStampsOwed(kind: unknown, engines: Iterable<string>): string[] {
+  const plan = largeAssetPlan(kind);
+  if (!plan) return [];
+  const kinds = plan.anyEngine === true ? engineLaneKinds(plan, engines) : [];
+  return [...new Set([plan.licenceStamp, ...kinds.map(other => largeAssetPlan(other)?.licenceStamp)]
+    .filter((stamp): stamp is string => typeof stamp === "string"))];
+}
+
 export interface LargeAssetFile { path: string; sha256: string; byteSize: number }
 export interface LargeAssetReceipt {
   schema: 1;
@@ -172,8 +203,9 @@ function largeAssetRuleMatches(rule: LargeAssetPathRule, name: string): boolean 
   return name.length > rule.prefix.length && !rule.exceptSuffixes!.some(suffix => name.endsWith(suffix));
 }
 
-export function validateLargeAssetFiles(value: unknown, kind: string = LARGE_ASSET_DELIVERY): LargeAssetFile[] | null {
-  const policy = largeAssetLimits(kind);
+export function validateLargeAssetFiles(value: unknown, kind: string = LARGE_ASSET_DELIVERY,
+  allowance: LargeAssetAllowance = "standard"): LargeAssetFile[] | null {
+  const policy = largeAssetLimits(kind, allowance);
   if (!policy || !Array.isArray(value) || !value.length || value.length > policy.fileCountMax) return null;
   let total = 0;
   const seen = new Set<string>();
@@ -214,7 +246,8 @@ export function parseLargeAssetInventory(value: unknown): LargeAssetInventory | 
   const receipt = value.largeAssets;
   if (receipt.delivery !== undefined && (typeof receipt.delivery !== "string" || receipt.delivery === LARGE_ASSET_DELIVERY)) return null;
   const kind = receipt.delivery === undefined ? LARGE_ASSET_DELIVERY : receipt.delivery as string;
-  const policy = largeAssetLimits(kind);
+  // An inventory is read after the database admitted its plan, with no account in hand.
+  const policy = largeAssetLimits(kind, "admin");
   if (!policy || value.schema !== 2 || !Array.isArray(value.files) ||
       !value.files.length || value.files.length > policy.combinedFileCountMax) return null;
   if (receipt.schema !== 1 || typeof receipt.inputDigest !== "string" || !hash.test(receipt.inputDigest) ||

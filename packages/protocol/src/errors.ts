@@ -25,6 +25,7 @@ import { JAM_KIND_REFUSAL, LIMITS, TEXT } from "@opengame/shared/browser";
 import { ENTRIES_CLOSED_MESSAGE, KICKOFF_COPY } from "@opengame/shared/launch-clock";
 import { studioExperimentRefusals } from "./experiments";
 import { ANALYTICS_CLI_OUTDATED, ANALYTICS_FILTERS_REMOVED } from "./analytics";
+import { galleryProblem, type GalleryCode, type GallerySlot } from "@opengame/shared/gallery";
 
 type Retry = "now" | "after-fix" | "later" | "never";
 export interface ErrorRow {
@@ -87,6 +88,62 @@ export function platformAuthError(code: PlatformAuthErrorCode): (typeof AUTH)[Pl
   return AUTH[code];
 }
 
+/**
+ * Game page media (2 Dec 2026): the problems a banner, share image or gallery item can have, with
+ * the words packages/shared/src/gallery.ts writes for them, so the API, the CLI's exit and the
+ * Page tab read one row. A route answering one of these sends `galleryProblem`'s sentence for the
+ * file in hand, with its own numbers, as `message` and its `fix` beside it; the row's sentence is
+ * the same words without the file's numbers, for a reader that has only the code.
+ *
+ * The file is what needs a change, so a spec problem and a review verdict are exit 1. The day's
+ * checks are a wait (exit 4, 429), a full gallery a choice (exit 2, 409), and a check we could not
+ * finish is ours (exit 5). Review verdicts are an item's state rather than a refusal of the request,
+ * so they carry no status.
+ */
+const gallery = (code: GalleryCode, slot: GallerySlot, row: Row, status?: number): Row => {
+  const problem = galleryProblem(code, slot);
+  return say(row, `${problem.message} ${problem.fix}`, status);
+};
+const GALLERY_ERRORS = {
+  "media.format": gallery("media.format", "image", game, 400),
+  "media.too_large": gallery("media.too_large", "image", game, 413),
+  "media.too_small": gallery("media.too_small", "video", game, 400),
+  "media.not_16_9": gallery("media.not_16_9", "image", game, 400),
+  "media.share_size": gallery("media.share_size", "share_image", game, 400),
+  "media.too_long": gallery("media.too_long", "video", game, 400),
+  "media.too_short": gallery("media.too_short", "video", game, 400),
+  "media.fps": gallery("media.fps", "video", game, 400),
+  "media.unreadable": gallery("media.unreadable", "video", game, 400),
+  "gallery.videos_full": gallery("gallery.videos_full", "video", input, 409),
+  "gallery.images_full": gallery("gallery.images_full", "image", input, 409),
+  "media.daily_limit": gallery("media.daily_limit", "video", limited, 429),
+  "review.not_this_game": gallery("review.not_this_game", "video", game),
+  "review.text": gallery("review.text", "image", game),
+  "review.sexual": gallery("review.sexual", "image", game),
+  "review.minors": gallery("review.minors", "image", { exit: 1, retry: "never" }),
+  "review.gore": gallery("review.gore", "image", game),
+  "review.hate": gallery("review.hate", "image", game),
+  "review.self_harm": gallery("review.self_harm", "image", game),
+  "review.other_ip": gallery("review.other_ip", "image", game),
+  "review.flashing": gallery("review.flashing", "video", game),
+  "review.audio_harsh": gallery("review.audio_harsh", "video", game),
+  "review.audio": gallery("review.audio", "video", game),
+  "review.damaged": gallery("review.damaged", "video", game),
+  "review.unavailable": gallery("review.unavailable", "video", ours),
+  /* The routes' own refusals about an item rather than a file. */
+  media_not_found: say(input, "This item is not in your game's gallery. Run opengame media list to see what is.", 404),
+  media_not_live: say(input, "The hover preview, poster and cards can be chosen once this video is live.", 409),
+  media_upload_incomplete: say(input, "Some parts of this file have not arrived yet. Send the rest, then finish the upload.", 409),
+  media_order_mismatch: say(input, "Send every item in the gallery once, in the order you want. Run opengame media list for the ids.", 409),
+  media_not_unavailable: say(input, "Only an item we could not check can be checked again. Replace a refused item instead.", 409),
+  media_review_finished: say(input, "This file's check has already finished, so it cannot be changed.", 409),
+  banner_not_live: say(input, "Your own banner needs to pass its check before the page can use it. Add one, then choose Your own.", 409),
+  "recording.too_small": say(game, `This clip was recorded below the gallery's size. Featured recordings need to be at least ${LIMITS.gallery.recording.shortEdgeMin}p.`, 409),
+  "recording.too_long": say(game, `This clip runs past ${LIMITS.gallery.recording.secondsMax} seconds. Send a window of it to feature that part.`, 409),
+  "recording.already_featured": say(input, "This clip is already in your gallery.", 409),
+  recording_not_featurable: say(input, "Only your own clips of this game can be featured, and a saved clip only until it expires.", 404),
+} satisfies Record<string, Row>;
+
 const BUDGET_PAUSED: Row = {
   ...say({ exit: 5, retry: "later" }, "OpenGame's spending allowance is unavailable, so checks are paused. Your queued check will be retried after the pause ends. Run opengame status to follow it; keep the current game files.", 503),
   page: "OpenGame's spending allowance is unavailable, so checks are paused. Your queued check will be retried after the pause ends. Follow its progress on this page; keep the current game files.",
@@ -95,6 +152,7 @@ const BUDGET_PAUSED: Row = {
 
 export const ERRORS: Readonly<Record<string, Row>> = {
   ...AUTH,
+  ...GALLERY_ERRORS,
   // The game or its files.
   check_failed: game, build_failed: game, build_timeout: game, deploy_failed: game, bundle_limit: game,
   /* The CLI installing a project's packages before its build (packages/cli deploy.ts):
@@ -126,6 +184,13 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   unknown_command: input, unknown_flag: input, unsupported_flag: input, invalid_flag: input, duplicate_flag: input,
   missing_flag_value: input, arguments: input, token_flag: input, api_path: input, ambiguous_token: input, token_stdin: input,
   invalid_idempotency_key: input, invalid_metadata: input, not_linked: input,
+  /* Game page media from the CLI (packages/cli media.ts). A file outside the spec is the
+     file's to change, like a game's; an id matching several items or a missing page block is
+     the command's (media_not_found, the routes' own, is above).
+     media_checking is a review still running when --wait gave up, which the CLI exits 75 on
+     (EX_TEMPFAIL, the plan's code), so its row is only the retry advice. */
+  media_outside_spec: game, media_file: input, media_ambiguous: input, page_block_missing: input,
+  media_checking: { exit: 5, retry: "later" }, media_unavailable: { exit: 5, retry: "after-fix" },
   build_output_ambiguous: input, build_output_invalid: input, build_output_required: input, package_unreadable: input,
   engine_invalid: input, runtime_contract_unknown: input, port_invalid: input,
   vendor_output: input, vendor_output_exists: input, vendor_document_relative: game,
@@ -200,6 +265,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // opengame submit and opengame jams (pf/submit-review), and the server's refusals of a
   // submission. These were a table of their own in apps/web's submit.ts.
   conflicting_flags: input, invalid_release: input, release_required: input, no_ready_release: input,
+  /* A deploy's update, read on the creator's machine before anything is sent (cli deploy.ts):
+     notes or a title over gameUpdates' limits, or a --notes-file that cannot be read. */
+  notes_too_long: input, title_too_long: input, notes_unreadable: input,
   // opengame releases and opengame rollback. A rollback changes what every player gets, so
   // without a person to ask, --yes is the answer; a prefix two releases share is not guessed.
   // A server from before the releases routes is ours to update, and the page has both.
@@ -258,6 +326,11 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // a mod of somebody else's game cannot (game-kinds.json). Refused by the CLI from the local
   // manifest, by the submit route from the release, and by a trigger on jam_entries.
   kind_not_in_jam: say(input, JAM_KIND_REFUSAL, 409),
+  // Team and admin accounts publish straight to the gallery and never enter a jam. The database
+  // refuses the entry, and the site sends these accounts to the gallery before they can ask, so
+  // this is mostly read by an older CLI or a page left open.
+  team_not_in_jam: { ...say({ ...input, retry: "never" }, "Team and admin accounts never enter a jam. Their games go straight to the gallery, so submit without --jam.", 409),
+    page: "Team and admin accounts never enter a jam. This game goes straight to the gallery instead." },
   invalid_jam_answers: { ...say(input, "The jam answers do not match the jam's current form. Run opengame jams <slug> to see it, then submit again.", 409),
     page: "The jam's entry form changed after this page loaded. Reload, check your jam answers, then confirm again. Nothing was published." },
   metadata_conversion_required: say(input, "This game's current settings cannot be represented in opengame.json. Review your local settings, then deploy with --metadata=local to use them."),
@@ -395,6 +468,15 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // The two refusals the website gives every writer of a game's words, which it reads from here.
   legacy_game_words: say({ exit: 2, retry: "never" }, "This game’s words are changed on its entry page, so nothing was saved here.", 409),
   words_refused: say({ exit: 3, retry: "never" }, "This account can’t edit its games, so nothing was saved.", 403),
+  // A game's update that still has pictures (lib/games/update-writes.ts): they come off first.
+  update_has_media: say({ exit: 2, retry: "after-fix" }, "Remove this update’s pictures and videos first, then delete it.", 409),
+  /* An update's words are screened before they are saved, from the page, the API and a deploy's
+     notes alike, since 7 Dec 2026. A link and a refused label are the writer's to fix; no
+     answer from the screening is ours, and asking again is the fix.
+     Each sentence here is the general one: the site names the address or the reason. */
+  update_link: say({ exit: 2, retry: "after-fix" }, "Links aren’t allowed in updates. Take the address out and save again.", 422),
+  update_refused: say({ exit: 2, retry: "after-fix" }, "This update didn’t pass our check. Reword it and save again.", 422),
+  update_unchecked: say({ exit: 5, retry: "later" }, "We couldn’t check this update just now, so it wasn’t saved. Try again in a minute.", 503),
   invalid_handle: { exit: 2, retry: "after-fix", status: 400 }, handle_unavailable: { exit: 2, retry: "after-fix", status: 409 },
   handle_unchanged: say({ exit: 2, retry: "never" }, "That is already your handle.", 409),
   /* Withdrawing a jam entry and putting it back from the creator API (lib/platform/
@@ -463,6 +545,12 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   text_policy_blocked: say(game, "Text in this upload crossed a text check's threshold. The text finding names the question. Change that text, then deploy again."),
   upload_hash_mismatch: say(game, "The uploaded archive does not match the hash this deploy declared, so it was not checked. Run opengame deploy again from a fresh build."),
   candidate_unavailable: say(ours, "We could not prepare a release from this upload in time. The failure was on our side. Run opengame deploy later to try again."),
+  /* The database refused a release this server had prepared, which no retry changes, so the
+     deploy ends at once by name (20261207233000) rather than waiting out its six hours. Ours
+     every time: the manifest passed the checks before them. */
+  metadata_selection_mismatch: say(ours, "We could not prepare a release from this upload: our server and database read its opengame.json differently. The failure was on our side. Run opengame deploy later to try again."),
+  invalid_candidate: say(ours, "We could not prepare a release from this upload: our database refused the details our server read from it. The failure was on our side. Run opengame deploy later to try again."),
+  invalid_candidate_genre: say(ours, "We could not prepare a release from this upload: our database does not know the genre our server accepted from it. The failure was on our side. Run opengame deploy later to try again."),
   /* A stale deploy keeps the website's fields, and a cover the website held is imported
      with them. Since 30 Oct 2026 nobody supplies a cover, so the way past a missing one is
      to go ahead without it: --metadata=local carries no website-only picture, and OpenGame

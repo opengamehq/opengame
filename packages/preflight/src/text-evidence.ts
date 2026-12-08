@@ -1,5 +1,6 @@
 import { parseScript } from './script-source';
-import { parse as parseHtml, type DefaultTreeAdapterTypes } from 'parse5';
+import type { DefaultTreeAdapterTypes } from 'parse5';
+import { parseDocument } from './html-source';
 import { LIMITS, compiledCredentialPatterns } from '@opengame/shared';
 import type { PreflightFile, PreflightResult } from './index';
 import { compressedBrowserAsset } from './names';
@@ -90,7 +91,11 @@ export async function collectTextEvidence(files: PreflightFile[], preflight: Pre
   };
   const html = (path: string, source: string) => {
     let inspected = true;
-    const pending: DefaultTreeAdapterTypes.Node[] = [parseHtml(source)];
+    /* The bounded parse (html-source.ts). A page past it is not evidence, and says so with
+       the reason a document over the text budget always gave. */
+    const document = parseDocument(source);
+    if (!document) { fail('source_limit'); return false; }
+    const pending: DefaultTreeAdapterTypes.Node[] = [document];
     while (pending.length) {
       const n = pending.pop()!;
       if ('tagName' in n) {
@@ -109,7 +114,9 @@ export async function collectTextEvidence(files: PreflightFile[], preflight: Pre
         if ('content' in n) pending.push((n as DefaultTreeAdapterTypes.Template).content);
       }
       if ('value' in n) add(path, 'html-text', n.value);
-      if ('childNodes' in n) pending.push(...[...n.childNodes].reverse());
+      // A loop, not a spread: a spread passes each child as an argument, and a node with a
+      // few hundred thousand children overflowed the stack.
+      if ('childNodes' in n) for (let i = n.childNodes.length - 1; i >= 0; i--) pending.push(n.childNodes[i]!);
     }
     return inspected;
   };

@@ -257,8 +257,10 @@ test("the begin body is sent as it always was below bodyBytesMax, and gzipped ab
   const limits = { sentMax: LIMITS.platform.incrementalUpload.bodyBytesMax, decodedMax: LIMITS.platform.incrementalUpload.assetPlanBodyBytesMax };
   const small = { delivery: LARGE, assets: [{ path: "a.pak", sha256: "0".repeat(64), byteSize: 1 }] };
   assert.deepEqual(encodeJsonBody(small, limits), { body: JSON.stringify(small) });
-  // The lane's largest plan, with random digests (the part that does not compress).
-  const assets = Array.from({ length: LIMITS.platform.largeGameAssets.fileCountMax }, (_, index) =>
+  // A plan of 40,000 rows with random digests (the part that does not compress): larger than any
+  // lane admits since its counts became what its scan clock covers (7 Dec 2026), so the encoding
+  // is held to its own caps rather than to one lane's.
+  const assets = Array.from({ length: 40_000 }, (_, index) =>
     ({ path: `main/zone/sub${index % 97}/chunk_${String(index).padStart(5, "0")}.ff`, sha256: randomBytes(32).toString("hex"), byteSize: 1048576 + index }));
   const large = encodeJsonBody({ delivery: LARGE, assets }, limits);
   assert.equal(large.encoding, "gzip");
@@ -449,3 +451,15 @@ test("check asks whether the creator's plan admits the build, as the server does
   await assert.rejects(createUnityArchive(join(root, "stamp"), manifest as never, quiet, join(root, "stamp"), "kaigen-assets.json", { unityOnly: false }),
     (error: { code?: string; message?: string }) => error.code === "unity_assets_plan" && /not recognised as a Kaigen export/.test(error.message ?? ""));
 }));
+
+test("a plan names the large-game lane's count of files and no more, for any account (7 Dec 2026)", () => {
+  /* The allowance is the server's word for the account (bootstrap externalAssetAllowance, read by
+     deploy.ts serverLimits); the server holds every plan to the count it resolves itself. Since 7 Dec
+     2026 the lane's count is what its scan clock covers, the same for an admin. */
+  const count = LIMITS.platform.largeGameAssets.fileCountMax;
+  const plan = (n: number) => ({ delivery: LARGE, assets: Array.from({ length: n }, (_, index) => `data/${String(index).padStart(6, "0")}.bin`) });
+  for (const allowance of [undefined, "standard", "admin"] as const) {
+    assert.equal(parseAssetPlan(plan(count), false, allowance).paths.length, count);
+    assert.throws(() => parseAssetPlan(plan(count + 1), false, allowance), { code: "unity_assets_plan" });
+  }
+});

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.15
+
+- Every version that goes live now gets an entry on the game's Updates tab, and `opengame deploy`
+  can say what changed: `--notes "..."` or `--notes-file CHANGES.md` for the notes (Markdown,
+  up to 4,000 characters, no links) and `--update-title "..."` for a short headline. A person
+  at a terminal deploying a new version is asked for both once the build is done. The words
+  are checked before anything uploads, and refused ones say why.
+- Versions are numbered MAJOR.MINOR.PATCH. A deploy is a major version (3.0, then 4.0) unless
+  it says `--minor` (3.1) or `--patch` (3.0.1); a person at a terminal is asked which. Passing
+  both is refused with `conflicting_flags`.
+
 ## 0.13.14
 
 - `opengame jam sponsors` changes which sponsor tracks a game already in the jam is in, with no

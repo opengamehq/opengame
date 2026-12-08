@@ -586,12 +586,12 @@ export function mascotDrawnBox(look: MascotLook, size: number, dark = false): Ma
   if (drawnBoxes.has(paths)) return drawnBoxes.get(paths) ?? null;
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (const { d } of paths) {
-    for (const run of d.matchAll(/M(\d+) (\d+)h(\d+)/g)) {
-      const x = Number(run[1]), y = Number(run[2]), width = Number(run[3]);
+    for (const run of d.matchAll(/M(\d+) (\d+)h(\d+)(?:v(\d+))?/g)) {
+      const x = Number(run[1]), y = Number(run[2]), width = Number(run[3]), height = run[4] ? Number(run[4]) : 1;
       if (x < left) left = x;
       if (x + width > right) right = x + width;
       if (y < top) top = y;
-      if (y + 1 > bottom) bottom = y + 1;
+      if (y + height > bottom) bottom = y + height;
     }
   }
   const box = left === Infinity ? null : { left, top, right, bottom };
@@ -601,7 +601,9 @@ export function mascotDrawnBox(look: MascotLook, size: number, dark = false): Ma
 
 /**
  * The still character as SVG paths, one per colour, each a run-length list of
- * one-cell-tall rectangles in a `0 0 size size` box covering `mascotFrame(look)`.
+ * merged axis-aligned rectangles in a `0 0 size size` box covering `mascotFrame(look)`.
+ * Vertically adjacent identical runs are merged into taller rectangles to cut SVG byte size
+ * while remaining pixel-identical to cell-by-cell rendering.
  * Memoised: the same creator is drawn on every card they have.
  *
  * `pose` draws one frame of the live face instead of the still one, for a face that
@@ -626,12 +628,37 @@ export function mascotPaths(look: MascotLook, size: number, dark: boolean, pose:
   const cell = frame.span / size;
   const dither = size >= 32;
   const hit = mascotSurface();
-  const runs = new Map<string, string>();
+  /* Maintain colour insertion order while merging vertically identical horizontal runs
+     (same fill, start x, and width) across consecutive rows into single tall rectangles. */
+  const runs = new Map<string, string[]>();
+  type ActiveRun = { fill: string; x: number; w: number; top: number; height: number };
+  let active = new Map<string, ActiveRun>();
+  const emit = (r: ActiveRun) => {
+    let parts = runs.get(r.fill);
+    if (!parts) {
+      parts = [];
+      runs.set(r.fill, parts);
+    }
+    parts.push(`M${r.x} ${r.top}h${r.w}v${r.height}H${r.x}z`);
+  };
   for (let j = 0; j < size; j += 1) {
+    const next = new Map<string, ActiveRun>();
     let start = 0;
     let current: string | null = null;
     const flush = (end: number) => {
-      if (current !== null && end > start) runs.set(current, `${runs.get(current) ?? ""}M${start} ${j}h${end - start}v1h-${end - start}z`);
+      if (current === null || end <= start) return;
+      const w = end - start;
+      /* Reserve colour slot in first-seen top-to-bottom order so paint order stays deterministic. */
+      if (!runs.has(current)) runs.set(current, []);
+      const runKey = `${start}:${w}:${current}`;
+      const prev = active.get(runKey);
+      if (prev) {
+        prev.height += 1;
+        next.set(runKey, prev);
+        active.delete(runKey);
+      } else {
+        next.set(runKey, { fill: current, x: start, w, top: j, height: 1 });
+      }
     };
     for (let i = 0; i <= size; i += 1) {
       let fill: string | null = null;
@@ -645,8 +672,11 @@ export function mascotPaths(look: MascotLook, size: number, dark: boolean, pose:
         start = i;
       }
     }
+    for (const finished of active.values()) emit(finished);
+    active = next;
   }
-  const paths = [...runs].map(([fill, d]) => ({ fill, d }));
+  for (const finished of active.values()) emit(finished);
+  const paths = [...runs].map(([fill, parts]) => ({ fill, d: parts.join("") }));
   remember(key, paths);
   return paths;
 }

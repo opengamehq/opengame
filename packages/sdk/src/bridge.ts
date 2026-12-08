@@ -5,7 +5,11 @@ import { legacyRoomBridge, roomRequest } from './legacy-multiplayer.js';
 
 declare const __BRIDGE_CONFIG__: { argsBytesMax: number };
 
-export type BridgeEvent = 'player' | 'pause' | 'mute' | 'fullscreen';
+/** Events the handler gets as `kind` 'event' with id 0. `player` is the `Player` as
+ * JSON. `signingIn` is true while a finished sign-in is passed to the game, and false
+ * once the account came as a `player` event or the hand-over failed. `pause`, `mute`
+ * and `fullscreen` are the page's current state. All but `player` are booleans. */
+export type BridgeEvent = 'player' | 'signingIn' | 'pause' | 'mute' | 'fullscreen';
 /** Operations accepted by `request`. Achievement calls use the same published-game
  * session as `og.achievements`; native adapters receive their results as JSON. */
 export type BridgeOperation = 'init' | 'track' | 'openLink' | 'fullscreen' | 'signIn' | 'invite.code' | 'invite.link'
@@ -17,8 +21,8 @@ export type BridgeHandler = (kind: 'result' | 'event', id: number, name: string,
  * validation stays in the core. */
 export interface OpenGameBridge {
   readonly version: string;
-  /** Replaces the previous handler; current player, pause, mute and fullscreen
-   * state is replayed immediately. */
+  /** Replaces the previous handler; current player, sign-in progress, pause, mute and
+   * fullscreen state is replayed immediately. */
   setHandler(handler: BridgeHandler | null): void;
   /** Always returns before its result handler runs, including malformed calls.
    * Results use the core's { ok, value } / { ok: false, error, reason? } shape. */
@@ -67,6 +71,8 @@ export function createBridge(client: OpenGameClient): OpenGameBridge {
   };
   const snapshot = (name: BridgeEvent, value: unknown) => { current.set(name, value); emit('event', 0, name, value); };
   client.player.onChange(value => snapshot('player', value));
+  /* A core from before 0.5.2 has no sign-in progress to report. Not the game's use either. */
+  if (client.player.onSigningIn) { const watch = () => client.player.onSigningIn(value => snapshot('signingIn', value)); if (client.hush) client.hush(watch); else watch(); }
   /* The bridge listens for every native game, so these are not counted as the game's use.
      A core from before SDK 0.5.1 counts nothing and has no hush. */
   const listen = () => { client.onPause(value => snapshot('pause', value)); client.audio.onHostMute(value => snapshot('mute', value)); };

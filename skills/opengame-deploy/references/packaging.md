@@ -23,9 +23,9 @@ the platform and is not one of the game's files.
 
 ## Games past the archive limits
 
-A decompilation, mod or recompilation with gigabytes of game data can send its large
-files outside the archive on the `large-game-v1` plan: at most
-12 GiB in 32,768
+A game with gigabytes of data, from any engine or none (a decompilation, a mod, a big
+Kaigen game), can send its large files outside the archive on the `large-game-v1` plan: at most
+6 GiB in 4,608
 files, and 1 GiB for one file. The archive keeps the
 limits above. The plan is open to every active account, and `opengame deploy` chooses it by
 itself for a build past the ordinary limits, the same as `--external-assets auto`.
@@ -35,7 +35,8 @@ Write `{"delivery": "large-game-v1", "assets": "auto"}` to a file and pass it as
 CLI sends every file of 1 MiB
 or more separately, then the largest of the rest until the archive fits. HTML, JavaScript,
 CSS, XML, SVG, wasm, web manifests, SWF and PDF stay in the archive, and so does
-`opengame.json`. A Kaigen build uses `kaigen-assets-v1` instead.
+`opengame.json`. A Kaigen build on this plan needs Kaigen's licence stamp in its `.wasm`, as on
+`kaigen-assets-v1`, and its textures are reviewed the same way.
 
 ## Credentials
 

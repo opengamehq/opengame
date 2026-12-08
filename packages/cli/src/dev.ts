@@ -325,7 +325,7 @@ export async function devCommand(root: string, flags: Record<string, string | bo
   if (!Number.isInteger(port) || port < 0 || port > 65535 || (flags.port !== undefined && !/^\d+$/.test(String(flags.port)))) throw new CliError("port_invalid", "Use --port with an integer from 0 to 65535. Zero selects a free port.", 2);
   const folder = await outputFolder(root, manifest);
   const planPath = flags["external-assets"];
-  const plan = typeof planPath === "string" ? await selectAssetPlan(folder, root, planPath, { unityOnly: false }) : undefined;
+  const plan = typeof planPath === "string" ? await selectAssetPlan(folder, root, planPath, { unityOnly: false, allowance: await (await import("./deploy")).localAssetAllowance() }) : undefined;
   const external: DevExternalAssets | undefined = plan && { root: plan.sourceRoot, identity: plan.sourceIdentity, delivery: plan.delivery,
     paths: new Set(plan.paths), fileBytes: plan.limits.fileBytesMax };
   const snapshot = await devSnapshot(folder, external);

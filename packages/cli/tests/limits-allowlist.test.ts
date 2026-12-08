@@ -120,3 +120,19 @@ test("the values the CLI does read still arrive", async () => {
   for (const value of [values.checks[1].hint, values.platform.apiVersion, values.handle.pattern])
     assert.ok(cli.includes(String(value).slice(0, 40)) || cli.includes(JSON.stringify(value).slice(1, 41)), `${String(value).slice(0, 40)} missing from cli.mjs`);
 });
+
+/* The admin counts on large-game-v1 (4 Dec 2026) reach the built CLI. Without them on the list
+   build.mjs dropped them, largeAssetLimits(kind, "admin") in dist found no number and answered
+   the creator's counts, and an admin's published CLI capped plans at 30,000 while every
+   source-run test passed (review of the change). */
+test("the built CLI carries large-game-v1's file counts", async () => {
+  // Since 7 Dec 2026 the lane has no admin counts: its counts are what its scan clock covers, for
+  // every account. The CLI must still carry the counts it has.
+  const list = JSON.parse(await readFile(new URL("../src/limits-allowlist.json", import.meta.url), "utf8")) as { paths: string[] };
+  for (const field of ["fileCountMax", "combinedFileCountMax"]) assert.ok(list.paths.includes(`platform.largeGameAssets.${field}`), field);
+  assert.equal(list.paths.some(path => path.startsWith("platform.largeGameAssets.admin")), false);
+  const bundle = await readFile(join(dist, "cli.mjs"), "utf8");
+  const combined = values.platform.largeGameAssets.combinedFileCountMax;
+  // esbuild writes 12000 as 12e3.
+  assert.match(bundle, new RegExp(`combinedFileCountMax"?\\s*:\\s*(${combined}|${combined / 1000}e3)\\b`));
+});

@@ -1,8 +1,11 @@
-import { LARGE_ASSET_DELIVERY, isLargeAssetPath, largeAssetLimits, largeAssetPlan, largeAssetPlanAdmits, validateLargeAssetFiles, type LargeAssetFile } from "@opengame/shared/large-assets";
+import { LARGE_ASSET_DELIVERY, isLargeAssetPath, largeAssetLimits, largeAssetPlan, largeAssetPlanAdmits, largeAssetStampsOwed, validateLargeAssetFiles, type LargeAssetAllowance, type LargeAssetFile } from "@opengame/shared/large-assets";
 import { bootDownloadFindings, engineFindings, encryptedPckFindings, engineArchiveShapeFindings, engineRuntimeUrl, sourceUsesThreads, withGodotPckVersion } from "./engine-findings";
 import { defoldCustomKeyFindings } from "./defold-archive";
 import { nameFindings, compressedBrowserAsset, canonicalName, precompressedAsset } from "./names";
 import { modulePathAnalysis } from "./module-paths";
+import { SCRIPT_LIMITS, scriptFacts, type ScriptRefusal } from "./script-source";
+import { inlineScripts, pageFacts } from "./html-source";
+import { RUN_BUDGET, sharingReadings } from "./parse-run";
 import { redactFinding } from "./diagnostic-text";
 import { nativeBuild, nativeBuildWords } from "./native-build";
 import { defoldArchivePrefix, defoldEngineWasm, detectEngine, detectedIds, engineFileKind, godotLoadPath, godotLocated, licenceStamps, wasmModule, withRawRuntimeEvidence, type WasmModule, engineDefault, ENGINE_DEFAULT_ORIGINS, ENGINE_DEFAULT_REFS, ENGINE_NAMES, type EngineDefault, type EngineId, type EngineReport, type Site } from "./engines";
@@ -358,6 +361,10 @@ export interface PreflightOptions {
   /** The plan kind (limits.json largeAssetPlans) the two fields above belong to. Absent
    * means unity-assets-v1, the kind that existed before this field. */
   externalDelivery?: string;
+  /** Which file counts the plan is held to: "admin" for a plan the server admitted at the
+   * admin allowance (large-game-v1's adminFileCountMax, 4 Dec 2026), which the pipeline reads
+   * from the frozen plan and the CLI from bootstrap. Absent means "standard". */
+  externalAllowance?: LargeAssetAllowance;
   /**
    * The manifest's `requires`, from a caller that read opengame.json itself. The CLI
    * leaves the manifest out of the files it hands this check (and out of the archive), so
@@ -428,14 +435,20 @@ async function compressedSiblingFindings(kept: PreflightFile[], reading: Preflig
     detail: `Browsers that accept the compressed copy would get a different file from the one that was checked. Recompress it from ${plain}, or remove it.` }];
 }
 
-export async function preflight(
+export function preflight(input: PreflightFile[], options: PreflightOptions = {}): Promise<PreflightResult> {
+  // Each page and script is read once for every rule that asks (parse-run.ts).
+  return sharingReadings(() => preflightRules(input, options));
+}
+
+async function preflightRules(
   input: PreflightFile[],
   options: PreflightOptions = {},
 ): Promise<PreflightResult> {
   const findings: Finding[] = [];
   const externalPaths = options.externalPaths ?? [];
   const delivery = options.externalDelivery ?? LARGE_ASSET_DELIVERY;
-  const lane = largeAssetLimits(delivery);
+  const allowance = options.externalAllowance ?? "standard";
+  const lane = largeAssetLimits(delivery, allowance);
   if (!lane || !Array.isArray(externalPaths) || externalPaths.length > lane.fileCountMax ||
       externalPaths.some(path => !withinPathByteLimit(path)) ||
       externalPaths.some(path => !isLargeAssetPath(path, delivery)) ||
@@ -454,7 +467,7 @@ export async function preflight(
   const oversizedAssetPath = Array.isArray(options.externalAssets) &&
     options.externalAssets.some(row => typeof row?.path === "string" && !withinPathByteLimit(row.path));
   const externalAssets = oversizedAssetPath ? null :
-    options.externalAssets === undefined ? [] : validateLargeAssetFiles(options.externalAssets, delivery);
+    options.externalAssets === undefined ? [] : validateLargeAssetFiles(options.externalAssets, delivery, allowance);
   const external = new Map((externalAssets ?? []).map(row => [row.path, row]));
   // How many inputs carry each path at each size, counted once: a search per planned
   // asset was 170 million comparisons for OG Clash's 13,068 files.
@@ -833,6 +846,47 @@ export async function preflight(
 
   const modules = modulePathAnalysis(inBudget.flatMap((file, i) => texts[i] == null ? [] : [{ path: file.path, text: texts[i]! }]), new Set(kept.map(file => file.path)));
   findings.push(...modules.findings);
+  /* A SCRIPT TOO LARGE TO READ IS NAMED, NOT PASSED OVER. Three rules read a script's
+     syntax: module paths (its imports), the desktop check (a portrait lock, its
+     listeners) and the modal dialog note. One reading holds a bounded number of nodes
+     (script-source.ts, SCRIPT_LIMITS), and past it those rules have no answer for that
+     script. The desktop check then ends inconclusive, as it does for a script acorn
+     cannot parse, and this says which file and what went unread. A warning, because
+     everything that reads the text still ran: origins, the policy patterns, references,
+     engine detection. A page too large to read at all is refused instead, by module
+     paths above. */
+  const unparsed = new Map<string, ScriptRefusal>(modules.unparsed);
+  for (const [i, file] of inBudget.entries()) {
+    const text = texts[i];
+    if (text == null || unparsed.has(file.path)) continue;
+    const sourcePath = compressedBrowserAsset(file.path)?.path ?? file.path;
+    const scripts = /\.[cm]?js$/i.test(sourcePath) ? [text] : /\.html?$/i.test(sourcePath) ? inlineScripts(pageFacts(text)) : [];
+    for (const script of scripts) {
+      const facts = scriptFacts(script);
+      if (facts.state === "too-large") { unparsed.set(file.path, facts.why ?? "statement"); break; }
+    }
+  }
+  if (unparsed.size) {
+    /* Three ways a script goes unread, and the finding says which, because what the
+       creator can do differs. One statement past what a reading holds is that script's
+       alone. The other two are the check's, counted over every script of the game
+       (parse-run.ts, RUN_BUDGET): once either is spent, every script still to come is
+       named here, in the order the rules reached them. */
+    const [first, ...rest] = [...unparsed.keys()].sort();
+    const whys = new Set(unparsed.values());
+    const many = unparsed.size > 1;
+    const title = whys.has("time") ? (many ? `${unparsed.size} files have code the check ran out of time to read.` : `${first} has code the check ran out of time to read.`)
+      : whys.has("total") ? (many ? `${unparsed.size} files have code the check did not read, because this game has more than it reads.` : `${first} has code the check did not read, because this game has more than it reads.`)
+      : many ? `${unparsed.size} files have more code than the check reads in one script.` : `${first} has more code than the check reads in one script.`;
+    const why = whys.has("time") ? `The check gives itself ${Math.round(RUN_BUDGET.ms / 1000)} seconds to read a game's pages and scripts, and this game used them first. `
+      : whys.has("total") ? `The check reads ${SCRIPT_LIMITS.nodes.toLocaleString("en-GB")} syntax nodes of JavaScript across a game, about 60 MB of minified code, and this game has more. `
+      : "";
+    const fix = whys.has("time") || whys.has("total")
+      ? "To have every script read, leave out scripts the game does not load, or move large data out of scripts into JSON files the game loads."
+      : "To have it read in full, split the script into smaller files, or move large data out of it into a JSON file the game loads.";
+    findings.push({ code: "script-not-parsed", severity: "warning", path: first, ...(rest.length ? { more: rest.slice(0, 9) } : {}), title,
+      detail: `${why}${many ? "Their" : "Its"} imports were not followed, and ${many ? "they were" : "it was"} not checked for a portrait lock or for keyboard and mouse controls. Everything else was checked, and the playtest checks that the game starts. ${fix}` });
+  }
   /* The entry document only. A level editor beside the game that loads its own `.ts` is
      not what a player opens, and refusing the game for it would be refusing the wrong
      page. The root has been applied by now, so the entry is at the top whatever case its
@@ -1000,30 +1054,31 @@ export async function preflight(
      uploading 3 GiB. */
   const plan = largeAssetPlan(delivery);
   const keptPaths = new Set(kept.map(file => file.path));
-  /* An anyEngine plan (large-game-v1) admits a build whatever it is, or nothing, unless it
-     carries an engine whose own lane asks for a statement; the boot text must still have
-     been read completely, or "no Kaigen here" would be a guess. A licence stamp counts as
-     that engine whatever detection said: a review of 27 Oct 2026 hid a real Kaigen export
-     from detection by quoting one glue key and renaming its worker to .cjs, and the stamp
-     was still in its wasm. */
+  /* An anyEngine plan (large-game-v1) admits a build whatever it is, or nothing; the boot
+     text must still have been read completely, or "no Kaigen here" would be a guess, and a
+     Kaigen build there owes Kaigen's licence stamp (largeAssetStampsOwed). A licence stamp
+     counts as its engine whatever detection said: a review of 27 Oct 2026 hid a real Kaigen
+     export from detection by quoting one glue key and renaming its worker to .cjs, and the
+     stamp was still in its wasm. */
   const claimed = new Set<string>([...engineIds, ...licences]);
   /* A plan that names its engines admits on detection alone, as the scan does
      (engine_archives.py). Until 18 Nov 2026 the stamp counted here too, so a Kaigen 0.7.1
      build that neither reader recognised passed this check and was refused on the server
-     (deployment d3815c51). The stamp still counts against a plan that refuses an engine. */
+     (deployment d3815c51). */
   const admitting = plan?.anyEngine ? claimed : new Set<string>(engineIds);
+  const owed = largeAssetStampsOwed(delivery, admitting).filter(stamp => !licences.includes(stamp));
   if (external.size && (!plan || !largeAssetPlanAdmits(delivery, admitting) || !completeEngineText || strippedRoot ||
       externalAssets!.some(row => !keptPaths.has(row.path)))) {
-    const refused = plan?.anyEngine ? [...claimed].filter(id => (plan.refusedEngines ?? []).includes(id)) : [];
     const names = (plan?.engines ?? []).map(id => id[0]!.toUpperCase() + id.slice(1)).join(" or ");
     findings.push({ code: delivery === LARGE_ASSET_DELIVERY ? "external-assets-unity-required" : "external-assets-engine-required", severity: "blocker",
-      title: refused.length
-        ? `This is a ${ENGINE_NAMES[refused[0] as EngineId] ?? refused[0]} export, so its external assets go through that engine's own asset plan, not ${delivery}.`
-        : `External assets require a completely inspected ${names || "supported"} boot tree.` });
-  } else if (external.size && plan?.licenceStamp && !licences.includes(plan.licenceStamp)) {
+      title: `External assets require a completely inspected ${names || "supported"} boot tree.` });
+  } else if (external.size && owed.length) {
+    const engine = ENGINE_NAMES[owed[0] as EngineId] ?? owed[0];
     findings.push({ code: "external-assets-licence-required", severity: "blocker",
       title: "None of the boot .wasm files has the engine's licence stamp.",
-      detail: "This upload route is for licensed engine exports. Upload the build the engine produced, with its .wasm unchanged." });
+      detail: plan?.licenceStamp === owed[0]
+        ? "This upload route is for licensed engine exports. Upload the build the engine produced, with its .wasm unchanged."
+        : `This build is a ${engine} export, which needs ${engine}'s licence stamp on any asset plan. Upload the build the engine produced, with its .wasm unchanged.` });
   }
   // Name admission follows detection: a configured suffix permits a parser only
   // for its engine, and the archive stage still inspects the actual bytes. Detection
@@ -1099,6 +1154,12 @@ export async function preflight(
     }
 
     const sourcePath = compressedBrowserAsset(file.path)?.path ?? file.path;
+    /* A page past what the check reads is already refused by name (module-paths.ts,
+       unreadable-file). The rules below each lay the page out again to read it, and a
+       page that size twice over is more than the check is given: a 300 MB page ended the
+       whole run on 5 Dec 2026, which the scan records as an outage of ours. So they wait
+       for the page that replaces this one. */
+    if (/\.html?$/i.test(sourcePath) && pageFacts(text).state === "too-large") continue;
     const inert = COMMENTABLE.test(sourcePath) ? inertRanges(sourcePath, text) : [];
     let views: AssembledView[] = [];
     try {

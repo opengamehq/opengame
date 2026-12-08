@@ -47,6 +47,12 @@ export const incrementalDeploySchema = z.strictObject({
   files: incrementalFilesSchema,
   source: deploySourceSchema.optional(),
   provisional: deployProvisionalSchema.optional(),
+  /* What changed in this version, for the game's Updates tab (`opengame deploy --notes`). Kept in
+     the operation's request, and the database copies it onto the version's update when the
+     version first goes live (20261207233500_game_updates.sql). */
+  notes: z.string().max(LIMITS.gameUpdates.cliNotesMax).optional(),
+  /* Its short headline (`opengame deploy --update-title`), stored and copied the same way. */
+  updateTitle: z.string().max(LIMITS.gameUpdates.titleMax).optional(), release: z.enum(["major", "minor", "patch"]).optional(),
 }).superRefine((value, ctx) => {
   if (value.fileCount !== value.files.length || value.byteSize !== incrementalArchiveBytes(value.files)) ctx.addIssue({ code: "custom", message: "The archive size and file count must match the canonical file manifest." });
 });

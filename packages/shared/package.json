@@ -20,6 +20,7 @@
     "./avatar-look": "./src/avatar-look.js",
     "./lobby-configuration": "./src/lobby-configuration.ts",
     "./lobby-configuration-wire": "./src/lobby-configuration-wire.js",
+    "./video": "./src/video.ts",
     "./serving-inventory": "./src/serving-inventory.ts",
     "./large-assets": "./src/large-assets.ts",
     "./runtime-contracts": "./src/runtime-contracts.ts",
@@ -37,7 +38,10 @@
     "./genre-games.json": "./genre-games.json",
     "./genre-games": "./src/genre-games.ts",
     "./launch-clock": "./src/launch-clock.ts",
-    "./launch.json": "./launch.json"
+    "./launch.json": "./launch.json",
+    "./gallery": "./src/gallery.ts",
+    "./gallery-measure": "./src/gallery-measure.ts",
+    "./image-header": "./src/image-header.ts"
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts"

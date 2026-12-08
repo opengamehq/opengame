@@ -1,6 +1,9 @@
 export const CREATOR_TOKEN_PATTERN = /^(oga|ogt)_([0-9a-f]{16})_([A-Za-z0-9_-]{43})(?![\s\S])/;
 
-export const TOKEN_SCOPES = ["read", "deploy", "submit"] as const;
+/* `media` changes a game's page (banner, share image, gallery) and ships no build, so a creator can
+   hand a marketing tool or an agent a token for the page alone. A `deploy` token holds it too
+   (below), so every token made before it existed can still set its game's page. */
+export const TOKEN_SCOPES = ["read", "deploy", "submit", "media"] as const;
 export type TokenScope = typeof TOKEN_SCOPES[number];
 export type PlatformAction = TokenScope | "certify" | "tokens" | "account" | "preview";
 export type Principal =
@@ -15,5 +18,6 @@ export function hasAuthority(principal: Principal, action: PlatformAction, gameI
   if (action === "certify" || action === "tokens" || action === "account") return false;
   if (principal.gameId !== null && principal.gameId !== gameId) return false;
   if (action === "preview") return principal.origin === "device" && principal.scopes.includes("read");
+  if (action === "media") return principal.scopes.includes("media") || principal.scopes.includes("deploy");
   return principal.scopes.includes(action);
 }

@@ -119,7 +119,7 @@ test("same boot with different assets has a different saved identity and changed
 test("a large plan's saved state reads back", async () => temporary(async root => {
   const boot = canonicalArchive([["index.html", Buffer.from("game")]])!;
   const request = { byteSize: boot.bytes.length, sha256: digest(boot.bytes), fileCount: 1, manifest, metadataRevision: null, metadata: "preserve" as const };
-  const assets = Array.from({ length: 12000 }, (_, index) => ({ path: `cooked/og_clash/models/part_${String(index).padStart(5, "0")}/mesh_lod0.page000.hza`,
+  const assets = Array.from({ length: 8990 }, (_, index) => ({ path: `cooked/og_clash/models/part_${String(index).padStart(5, "0")}/mesh_lod0.page000.hza`,
     byteSize: 1000 + index, sha256: digest(Buffer.from(String(index))) }));
   const delivery = "kaigen-assets-v1";
   await withProject(root, "https://example.test", async (state, save) => {
@@ -128,7 +128,7 @@ test("a large plan's saved state reads back", async () => temporary(async root =
     await save();
   });
   assert.ok((await stat(join(root, ".opengame/project.json"))).size > LIMITS.platform.http.responseBytesMax);
-  assert.equal((await readProject(root, "https://example.test")).deploy?.unityAssets?.assets.length, 12000);
+  assert.equal((await readProject(root, "https://example.test")).deploy?.unityAssets?.assets.length, 8990);
 }));
 
 function uploadFixture() {

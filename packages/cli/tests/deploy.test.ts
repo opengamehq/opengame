@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { unzipSync } from "fflate";
 import { createArchive } from "../src/archive";
+import { releaseAnswer } from "../src/deploy";
 import { withProject } from "../src/project";
 import { Output } from "../src/output";
 import { LIMITS } from "@opengame/shared";
@@ -86,7 +87,7 @@ test("dry-run rejects manifest secrets and uses the actual packaging checks", as
       .split("\n").filter(Boolean).map(line => JSON.parse(line));
     const notices = events.filter(event => event.type === "notice" && event.code === "cover_ignored");
     assert.equal(notices.length, 1);
-    assert.equal(notices[0].message, "OpenGame now makes your cover after approval, so the cover field in opengame.json is not used. You can remove it.");
+    assert.equal(notices[0].message, "The cover field in opengame.json is not used, so you can remove it. OpenGame draws your banner after approval. To use your own, run opengame banner set <file>, or add a page block to opengame.json and run opengame media sync.");
     assert.ok(!events.some(event => event.type === "notice" && event.code === "cover_included"));
     await assert.rejects(readFile(join(root, ".opengame", "project.json")), { code: "ENOENT" });
   } finally { await rm(root, { recursive: true, force: true }); }
@@ -268,6 +269,33 @@ test("first upload uses the checked snapshot while a retry still verifies the di
       });
     }
     assert.equal(puts, 1);
+  } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
+});
+
+test("a deploy refused by a screening outage is closed, so a retry without notes sends none", async () => {
+  const root = await mkdtemp(join(tmpdir(), "og-deploy-unchecked-"));
+  const requests: Record<string, unknown>[] = [];
+  const server = createServer(async (req, res) => {
+    if (replyBootstrap(req, res, token)) return;
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+    assert.equal(req.url, "/api/v1/deploys");
+    let body = ""; for await (const chunk of req) body += chunk;
+    requests.push(JSON.parse(body));
+    if (requests.length === 1) { res.statusCode = 503; res.end(JSON.stringify({ error: "update_unchecked", message: "We couldn't check this deploy's update just now, so nothing was uploaded." })); return; }
+    res.end(JSON.stringify({ operation: { id: "11111111-1111-4111-8111-000000000009", state: "ready", gameId: "22222222-2222-4222-8222-222222222222", releaseId: "33333333-3333-4333-8333-333333333333", error: null } }));
+  });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  const env = { ...process.env, OPENGAME_API_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}`, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" };
+  try {
+    await writeFile(join(root, "opengame.json"), JSON.stringify(manifest));
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Notes</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "Faster waves"], { env }).catch(() => undefined);
+    assert.equal(JSON.parse(await readFile(join(root, ".opengame/project.json"), "utf8")).deploy.terminal, true);
+    await run(process.execPath, [binary, "deploy", root, "--jsonl"], { env });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0]!.notes, "Faster waves");
+    assert.equal(requests[1]!.notes, undefined, "the retry packs a new request from its own flags");
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
 });
 
@@ -601,6 +629,65 @@ test("--wait and --no-wait together are refused before anything is built", async
     assert.equal(failure?.code, 2);
     assert.equal(JSON.parse(failure!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+/* `opengame deploy --notes` (6 Dec 2026): what changed in a version rides on the deploy's own
+   request, which the database copies onto the version's update when it goes live. Read before
+   anything is built, so a file that is missing or notes past the cap cost nothing. */
+test("--notes, --notes-file, --minor and --patch travel with the deploy, and notes past the cap are refused before a build", async () => {
+  const root = await mkdtemp(join(tmpdir(), "og-deploy-notes-"));
+  const requests: Record<string, unknown>[] = [];
+  let count = 0;
+  const server = createServer(async (req, res) => {
+    if (replyBootstrap(req, res, token)) return;
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+    let body = ""; for await (const chunk of req) body += chunk;
+    requests.push(JSON.parse(body)); count++;
+    res.end(JSON.stringify({ operation: { id: `11111111-1111-4111-8111-${String(count).padStart(12, "0")}`,
+      state: "ready", gameId: "44444444-4444-4444-8444-444444444444", releaseId: `22222222-2222-4222-8222-${String(count).padStart(12, "0")}`, error: null } }));
+  });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  const env = { ...process.env, OPENGAME_API_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}`, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" };
+  try {
+    await writeFile(join(root, "opengame.json"), JSON.stringify(manifest));
+    await writeFile(join(root, "index.html"), "<!doctype html><title>One</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "  - Faster waves\n- Calmer shake  "], { env });
+    assert.equal(requests[0]!.notes, "- Faster waves\n- Calmer shake");
+    await writeFile(join(root, "CHANGES.md"), "- Rebalanced Pacing: spaced-out waves\n- Chunkier Upgrades: fewer ranks\n");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Two</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes-file", join(root, "CHANGES.md"), "--update-title", "  Rebalanced pacing  "], { env });
+    assert.equal(requests[1]!.notes, "- Rebalanced Pacing: spaced-out waves\n- Chunkier Upgrades: fewer ranks");
+    assert.equal(requests[1]!.updateTitle, "Rebalanced pacing", "the headline travels beside the notes");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Three</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl"], { env });
+    assert.equal("notes" in requests[2]!, false, "an agent that says nothing sends nothing, and is not asked");
+    assert.equal("release" in requests[2]!, false, "and a deploy that says nothing is a major");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Four</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--patch"], { env });
+    assert.equal(requests[3]!.release, "patch");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Five</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--minor"], { env });
+    assert.equal(requests[4]!.release, "minor");
+    const kinds = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--minor", "--patch"], { env })
+      .then(() => null, (e: { code: number; stdout: string }) => e);
+    assert.equal(JSON.parse(kinds!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
+
+    const long = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "x".repeat(LIMITS.gameUpdates.cliNotesMax + 1)], { env })
+      .then(() => null, (e: { code: number; stdout: string }) => e);
+    assert.equal(long?.code, 2);
+    assert.equal(JSON.parse(long!.stdout.trim().split("\n").at(-1)!).code, "notes_too_long");
+    const both = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "a", "--notes-file", join(root, "CHANGES.md")], { env })
+      .then(() => null, (e: { code: number; stdout: string }) => e);
+    assert.equal(JSON.parse(both!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
+    assert.equal(requests.length, 5, "no refused run reached the server");
+  } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
+});
+
+test("the terminal's major, minor or patch question takes m and p, and anything else is a major", () => {
+  for (const [said, kind] of [["", "major"], ["m", "minor"], [" Minor ", "minor"], ["p", "patch"], ["PATCH", "patch"], ["y", "major"], ["major", "major"]] as const) {
+    assert.equal(releaseAnswer(said), kind, JSON.stringify(said));
+  }
 });
 
 test("--timeout on its own still waits, since a job that sets it asked how long to wait", async () => {

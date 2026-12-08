@@ -189,6 +189,8 @@ class Client {
   private playerValue: Player = emptyPlayer;
   private environment: Environment = Object.freeze({ embedded: false, connected: false, preview: false, sdkVersion: __SDK_CONFIG__.version, capabilities: Object.freeze([]) });
   private readonly playerListeners = new Set<Listener<Player>>();
+  private signing = false;
+  private readonly signingListeners = new Set<Listener<boolean>>();
   private readonly muteListeners = new Set<Listener<boolean>>();
   private readonly pauseListeners = new Set<Listener<boolean>>();
   private readonly fullscreenListeners = new Set<Listener<boolean>>();
@@ -202,9 +204,22 @@ class Client {
 
   get env(): Environment { return this.environment; }
   get capabilities(): readonly Capability[] { return this.environment.capabilities; }
-  /** Current player, sign-in action and subscription. `onChange` calls the listener
-   * immediately, then on player changes, and returns an unsubscribe function.
-   * Subscribe while loading to receive identity from the injected handshake. */
+  /** The current player, sign-in and its subscriptions. `id`, `handle`, `ogNumber`,
+   * `signedIn` and `avatar` describe who is playing now. `onChange` calls the listener
+   * immediately, then on each player change, and returns an unsubscribe function.
+   * Subscribe while loading to receive identity from the injected handshake.
+   *
+   * `requestSignIn()` asks the page to open its sign-in form. Call it from the player's
+   * press; without the `identity` capability it returns `unavailable`. The account
+   * comes later through `onChange`, without a reload, whether the player signed in
+   * from the game's button or the page's.
+   *
+   * `signingIn` is true from the moment the player finishes signing in until `onChange`
+   * has their account, which can take a few seconds, and false again if that hand-over
+   * fails. `onSigningIn` follows it as `onChange` follows the player: now, then on each
+   * change. `onChange` runs with the account before `onSigningIn` reports false.
+   *
+   * `stats()` returns the player's entry on each board in the game's manifest. */
   readonly player = (() => { const client = this; return {
     get id() { return client.playerValue.id; },
     get handle() { return client.playerValue.handle; },
@@ -212,6 +227,15 @@ class Client {
     get signedIn() { return client.playerValue.signedIn; },
     get avatar() { client.feature('avatar'); return client.playerValue.avatar ?? null; },
     onChange: (listener: Listener<Player>) => subscribe(this.playerListeners, listener, this.playerValue),
+    /** True from the moment the player finishes signing in on OpenGame until this game
+     * has their account through `onChange`, which can take a few seconds. Show it in the
+     * game's own words ("Signing you in"). False again if the hand-over fails, and the
+     * player is then as they were. */
+    get signingIn() { return client.signing; },
+    /** Calls the listener now with `signingIn`, then each time it changes, and returns an
+     * unsubscribe function. On a change to the account, `onChange` fires before this one
+     * says false, so a game can clear its notice once it has the new player. */
+    onSigningIn: (listener: Listener<boolean>) => (this.feature('sign_in'), subscribe(this.signingListeners, listener, this.signing)),
     /** The player's entry on each board the game declares, in one request: a career board's
      * running totals (XP, lifetime totals) as well as their best runs. Fails like a board read. */
     stats: (): Promise<Result<PlayerStats>> => this.boards.stats(),
@@ -530,8 +554,12 @@ class Client {
       if (!available.includes('leaderboards')) this.boards.cancel('leaderboards_unavailable');
       this.environment = Object.freeze({ ...this.environment, connected: true, preview, capabilities: Object.freeze(available) });
       if (JSON.stringify(player) !== JSON.stringify(this.playerValue)) { this.playerValue = player; notify(this.playerListeners, player); }
+      // The account has arrived, which is the end of signing in whatever the parent says next.
+      if (player.signedIn) this.setSigning(false);
       this.finish();
       this.reportReady();
+    } else if (data.type === 'sign-in-progress' && typeof data.pending === 'boolean') {
+      this.setSigning(data.pending);
     } else if (data.type === 'mute' && typeof data.muted === 'boolean' && this.muted !== data.muted) {
       this.muted = data.muted; notify(this.muteListeners, this.muted);
     } else if (data.type === 'activity' && typeof data.active === 'boolean') {
@@ -540,6 +568,10 @@ class Client {
       this.full = data.active; notify(this.fullscreenListeners, this.full);
     } else if (data.type === 'play') { this.held = false; this.finishPlayWaiters({ ok: true, value: undefined }); this.hostPaused = false; this.visibility(); }
   };
+  private setSigning(value: boolean) {
+    if (this.signing === value) return;
+    this.signing = value; notify(this.signingListeners, value);
+  }
   private reportReady = () => {
     if (this.readySent && !this.readyReported && (this.localMode || this.sessionToken) && this.capabilities.includes('analytics') && this.track('sdk_ready', { duration_ms: this.readyElapsed }).ok) this.readyReported = true;
     this.reportAttention();
@@ -690,7 +722,7 @@ class Client {
     this.win?.removeEventListener('keydown', this.firstInput, true);
     this.health?.stop();
     this.win?.document.removeEventListener('visibilitychange', this.visibility);
-    this.playerListeners.clear(); this.muteListeners.clear(); this.pauseListeners.clear(); this.fullscreenListeners.clear(); this.parentListeners.clear();
+    this.playerListeners.clear(); this.signingListeners.clear(); this.muteListeners.clear(); this.pauseListeners.clear(); this.fullscreenListeners.clear(); this.parentListeners.clear();
   }
 }
 export type OpenGameClient = Client;

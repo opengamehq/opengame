@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.3
+
+- `opengame-deploy` 1.1.20: a new version of a game already on OpenGame says what changed, with
+  `--update-title`, `--notes` or `--notes-file`, and `--minor` or `--patch` for its number (CLI
+  0.13.15). `opengame-all-in-one` 1.0.27 carries it.
+- `opengame-sdk` 1.0.17 and 1.0.18: a sign-in from the game finishes in the running game, and
+  the game shows "Signing you in" while the account is handed over. `opengame-all-in-one`
+  1.0.25 and 1.0.26 carry them.
+
 ## 1.8.2
 
 - `opengame-jam` 1.1.6 and `opengame-cli` 1.9.5: a game already in the jam joins or leaves

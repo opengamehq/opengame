@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { lock } from "proper-lockfile";
 import { LIMITS } from "@opengame/shared";
-import { LARGE_ASSET_DELIVERIES, LARGE_ASSET_DELIVERY, largeAssetInputText, largeAssetLimits, validateLargeAssetFiles } from "@opengame/shared/large-assets";
+import { LARGE_ASSET_DELIVERIES, LARGE_ASSET_DELIVERY, largeAssetInputText, largeAssetServedLimits, validateLargeAssetFiles } from "@opengame/shared/large-assets";
 import type { UnityAssetsState } from "./unity-assets";
 import { deployProvisionalSchema, manifestSchema, type DeployProvisional, type GameManifest } from "@opengame/protocol";
 import { CliError } from "./output";
@@ -32,7 +32,7 @@ export type Project = { version: 1; origin: string; gameId?: string; metadataRev
  * cap failed every resume, status and later deploy from that folder (27 Oct 2026). One entry is at most a full-length
  * path plus its hash, size and JSON punctuation; the request and the rest of the state fit in the response cap. */
 export const PROJECT_STATE_BYTES_MAX = LIMITS.platform.http.responseBytesMax
-  + Math.max(...LARGE_ASSET_DELIVERIES.map(kind => largeAssetLimits(kind)!.combinedFileCountMax)) * (LIMITS.bundle.pathBytesMax + 160);
+  + Math.max(...LARGE_ASSET_DELIVERIES.map(kind => largeAssetServedLimits(kind)!.combinedFileCountMax)) * (LIMITS.bundle.pathBytesMax + 160);
 const invalid = () => new CliError("project_state", "Could not read .opengame/project.json. Restore the local project file before retrying; it records the deploy needed to resume safely.");
 
 /**
@@ -73,9 +73,9 @@ function parse(value: unknown, origin: string): Project {
       const plan = state.deploy.unityAssets;
       const delivery = plan?.delivery ?? LARGE_ASSET_DELIVERY;
       if (!plan || delivery !== transport || (plan.delivery !== undefined && plan.delivery === LARGE_ASSET_DELIVERY) ||
-          !validateLargeAssetFiles(plan.assets, delivery) || typeof plan.sourceRoot !== "string" || !plan.sourceRoot.startsWith("/") ||
+          !validateLargeAssetFiles(plan.assets, delivery, "served") || typeof plan.sourceRoot !== "string" || !plan.sourceRoot.startsWith("/") ||
           plan.inputDigest !== createHash("sha256").update(largeAssetInputText(request, plan.assets, delivery)).digest("hex") ||
-          request.fileCount + plan.assets.length > largeAssetLimits(delivery)!.combinedFileCountMax) throw invalid();
+          request.fileCount + plan.assets.length > largeAssetServedLimits(delivery)!.combinedFileCountMax) throw invalid();
     } else if (state.deploy.unityAssets !== undefined) throw invalid();
   }
   // Old declared history is ignored. Only the completed operation matters for retries.

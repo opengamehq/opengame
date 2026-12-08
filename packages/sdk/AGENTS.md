@@ -121,6 +121,8 @@ opengame check . --build --json
 opengame deploy . --json
 ```
 
+When the deploy is a new version of a game that is already on OpenGame, tell its players what changed. Draft a short title and notes from the work you did, show them to the creator with the deploy, and pass them with `--update-title` and `--notes` (or `--notes-file`). Add `--minor` for new features smaller than a major, or `--patch` for fixes; without either, the version is a major one. Links are refused, and the words are checked before anything uploads. Nobody is asked for notes in `--json` mode, so leaving them out simply gives the version no notes; the creator can add them on the game's Updates tab later. [Update a live game](https://docs.opengame.io/guides/updating#tell-players-what-changed) has the details.
+
 `deploy` runs the manifest's build command, checks the output and uploads it, up to 4 GiB zipped. It returns once the upload is in, with exit 0 and `data.done: false`, while the checks run on the server. Keep `.opengame/`: later commands resume and follow the same deploy from it. Use `--no-build` only when the creator says the export is already built and its build cannot run here, never to get past a failing build.
 
 | Field | What it holds |

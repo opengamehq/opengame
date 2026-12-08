@@ -52,6 +52,9 @@ export const HANDLE = raw.handle;
 export const JAM = raw.jam;
 /** The studio's run, session and global caps. See docs/studio-plan-2026-09-12.md section 10. */
 export const STUDIO = raw.studio;
+export const GALLERY = raw.gallery;
+/** A game's Updates tab: the caps on an update's words and when the About tab shows one. */
+export const GAME_UPDATES = raw.gameUpdates;
 
 /** Every cap on prose a person types, with the constraint each one mirrors. */
 export const TEXT = textTable<Record<TextLimitKey, TextLimit>>(raw.text);

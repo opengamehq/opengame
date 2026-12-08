@@ -90,7 +90,19 @@ the callback instead of caching it.
 
 `og.player.requestSignIn()` asks the page to open its own sign-in dialog. Offer it only
 when `og.capabilities` includes `identity`, and only from a player's action ("Sign in to
-save your score"). The game keeps running; `onChange` fires when they return signed in.
+save your score"). The dialog opens over the running game, signs them in, asks for a
+handle if the account has none, and moves their guest scores to the account. The game is
+never reloaded: `onChange` fires once, with the signed-in player, and the game stays the
+guest until then. Do everything that depends on who is playing in that listener (the name, the
+sign-in button, `player.stats()`, the OG), and hide your own sign-in button once
+`signedIn` is true. A board request still waiting at that moment ends with
+`session_changed`; send it again if it matters. If they close the dialog, nothing fires.
+
+Handing the account over can take a few seconds after the dialog closes. Show that time:
+`og.player.onSigningIn((signingIn) => ...)` calls back now and on each change, and
+`og.player.signingIn` reads it at any time. It is true from the moment the dialog closes
+signed in until `onChange` has delivered the account, and false again if the hand-over
+fails. Put "Signing you in" on the sign-in button or the name field while it is true.
 
 ## The player's OG
 

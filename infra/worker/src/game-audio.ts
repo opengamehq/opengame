@@ -3845,11 +3845,56 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       hold.frameAt = now;
     } catch { /* The copy on a canvas stands instead. */ }
   };
+  // THE LAST PICTURE OF A VIDEO, WHILE IT SEEKS. A video that seeks has no picture to give
+  // until the seek lands (readyState falls to 1, and drawImage of it draws nothing), while on
+  // screen it goes on showing the picture it had. A looping video seeks at every turn of its
+  // loop, so a loading screen's video dropped out of a frame of the clip each time round,
+  // which showed whatever lay under it: black (issue #3094). So the picture each video was
+  // last drawn with is kept, as a VideoFrame of the element, which copies nothing, and is
+  // what a frame draws while that video seeks within the same file. A video that has not
+  // been drawn, or was given another file since, has nothing on screen either and is left out.
+  const videoHoldOf = (session, el) => {
+    const held = session.heldVideos || (session.heldVideos = new WeakMap());
+    let hold = held.get(el);
+    if (!hold) {
+      hold = { frame: null, src: '', drawn: 0, broken: false };
+      held.set(el, hold);
+      (session.videoHolds || (session.videoHolds = [])).push(hold);
+      (session.holds || (session.holds = [])).push(hold);
+    }
+    return hold;
+  };
+  // One decoded picture a video in use: before each picture of the clip, with or without a
+  // video in it, those of videos that were not in the picture before are let go. Counted in the
+  // clip's pictures, not in the display's frames, most of which draw none.
+  const dropIdleVideos = (session) => {
+    const drawn = session.videoDrawn = (session.videoDrawn || 0) + 1;
+    for (const hold of session.videoHolds || []) if (hold.frame && hold.drawn < drawn - 1) { try { hold.frame.close(); } catch { /* Closed. */ } hold.frame = null; }
+  };
+  const keepVideo = (session, el) => {
+    if (typeof VideoFrame !== 'function') return;
+    const hold = videoHoldOf(session, el);
+    if (hold.broken) return;
+    try {
+      const kept = new VideoFrame(el);
+      if (hold.frame) hold.frame.close();
+      hold.frame = kept;
+      hold.src = el.currentSrc;
+      hold.drawn = session.videoDrawn || 0;
+    } catch { hold.broken = true; /* Left out while it seeks, as before. */ }
+  };
+  const seekingPicture = (session, el) => {
+    const hold = session.heldVideos && session.heldVideos.get(el);
+    if (!hold || !hold.frame || !el.seeking || el.readyState !== 1 || hold.src !== el.currentSrc) return null;
+    hold.drawn = session.videoDrawn || 0;
+    return hold.frame;
+  };
   const drawMedia = (session, now, context, item, left, top, scale) => {
     const el = item.el;
     const video = el instanceof HTMLVideoElement;
-    if (video && el.readyState < 2) return false;
-    const picked = video ? { src: el, w: el.videoWidth, h: el.videoHeight } : pickSource(session, item, now, false);
+    const kept = video && el.readyState < 2 ? seekingPicture(session, el) : null;
+    if (video && el.readyState < 2 && !kept) return false;
+    const picked = kept ? { src: kept, w: kept.displayWidth, h: kept.displayHeight } : video ? { src: el, w: el.videoWidth, h: el.videoHeight } : pickSource(session, item, now, false);
     const src = picked.src;
     const sw = picked.w;
     const sh = picked.h;
@@ -3882,6 +3927,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       context.globalCompositeOperation = 'source-over';
       context.filter = 'none';
     }
+    if (video && !kept) keepVideo(session, el);
     return true;
   };
   // Whether the browser lets a picture holding this source leave the document.
@@ -5684,6 +5730,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // again: while the encoder is behind, encoding it again only deepens the queue that
     // steps the recording down. The next real frame's timestamp carries the duration.
     if (!session.forceFrame && (!partsAny || session.parts.mark === session.lastPartsMark) && gameFrameAt > -Infinity && gameFrameAt === session.lastGameFrameAt && !dom.dirty && dom.images === session.lastImages && !session.stillsDue && encoder.encodeQueueSize > 1 && now - session.lastEncodeAt < 250) return;
+    dropIdleVideos(session);
     const { width, height } = session.size;
     const view = viewRect();
     const pageWidth = view.width || width;

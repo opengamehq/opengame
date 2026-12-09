@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "40b4bec00c5a79e8a414c3eddd1441d44e40e89e"
+    "commit": "c21e8a43533d4a342a4c32929d9d557cef458663"
   },
-  "digest": "76a81cacf9a62e56316f2494476f739ce500f2ab9caf2cb92a3143d21a13814b",
+  "digest": "4a92e9c33cb95a7d3cb4a1988a2d0316ef732c86eb9ab0bd64b46ddace40707d",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -411,8 +411,8 @@
     },
     {
       "path": "packages/cli/src/http.ts",
-      "bytes": 29837,
-      "sha256": "9cecc7020a4ecef5b1c516190e407f9b54f8b554e6d78fab76b5bc64406f2923",
+      "bytes": 32154,
+      "sha256": "591dfad82e1aa2c6ca8519ebffd63cadae139597ab3f6a62c48f81c047d793c6",
       "executable": false
     },
     {
@@ -2051,6 +2051,12 @@
       "path": "packages/cli/tests/upload-cause.test.ts",
       "bytes": 4252,
       "sha256": "f96df7f85f7f16740183cd3d72d5675b63c694aba84803d5993cea9b24159245",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/upload-stall.test.ts",
+      "bytes": 8360,
+      "sha256": "338eacba1292bccfbb31133171b4ba055c4c7caff623acd93ad816f3a12857a3",
       "executable": false
     },
     {

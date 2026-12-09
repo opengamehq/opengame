@@ -182,8 +182,34 @@ export function setClientUsage(command: string | null, client: "cli" | "mcp" = "
     ...(version ? { [CLIENT_USAGE_HEADERS.version]: version } : {}) };
 }
 
+/**
+ * How long an upload PUT may go without storage taking another piece of its body before the PUT
+ * is given up as stalled, and the piece it is handed in.
+ *
+ * A connection that is reset fails at once and the deploy sends the file again. One that goes
+ * quiet does not fail: nothing arrives to say so, and the PUT waited for its whole deadline,
+ * ten minutes at least (deploy.uploadTimeoutMs), three times over, before the deploy said
+ * anything. Nobody waits half an hour, so the command was stopped and run again, and met the
+ * same quiet connection. In the two weeks to 9 Dec 2026, 12 of the 19 deploys left unfinished
+ * had every small file verified and only their largest files, the ones sent straight to
+ * storage, never arriving, each signed once and never asked for again.
+ *
+ * So a PUT watches its own body. The body is handed over in small pieces, and each is asked for
+ * only when the socket has taken the one before, so a piece not asked for in this long while
+ * some are left means the connection has stopped moving. At the slowest rate the platform plans
+ * for, shared between every stream (deploy.minimumUploadBytesPerSecond over
+ * incrementalUpload.concurrency, about 9 kB a second each), a piece goes every two seconds; this
+ * is fifteen times that. It does not shorten the wait for storage's answer once the whole body
+ * is handed over, which the deadline still bounds: by then what is left is in buffers this
+ * process cannot see, and a slow link is still draining them.
+ */
+export const UPLOAD_STALL_MS = 30_000;
+const UPLOAD_PIECE_BYTES = 16 * 1024;
+
 export class Api {
   private readonly dispatcher = new EnvHttpProxyAgent();
+  /** UPLOAD_STALL_MS, as a field so this package's tests can stall a PUT without waiting for it. */
+  private readonly stallMs: number = UPLOAD_STALL_MS;
   /** Where the token in use came from, so a 401 names the right remedy. */
   tokenSource?: TokenSource;
   /** Read once, so a bad value stops the command before its first request. */
@@ -336,23 +362,28 @@ export class Api {
     // rate the platform supports, so sixteen parts at once do not time out where one would have landed.
     const timeout = Math.max(LIMITS.platform.deploy.uploadTimeoutMs, Math.ceil(bytes.byteLength / 65_536) * 1000,
       streams > 1 ? Math.ceil(bytes.byteLength * streams / LIMITS.platform.deploy.minimumUploadBytesPerSecond) * 1000 : 0);
-    const chunk = LIMITS.platform.incrementalUpload.chunkBytesMax;
-    let sent = 0;
+    let sent = 0, movedAt = Date.now();
     const body = new ReadableStream<Uint8Array>({
       pull(controller) {
+        movedAt = Date.now();
         if (sent >= bytes.byteLength) { controller.close(); return; }
-        const end = Math.min(sent + chunk, bytes.byteLength);
+        const end = Math.min(sent + UPLOAD_PIECE_BYTES, bytes.byteLength);
         controller.enqueue(bytes.subarray(sent, end));
         sent = end;
         progress?.(sent, bytes.byteLength);
       },
     });
+    // A PUT whose body has stopped moving is ended here, long before its deadline (UPLOAD_STALL_MS).
+    const stallMs = this.stallMs, stalled = new AbortController();
+    const watch = setInterval(() => {
+      if (sent < bytes.byteLength && Date.now() - movedAt >= stallMs) stalled.abort();
+    }, Math.max(10, Math.min(1000, Math.floor(stallMs / 4))));
     // What stopped it, in words that name no URL, header or credential: the deploy
     // retries on its own, and its last message says which of these it kept meeting.
     try {
       progress?.(0, bytes.byteLength);
       const response = await fetch(url, { method: "PUT", dispatcher: this.dispatcher, redirect: "error", duplex: "half",
-        signal: AbortSignal.timeout(timeout), body, headers });
+        signal: AbortSignal.any([AbortSignal.timeout(timeout), stalled.signal]), body, headers });
       await response.body?.cancel();
       // A lost successful response is indistinguishable from a completed retry.
       // The API verifies the stored size and the scanner verifies the digest. A part
@@ -361,8 +392,9 @@ export class Api {
       return response.headers.get("etag");
     } catch (error) {
       if (error instanceof UploadInterrupted) throw error;
+      if (stalled.signal.aborted) throw new UploadInterrupted(`it stalled, with nothing moving for ${Math.max(1, Math.round(stallMs / 1000))} s`);
       throw new UploadInterrupted(uploadFailureCause(error));
-    }
+    } finally { clearInterval(watch); }
   }
 }
 

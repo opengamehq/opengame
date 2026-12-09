@@ -352,6 +352,97 @@ function contract2027_06(): RuntimeContract {
   return { ...base, version: "2027-06", permissionsPolicy: withCamera(base.permissionsPolicy) };
 }
 
+/**
+ * 2027-07: 2027-03 with `frame-src 'self'` in place of `frame-src 'none'`, and `'self'` added
+ * to frame-ancestors, and nothing else.
+ *
+ * WHY. Two outside creators, uploading through the CLI, built a game whose index.html is a
+ * shell that keeps the music playing while the game moves between pages, by framing its own
+ * `title.html` or `menu.html`. Committed (live, version 7, 2027-03) shows "Committed has not
+ * started" on opengame.io, with Chrome logging that framing its own title.html violates
+ * `frame-src 'none'`; bluebird's playtest receipts say the same of its menu.html. Nothing in
+ * the docs, the CLI or the preflight told either creator a game may not frame its own pages,
+ * and nothing about a page of the game's own origin is a reason to refuse it.
+ *
+ * WHY IT IS NO NEW REACH, each claim checked against the code on 8 Dec 2026:
+ * - The child is the same origin, so it is the same game: it can already run any script the
+ *   parent can, and the parent can already read and write its DOM. Framing changes the layout,
+ *   not who holds the power.
+ * - The child is a navigation like any other page of the game, so og-games serves it with
+ *   this same contract's headers, the asset pass (a document needs the allowance held for this
+ *   address and label, assetPassGate in index.ts) and the embed gate (isEmbed takes
+ *   `Sec-Fetch-Dest: iframe` with `Sec-Fetch-Site: same-origin`, which is exactly a game
+ *   framing its own page, and which index.ts already admitted for a multi-page game clicking
+ *   through to its second page).
+ * - The child gets no power the parent lacks. A nested frame takes on its parent document's
+ *   sandbox flags as well as its own, and og-games sends GAME_FRAME_SANDBOX as a CSP
+ *   `sandbox` on every HTML document as well (protectActiveDocument in security.ts), so there
+ *   is still no top navigation, popup, modal, form or download.
+ * - `'self'` in frame-src admits the game's own origin and nothing else. Not `data:`, not
+ *   `blob:` (measured in headless Chrome, see the decision entry), and not another game: each
+ *   game has its own subdomain, which is a different origin, so `'self'` matches it neither
+ *   in this game's frame-src nor in the other game's frame-ancestors. So the reason 2027-03
+ *   gives for keeping frame-src shut, that a third-party frame is how a checkout page, a
+ *   wallet modal or a hosted sign-in form gets inside a game, still holds: none of those is on
+ *   the game's origin. A page on the game's origin is one of the game's own uploaded files,
+ *   and whatever it shows the game could already have drawn in the page OpenGame opened.
+ * - `'self'` in frame-ancestors lets the game's own pages be the parent of its pages. The
+ *   browser checks frame-ancestors against every ancestor, so without it the child would be
+ *   refused for having the game's own index.html as its parent. It admits no other site:
+ *   opengame.io and admin.opengame.io are still the only outside origins (and a creator's
+ *   embed partners, readEmbedPartners in index.ts, as before), and a game document is never
+ *   served top-level, so the game's origin is never the only ancestor. The host receiver's
+ *   parent list (frameAncestorsOf in game-audio.ts) keeps only http and https origins, so
+ *   `'self'` adds nothing that a document will answer messages from.
+ *
+ * What a framed page does not get is the SDK's line to OpenGame: the SDK posts to its
+ * `parent` at OpenGame's origins, and a framed page's parent is the game's own page, so those
+ * messages go nowhere. The page OpenGame opened is where the SDK works, and the docs say so.
+ *
+ * NOT AN EDIT TO 2027-03, which Committed v7 and every other release since 26 Oct 2026 is on
+ * and which stays byte-for-byte what it was. A release reaches 2027-07 by being frozen after
+ * the migration that makes it the default; a published version keeps its contract, so
+ * Committed loads once its creator deploys a new version.
+ */
+function contract2027_07(): RuntimeContract {
+  return framingOwnPages(contract2027_03(), "2027-07");
+}
+
+/** 2027-08: 2027-04 with the same change, and nothing else. The threaded twin of 2027-07,
+ *  where a threaded release frozen on 2027-07 is sealed (limits.json threadedMoves). */
+function contract2027_08(): RuntimeContract {
+  return framingOwnPages(contract2027_04(), "2027-08");
+}
+
+/** 2027-09 and 2027-10: 2027-07 and 2027-08 with `camera=(self)`, the camera twins 2027-05
+ *  and 2027-06 are to 2027-03 and 2027-04. They exist because the owner camera pin
+ *  (20261108090000) pins a camera game to the camera twin of the CURRENT default, so once
+ *  2027-07 is the default a camera game could cut no new version without one
+ *  (20261108100000 says so). Not default-eligible, reached only by that pin. */
+function contract2027_09(): RuntimeContract {
+  const base = contract2027_07();
+  return { ...base, version: "2027-09", permissionsPolicy: withCamera(base.permissionsPolicy) };
+}
+
+function contract2027_10(): RuntimeContract {
+  const base = contract2027_08();
+  return { ...base, version: "2027-10", permissionsPolicy: withCamera(base.permissionsPolicy) };
+}
+
+/** A base policy whose game may frame pages of its own origin. Like withCamera, it does not
+ *  throw when the base drifts, because a throw here is og-games failing to start: the result
+ *  is then the base unchanged, which fails closed, and engine-contract.test.ts and
+ *  `npm run check:contracts` each name the drift. */
+function framingOwnPages(base: RuntimeContract, version: string): RuntimeContract {
+  return {
+    ...base,
+    version,
+    csp: base.csp
+      .replace("frame-src 'none'", "frame-src 'self'")
+      .replace(FRAME_ANCESTORS, `${FRAME_ANCESTORS} 'self'`),
+  };
+}
+
 /** A base policy with the camera allowed to the game's own origin.
  *
  *  It does not throw when the base stops opening with `camera=()`, and this used to. The
@@ -381,6 +472,10 @@ const CONTRACTS: Record<string, RuntimeContract> = {
   "2027-04": contract2027_04(),
   "2027-05": contract2027_05(),
   "2027-06": contract2027_06(),
+  "2027-07": contract2027_07(),
+  "2027-08": contract2027_08(),
+  "2027-09": contract2027_09(),
+  "2027-10": contract2027_10(),
 };
 
 /** The contract new versions are published under. */
@@ -497,7 +592,15 @@ export function policyFor(
     if (directive === "") continue;
     const name = directive.split(/\s+/)[0]!;
     seen.add(name);
-    const floored = SECURITY_FLOOR[name] ?? directive;
+    /* The floor replaces a contract's frame-ancestors with the two first-party origins,
+       because it decides who OUTSIDE the game may frame it. It keeps one source a contract
+       may add: `'self'`, which a contract that lets a game frame its own pages (2027-07 on)
+       names so that the browser, checking every ancestor, does not refuse the inner page
+       for having the game's own page as its parent. `'self'` names no other site, so the
+       floor still has the last word on everyone else. */
+    const floored = name === "frame-ancestors" && directive.split(/\s+/).includes("'self'")
+      ? `${SECURITY_FLOOR[name]} 'self'`
+      : SECURITY_FLOOR[name] ?? directive;
     directives.push(
       name === "frame-ancestors" && extra.length
         ? `${floored} ${extra.join(" ")}`

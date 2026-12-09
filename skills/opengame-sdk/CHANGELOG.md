@@ -1,5 +1,13 @@
 # opengame-sdk changelog
 
+## 1.0.18
+
+`og.player.signingIn` and `onSigningIn`: the seconds between the sign-in dialog closing and `onChange` bringing the account, for the game to show as "Signing you in". (7 Dec 2026)
+
+## 1.0.17
+
+`requestSignIn()` finishes in the running game: the page signs the player in over it, with a handle, moves their guest scores, and `onChange` fires with the account, with no reload. Names, stats and the OG belong in that listener. (6 Dec 2026)
+
 ## 1.0.16
 
 OpenGame is open: the opening no longer quotes the pre-launch refusal. (19 Nov 2026)

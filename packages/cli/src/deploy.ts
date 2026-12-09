@@ -1,9 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { constants } from "node:fs";
-import { lstat, mkdir, open, readdir, rm, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, readFile, rm, unlink } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import type { LargeAssetAllowance } from "@opengame/shared/large-assets";
 import { LIMITS, compiledCredentialPatterns, tidiedOrNull, tidyDescription, tidyTitle } from "@opengame/shared";
 import { ERRORS, DEAD_UPLOAD_CODES, LISTING, OPERATION_STATUS, RELEASE_STATUS, SUBMISSION_OPEN, findingLabel, submissionStatus, operationNext, operationOutcome, creatorGamePath, deploymentPath, withoutCover,
   incrementalArchiveBytes, type CreatorGame, type GameManifest, type OperationSummary, type RepairFinding, type Submission, PLACEHOLDER_DESCRIPTION } from "@opengame/protocol";
@@ -21,7 +22,8 @@ import { archiveDigest, createArchive, readArchiveRange, type PackedArchive } fr
 import { lockfileInstall, missingDependencies, readBuildPackage, siteFramework, type SiteFramework } from "./build-output";
 import { ensureProjectIgnored, ensureDeployManifest, kindPhrase, provisionalFields } from "./init";
 import { readProject, resumesSavedDeploy, savedSubmit, updateProject, validKey, withProject, type DeployRefusal, type Project } from "./project";
-import { CliError, Output, terminalText } from "./output";
+import { agentMode, CliError, Output, terminalText } from "./output";
+import { ask, askLines } from "./prompt";
 import { EXIT } from "@opengame/protocol";
 import { CLI_VERSION, olderThan } from "./version";
 import type { PackagingReceipt } from "./packaging-receipt";
@@ -46,6 +48,20 @@ export function assetPlanFlag(flags: Flags): { plan: string; unityOnly: boolean 
 type Flags = Record<string, string | boolean>;
 type Operation = OperationSummary;
 
+/** The account's large-asset allowance for a command that runs locally (check, deploy
+ * --dry-run, dev): asked of the server's bootstrap when a credential is saved, "standard"
+ * without one or on any failure, which costs an admin the larger count locally and nothing
+ * else. deploy reads it from its own bootstrap (serverLimits), and the server checks again. */
+export async function localAssetAllowance(): Promise<LargeAssetAllowance> {
+  try {
+    const api = new Api();
+    const active = await activeToken(api.origin, false);
+    if (!active) return "standard";
+    const data = await readBootstrap(api, active.token, "limits") as { capabilities?: { externalAssetAllowance?: unknown } };
+    return data.capabilities?.externalAssetAllowance === "admin" ? "admin" : "standard";
+  } catch { return "standard"; }
+}
+
 async function serverLimits(api: Api, token: string) {
   const data = await readBootstrap(api, token, "limits");
   const minimum = typeof data.minimumCliVersion === "string" && /^\d+\.\d+\.\d+$/.test(data.minimumCliVersion) ? data.minimumCliVersion : null;
@@ -56,12 +72,16 @@ async function serverLimits(api: Api, token: string) {
   if (!limits || !Number.isSafeInteger(limits.archiveBytesMax) || limits.archiveBytesMax < 1 || !Number.isSafeInteger(limits.fileCountMax) || limits.fileCountMax < 1) {
     throw new CliError("invalid_response", "The server limits could not be read. Run opengame deploy again.", 5);
   }
-  const capabilities = data.capabilities as { incrementalUpload?: unknown; archiveParts?: unknown; fileParts?: unknown; filePacks?: unknown; externalAssets?: unknown } | undefined;
+  const capabilities = data.capabilities as { incrementalUpload?: unknown; archiveParts?: unknown; fileParts?: unknown; filePacks?: unknown; externalAssets?: unknown; externalAssetAllowance?: unknown } | undefined;
   /* The asset plan kinds this account may send file by file (bootstrap, 11 Nov 2026). A
      server that names none, or predates the field, gets the archive as before. */
   const externalAssets = Array.isArray(capabilities?.externalAssets) ? capabilities.externalAssets.filter((kind): kind is string => typeof kind === "string") : [];
+  /* The file counts this account's plans are held to (bootstrap, 4 Dec 2026): "admin" for an
+     account the server resolved as an admin, which takes large-game-v1's admin count. Anything
+     else, or a server that predates the field, is "standard"; the server checks again either way. */
+  const externalAssetAllowance: LargeAssetAllowance = capabilities?.externalAssetAllowance === "admin" ? "admin" : "standard";
   return { ...limits, incrementalUpload: capabilities?.incrementalUpload === true, archiveParts: capabilities?.archiveParts === true,
-    fileParts: capabilities?.fileParts === true, filePacks: capabilities?.filePacks === true, externalAssets };
+    fileParts: capabilities?.fileParts === true, filePacks: capabilities?.filePacks === true, externalAssets, externalAssetAllowance };
 }
 
 const TAIL_BYTES = 4096;
@@ -476,6 +496,8 @@ export async function builtExportFolder(root: string, manifest: GameManifest, fr
  */
 export async function prepareDeploy(root: string, output: Output, runBuild = true, options: { vendor?: boolean; incremental?: boolean;
   unityAssets?: string | readonly string[]; unityOnly?: boolean; delivery?: string; noBuild?: boolean; workDirectory?: string;
+  /** The account's file-count allowance for a plan, from the server (serverLimits). */
+  allowance?: LargeAssetAllowance;
   /** Send a build too big for the file route file by file, through the large-game plan,
    * when the server says this account may (deploy.ts serverLimits, externalAssets). */
   autoAssets?: boolean } & BuildOptions = {}) {
@@ -521,7 +543,7 @@ export async function prepareDeploy(root: string, output: Output, runBuild = tru
   if (unityAssets && !options.unityAssets) output.emit({ type: "notice", code: "external_assets_chosen",
     message: "This build is large, so its bigger files are sent one at a time. Files OpenGame already has are skipped." });
   const archive = unityAssets
-    ? await createUnityArchive(folder, manifest, output, root, unityAssets, { unityOnly: options.unityAssets ? options.unityOnly : false, delivery: options.delivery, workDirectory: options.workDirectory, planChosen: !options.unityAssets })
+    ? await createUnityArchive(folder, manifest, output, root, unityAssets, { unityOnly: options.unityAssets ? options.unityOnly : false, delivery: options.delivery, workDirectory: options.workDirectory, planChosen: !options.unityAssets, allowance: options.allowance })
       .catch(async (error: unknown) => {
         /* A plan this command chose, which the build cannot take (its code alone is past
            the file route, or the lane refuses a path), falls back to the archive, which
@@ -861,6 +883,52 @@ function resumableDrop(error: unknown): error is CliError {
 const ALLOWANCE_REFUSALS = ["deploy_rate_limited", "deploy_day_limited", "scan_budget_exhausted", "platform_scan_budget_exhausted", "storage_budget_exhausted"] as const;
 class DeadUpload extends Error { constructor(readonly cause: CliError) { super(cause.message); } }
 
+/* Notes past the cap would be refused by the server after the build and the upload, so they are
+   refused here first, with the length. */
+function boundedNotes(text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const max = LIMITS.gameUpdates.cliNotesMax;
+  if (trimmed.length > max) throw new CliError("notes_too_long", `Notes can be up to ${max} characters, and these are ${trimmed.length}. Shorten them, or post the rest on the game's Updates tab.`, 2);
+  return trimmed;
+}
+
+/* A title past the cap, refused before anything is built, as notes are. */
+function boundedTitle(text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const max = LIMITS.gameUpdates.titleMax;
+  if (trimmed.length > max) throw new CliError("title_too_long", `An update's title can be up to ${max} characters, and this one is ${trimmed.length}. Put the rest in the notes.`, 2);
+  return trimmed;
+}
+
+/** The terminal's answer to "major, minor or patch": m or minor, p or patch, anything else a major. */
+export function releaseAnswer(text: string): "major" | "minor" | "patch" {
+  const answer = text.trim().toLowerCase();
+  return answer === "m" || answer === "minor" ? "minor" : answer === "p" || answer === "patch" ? "patch" : "major";
+}
+
+/** The update's headline from --update-title, or undefined without one. */
+function titleFlag(flags: Flags): string | undefined {
+  const given = flags["update-title"];
+  if (given === undefined) return undefined;
+  if (typeof given !== "string") throw new CliError("invalid_flag", "Give --update-title a few words, as in --update-title \"Rebalanced pacing\".", 2);
+  return boundedTitle(given) ?? undefined;
+}
+
+/** What --notes or --notes-file says changed in this version, or undefined for neither. */
+async function notesFlag(flags: Flags): Promise<string | undefined> {
+  const inline = flags.notes, file = flags["notes-file"];
+  if (inline !== undefined && file !== undefined) throw new CliError("conflicting_flags", "Use --notes or --notes-file, not both.", 2);
+  if (typeof inline === "string") return boundedNotes(inline) ?? undefined;
+  if (inline !== undefined) throw new CliError("invalid_flag", "Give --notes the words, as in --notes \"Faster waves\".", 2);
+  if (typeof file !== "string") return undefined;
+  let text: string;
+  try { text = await readFile(file, "utf8"); }
+  catch { throw new CliError("notes_unreadable", `Could not read ${file} for --notes-file.`, 2); }
+  return boundedNotes(text) ?? undefined;
+}
+
 export async function deployCommand(command: "deploy" | "status", root: string, flags: Flags, output: Output) {
   const started = performance.now();
   const timings: Record<string, number> = {};
@@ -894,6 +962,12 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
   // --timeout only ever meant how long to watch, so a job that sets it is asking to wait.
   const wait = Boolean(flags.wait) || Boolean(publishing) || (!flags["no-wait"] && flags.timeout !== undefined);
   if (metadata !== "preserve" && metadata !== "local") throw new CliError("invalid_metadata", "Use --metadata=preserve or --metadata=local.");
+  /* Read before anything is built, so a file that is missing or too long costs nothing. */
+  let notes = command === "deploy" ? await notesFlag(flags) : undefined;
+  let updateTitle = command === "deploy" ? titleFlag(flags) : undefined;
+  /* Major unless asked (20261207233500_game_updates.sql): a deploy that says nothing is a major. */
+  if (command === "deploy" && flags.minor && flags.patch) throw new CliError("conflicting_flags", "A version is a minor or a patch, not both. Pass --minor or --patch.", 2);
+  let release: "major" | "minor" | "patch" | undefined = command !== "deploy" ? undefined : flags.patch ? "patch" : flags.minor ? "minor" : undefined;
   const api = new Api();
   try {
     if (command === "deploy") {
@@ -1037,7 +1111,12 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       }
       if (resume && saved?.unityAssets) await assertUnitySourceRoot(root, saved.unityAssets.sourceRoot);
       if (resume && assetPlan && saved?.unityAssets) {
-        const selected = await readUnityAssetPlan(saved.unityAssets.sourceRoot, root, assetPlan.plan, { unityOnly: assetPlan.unityOnly, output });
+        // A saved plan was held to its lane's limits when it began. It is read at the most the lane
+        // ever admitted, so this command never calls a plan the server took malformed
+        // (unity_assets_plan) because limits were lowered since or a role read failed on resume.
+        // Reading is not admitting: the replay below goes to the server, which holds it to the
+        // lane's counts today and says so in its own words when the plan is past them.
+        const selected = await readUnityAssetPlan(saved.unityAssets.sourceRoot, root, assetPlan.plan, { unityOnly: assetPlan.unityOnly, output, allowance: "served" });
         if (selected.delivery !== planDelivery(saved.unityAssets) ||
             unityInputDigest(saved.request, selected.assets, selected.delivery) !== saved.unityAssets.inputDigest) {
           throw new CliError("build_changed", "The selected asset plan differs from this saved deploy. Use a new --idempotency-key to upload the changed assets.", 1);
@@ -1067,7 +1146,8 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
              delivery named: left to the default, which only a Unity plan passes, a large-game
              plan deploy chose by itself could never be restarted. */
           unityAssets: assetPlan?.plan ?? retainedAssets, unityOnly: assetPlan?.unityOnly ?? (retainedAssets ? false : undefined),
-          autoAssets: !assetPlan && !retainedAssets && limits.externalAssets.includes("large-game-v1"), delivery: retainedAssets ? planDelivery(saved!.unityAssets) : undefined }));
+          autoAssets: !assetPlan && !retainedAssets && limits.externalAssets.includes("large-game-v1"), delivery: retainedAssets ? planDelivery(saved!.unityAssets) : undefined,
+          allowance: limits.externalAssetAllowance }));
         // The same bytes are already being checked: follow that deploy rather than
         // spend a second scan on an identical build.
         if (!key && !restarted && saved && !saved.terminal && saved.uploaded && (saved.unityAssets?.inputDigest ?? saved.request.sha256) === (prepared.archive.unityAssets?.inputDigest ?? prepared.archive.sha256)) {
@@ -1088,6 +1168,21 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         }
         const previousHash = state.deploy?.request.sha256;
         const provisional = await provisionalFields(root, manifest);
+        /* A person at a terminal deploying a new version of a game is asked what changed, once
+           the build is done, so the answer is about the build in front of them. Nobody else
+           is asked: an agent or a script says it with --notes, or says nothing. A first deploy
+           is not asked either, since there is nothing yet for it to have changed. */
+        /* An empty --notes "" is an answer too: nothing changed worth saying, so no question. */
+        const answered = flags.notes !== undefined || flags["notes-file"] !== undefined;
+        if (notes === undefined && !answered && state.gameId && !output.json && !agentMode() && process.stdin.isTTY) {
+          /* The headline first, short, then the details: how a changelog reads on the tab. */
+          /* Major, minor or patch first, since it is what the version is called on the tab (4.0,
+             3.1 or 3.1.1). Anything but m or p is a major, as a deploy that says nothing is. */
+          if (!release) release = releaseAnswer(await ask("Is this a major update, a minor one or a patch? After 3.0, a major is 4.0, a minor 3.1 and a patch 3.0.1. (Enter for major, m for minor, p for patch)"));
+          if (updateTitle === undefined) updateTitle = boundedTitle(await ask("Name this update in a few words (optional, Enter skips):")) ?? undefined;
+          notes = boundedNotes(await askLines("What changed in this version? (optional)",
+            "Players see it on the game's Updates tab. Markdown works; links aren't allowed. An empty line finishes; Enter now skips.")) ?? undefined;
+        }
         state.deploy = { key: restarted || !key ? randomUUID() : key, ...(archive.unityAssets ? { transport: planDelivery(archive.unityAssets), unityAssets: archive.unityAssets } : archive.incremental ? { transport: "files" as const } : {}), request: { ...(state.gameId ? { gameId: state.gameId } : {}), byteSize: archive.byteSize,
           fileCount: archive.fileCount, sha256: archive.sha256,
           // Build commands are local instructions, not game metadata. The cover is not
@@ -1095,6 +1190,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           manifest: withoutCover({ ...manifest, ...(manifest.build ? { build: { output: manifest.build.output } } : {}) }),
           metadataRevision: state.metadataRevision ?? null, metadata,
           ...(provisional.length ? { provisional } : {}),
+          ...(notes ? { notes } : {}),
+          ...(updateTitle ? { updateTitle } : {}),
+          ...(release && release !== "major" ? { release } : {}),
           /* One archive to storage: ask for parts where the server takes them. The server
              still sends anything at or under multipart.aboveBytes as one PUT. */
           ...(limits.archiveParts && !archive.unityAssets && !archive.incremental ? { multipart: true as const } : {}) } };
@@ -1149,7 +1247,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         const fileUpload = pending.transport === "files" || assetUpload;
         const archiveBytes = fileUpload ? await wholeArchive(freshArchive ?? await timed("restore", () => cachedArchive(root, pending))) : undefined;
         const fileManifest = archiveBytes ? filesFromArchive(archiveBytes) : undefined;
-        const uploadFiles = assetUpload ? unityFileUnion(fileManifest!, pending.unityAssets!.assets, delivery) : fileManifest;
+        const uploadFiles = assetUpload ? unityFileUnion(fileManifest!, pending.unityAssets!.assets, delivery, "served") : fileManifest;
         // Unity keeps the route it always had; every later kind uses the general one.
         const assetRoute = delivery === LARGE_ASSET_DELIVERY ? "/api/v1/deploys/unity-assets" : "/api/v1/deploys/external-assets";
         let response = await timed("create", () => api.json(assetUpload ? assetRoute : fileUpload ? "/api/v1/deploys/files" : "/api/v1/deploys", {
@@ -1272,6 +1370,11 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         // 429 does unless an allowance refused it (below): the same key is the right retry.
         if (error instanceof ApiError && !pending.operationId && error.status >= 400 && error.status < 500 &&
           error.status !== 408 && error.status !== 429) { pending.terminal = true; await save(); }
+        /* So is a screening outage on the update's words (503 update_unchecked): the server
+           refuses before the deploy exists, and its message says to deploy without --notes and
+           --update-title. Left open, that next deploy resumed this request, notes and all, and
+           met the same outage (review of #2756). Closed, it packs a new request from its flags. */
+        if (error instanceof ApiError && !pending.operationId && error.code === "update_unchecked") { pending.terminal = true; await save(); }
         /* A refusal by an allowance is an answer too: the database refuses the deploy before it
            exists, so nothing was uploaded and there is nothing to resume. It used to stay open,
            and `status` said "Your deploy was saved before the server answered" about a deploy

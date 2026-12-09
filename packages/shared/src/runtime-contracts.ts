@@ -33,13 +33,17 @@ export interface ContractCapabilities {
    *  check:contracts fails if the two disagree. */
   revokedServeAs?: string;
   /** Any https: or wss: host, and scripts and media from any https: host, besides
-   *  OpenGame's own (2027-03, 2027-04). What such a game still may not reach is
+   *  OpenGame's own (2027-03 and every contract after it). What such a game still may not reach is
    *  `gamePolicy.blockedServices`, which the checks refuse because a CSP cannot. */
   openNetwork: boolean;
   /** `camera=(self)` rather than `camera=()`, and the site delegates `camera` to the frame
-   *  (2027-05, 2027-06). Only an owner's named decision pins a version to one. The browser's
+   *  (2027-05, 2027-06, 2027-09, 2027-10). Only an owner's named decision pins a version to one. The browser's
    *  answer is per site rather than per game, which is why only an owner opts a game in. */
   camera: boolean;
+  /** `frame-src 'self'` rather than `frame-src 'none'`, and `'self'` in frame-ancestors: the
+   *  game may put pages of its own origin in a frame, and nothing else (2027-07 to 2027-10).
+   *  A shell that keeps music playing across pages is the case that asked for it. */
+  selfFraming: boolean;
 }
 export type CapabilityTable = Record<string, ContractCapabilities>;
 
@@ -51,7 +55,8 @@ export const RUNTIME_CONTRACT_VERSIONS: readonly string[] = Object.freeze(Object
 export const THREADED_CONTRACT: string = limits.platform.runtimeContracts.threadedContract;
 
 /** Where a release frozen on each contract goes when its scan saw threads: 2026-11 to
- *  2027-02, 2027-03 to 2027-04. The database states the same pairs (20261027170300). */
+ *  2027-02, 2027-03 to 2027-04, 2027-07 to 2027-08 (and each camera twin to its own). The
+ *  database states the same pairs (private.platform_sealed_runtime_contract). */
 export const THREADED_MOVES: Readonly<Record<string, string>> = limits.platform.runtimeContracts.threadedMoves;
 
 /**
@@ -95,6 +100,12 @@ export function openNetworkContract(version: unknown): boolean {
  *  False for a version this table does not know, like every other power here. */
 export function cameraContract(version: unknown): boolean {
   return contractCapabilities(version)?.camera === true;
+}
+
+/** Whether a game on this contract may frame pages of its own origin. False for a version
+ *  this table does not know, like every other power here. */
+export function selfFramingContract(version: unknown): boolean {
+  return contractCapabilities(version)?.selfFraming === true;
 }
 
 /** Whether og-games may serve this contract only through its version's exact serving inventory. */

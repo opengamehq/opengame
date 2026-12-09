@@ -231,7 +231,7 @@ test('import has no listeners or timers; standalone init resolves without a four
   assert.equal(h.og.player.handle, null, 'a local guest has no handle, as a hosted guest has none');
   assert.equal(h.timers.size, 0); assert.equal(h.messages.length, 0);
   // No credential: a game has no server of its own to show one to, and the token is a bearer.
-  assert.deepEqual(Object.keys(h.og.player), ['id', 'handle', 'ogNumber', 'signedIn', 'avatar', 'onChange', 'stats', 'requestSignIn']);
+  assert.deepEqual(Object.keys(h.og.player), ['id', 'handle', 'ogNumber', 'signedIn', 'avatar', 'onChange', 'signingIn', 'onSigningIn', 'stats', 'requestSignIn']);
   h.og.ready(); h.og.ready();
   assert.equal(h.messages.length, 1); assert.equal(h.messages[0].target, h.win.location.origin);
   assert.equal(h.messages[0].data.phase, 'playable');
@@ -869,4 +869,37 @@ test('the page global carries the error catalogue the GDevelop and RPG Maker plu
   assert.ok(Array.isArray(catalogue) && catalogue.length > 5, 'the global has the catalogue');
   assert.ok(catalogue.every(entry => typeof entry.code === 'string' && typeof entry.hint === 'string'));
   assert.ok(catalogue.some(entry => entry.code === 'rate_limited'));
+});
+
+/* The seconds between the page's sign-in closing and the account reaching the game should
+   not be blank. The page says when they start; the account ends them, and
+   the game hears the account first so it can clear its notice with the new name already in. */
+test('signingIn runs from the page saying so until the account arrives, account first', () => {
+  const h = harness();
+  h.og.init();
+  h.send({ type: 'session', token: 'guest', player: { id: 'guest', handle: null, ogNumber: null, signedIn: false }, capabilities: ['identity'] });
+  const heard = [];
+  h.og.player.onSigningIn(value => heard.push(['signingIn', value]));
+  h.og.player.onChange(player => heard.push(['player', player.handle]));
+  heard.length = 0;
+  h.send({ type: 'sign-in-progress', pending: true });
+  assert.equal(h.og.player.signingIn, true);
+  h.send({ type: 'sign-in-progress', pending: true });
+  h.send({ type: 'session', token: 'account', player: { id: 'account', handle: 'mira', ogNumber: 7, signedIn: true }, capabilities: ['identity'] });
+  h.send({ type: 'sign-in-progress', pending: false });
+  assert.equal(h.og.player.signingIn, false);
+  assert.deepEqual(heard, [['signingIn', true], ['player', 'mira'], ['signingIn', false]]);
+});
+
+test('a failed hand-over ends signingIn with the guest still there', () => {
+  const h = harness();
+  h.og.init();
+  h.send({ type: 'session', token: 'guest', player: { id: 'guest', handle: null, ogNumber: null, signedIn: false }, capabilities: ['identity'] });
+  const heard = [];
+  h.og.player.onSigningIn(value => heard.push(value));
+  h.send({ type: 'sign-in-progress', pending: true });
+  h.send({ type: 'sign-in-progress', pending: 'yes' });
+  h.send({ type: 'sign-in-progress', pending: false });
+  assert.deepEqual(heard, [false, true, false]);
+  assert.equal(h.og.player.signedIn, false);
 });

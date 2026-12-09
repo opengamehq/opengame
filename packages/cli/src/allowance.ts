@@ -19,7 +19,10 @@ export function accountAllowance(value: unknown): AccountAllowance {
 // deploysPerDay is today's daily meter (20261105180200); scanBytesPerDay is the one it
 // replaced, kept so a CLI still reads a server from before it.
 const labels: Record<string, string> = { deploysPerHour: "Deploys this hour", deploysPerDay: "Deploys in the last 24 hours", scanBytesPerDay: "Uploads scanned in the last 24 hours",
-  heldBytes: "Storage", submissionsPerDay: "Submissions today (UTC)", playtestsPerDay: "Playtests in the last 24 hours", activeEntries: "Active jam entries" };
+  heldBytes: "Storage", submissionsPerDay: "Submissions today (UTC)", playtestsPerDay: "Playtests in the last 24 hours", activeEntries: "Active jam entries",
+  /* Game page media's daily checks across all the account's games (limits.json gallery.daily),
+     from a server since 2 Dec 2026; an older one sends neither and nothing is printed. */
+  mediaVideoChecksPerDay: "Video checks for game pages today (UTC)", mediaImageChecksPerDay: "Image checks for game pages today (UTC)" };
 
 /* The two byte meters printed as 5368709120 of 5368709120 on the first walk a person
    took through this command (14 Oct 2026), and the reset as a raw ISO stamp. The JSON

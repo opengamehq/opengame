@@ -148,6 +148,28 @@ export async function ask(question: string): Promise<string> {
   finally { reader.close(); }
 }
 
+/**
+ * A few lines of free text, such as what changed in a version: the question, a quiet line saying
+ * how to finish, then one `›` per line until an empty one. An empty first line answers nothing,
+ * so skipping is one Enter. Lines keep their own text, dashes included, since a list of dashes
+ * is how most creators write notes and the site draws it as a list.
+ */
+export async function askLines(question: string, hint: string): Promise<string> {
+  releaseTerminal();
+  write(`${questionGap()}${terminalText(question)}\n${quiet(terminalText(hint))}\n`);
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const lines: string[] = [];
+    for (;;) {
+      const line = await reader.question(plain() ? "> " : "\x1b[2m›\x1b[0m ");
+      if (!line.trim()) break;
+      lines.push(line.trimEnd());
+    }
+    questionAnswered();
+    return lines.join("\n").trim();
+  } finally { reader.close(); }
+}
+
 export async function confirm(question: string): Promise<boolean> {
   return /^y(es)?$/i.test(await ask(`${question} (y/N)`));
 }

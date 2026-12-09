@@ -28,7 +28,9 @@ export const ENGINE_CONTRACT = CONTRACT_VERSIONS.find(version => needsServingInv
  * the first contracts that differ from their neighbours mainly in what a game may reach,
  * and a help line that named only isolation and eval would describe 2027-04 and 2027-01 in
  * identical words. Which contract a threaded release moves to is read from threadedMoves
- * for the same reason: there are two pairs now, and the sentence names its source.
+ * for the same reason: there are several pairs now, and the sentence names its source. What
+ * a game may frame is read from `selfFraming` because 2027-07 differs from 2027-03 in that
+ * alone, and two sentences in identical words would leave a creator choosing between twins.
  */
 export function contractHelp(): string {
   const powers = (version: string) => {
@@ -36,7 +38,8 @@ export function contractHelp(): string {
     const powers = [["cross-origin isolation", caps.crossOriginIsolated], ["eval", caps.unsafeEval]] as const;
     const yes = powers.filter(([, on]) => on).map(([name]) => name), no = powers.filter(([, on]) => !on).map(([name]) => name);
     const allows = !yes.length ? `neither ${no.join(" nor ")}` : yes.join(" and ") + (no.length ? ` but not ${no.join(" or ")}` : "");
-    return { allows, reach: caps.openNetwork ? "any https host" : "only OpenGame's own hosts", sdk: caps.sdkInjection === "none" ? "no SDK" : "the SDK to every page" };
+    return { allows, reach: caps.openNetwork ? "any https host" : "only OpenGame's own hosts", sdk: caps.sdkInjection === "none" ? "no SDK" : "the SDK to every page",
+      frames: caps.selfFraming ? "its own pages" : "nothing" };
   };
   // Neighbouring versions that allow the same things are named together.
   const groups: { versions: string[]; key: string }[] = [];
@@ -45,9 +48,9 @@ export function contractHelp(): string {
     if (last?.key === key) last.versions.push(version); else groups.push({ versions: [version], key });
   }
   const sentences = groups.map(({ versions }) => {
-    const { allows, reach, sdk } = powers(versions[0]!), one = versions.length === 1;
+    const { allows, reach, sdk, frames } = powers(versions[0]!), one = versions.length === 1;
     const movedFrom = Object.entries(THREADED_MOVES).filter(([, to]) => versions.includes(to)).map(([from]) => from);
-    return [`${versions.join(" and ")} ${one ? "allows" : "allow"} ${allows}, ${one ? "lets" : "let"} a game reach ${reach}, and ${one ? "adds" : "add"} ${sdk}.`,
+    return [`${versions.join(" and ")} ${one ? "allows" : "allow"} ${allows}, ${one ? "lets" : "let"} a game reach ${reach} and frame ${frames}, and ${one ? "adds" : "add"} ${sdk}.`,
       versions.includes(ENGINE_CONTRACT) && "It is deprecated, and no new release gets it.",
       movedFrom.length > 0 && `A release on ${movedFrom.join(" or ")} whose scan finds threads is moved onto it automatically.`].filter(Boolean).join(" ");
   });

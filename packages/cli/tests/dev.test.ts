@@ -103,10 +103,13 @@ test("dev --contract for the threaded contract serves the SDK and its notice, as
 test("help names what each contract allows from the capability table", () => {
   const help = contractHelp();
   for (const version of RUNTIME_CONTRACT_VERSIONS) assert.match(help, new RegExp(version));
-  assert.match(help, new RegExp(`${ENGINE_CONTRACT} allows cross-origin isolation and eval, lets a game reach only OpenGame's own hosts, and adds the SDK to every page\\. It is deprecated`));
-  assert.match(help, new RegExp(`${THREADED_CONTRACT} allows cross-origin isolation but not eval, lets a game reach only OpenGame's own hosts, and adds the SDK to every page\\. A release on 2026-11 whose scan finds threads is moved onto it automatically\\.`));
-  assert.match(help, /2027-03 allows eval but not cross-origin isolation, lets a game reach any https host, and adds no SDK\./);
-  assert.match(help, /2027-04 allows cross-origin isolation and eval, lets a game reach any https host, and adds the SDK to every page\. A release on 2027-03 whose scan finds threads is moved onto it automatically\./);
+  assert.match(help, new RegExp(`${ENGINE_CONTRACT} allows cross-origin isolation and eval, lets a game reach only OpenGame's own hosts and frame nothing, and adds the SDK to every page\\. It is deprecated`));
+  assert.match(help, new RegExp(`${THREADED_CONTRACT} allows cross-origin isolation but not eval, lets a game reach only OpenGame's own hosts and frame nothing, and adds the SDK to every page\\. A release on 2026-11 whose scan finds threads is moved onto it automatically\\.`));
+  assert.match(help, /2027-03 allows eval but not cross-origin isolation, lets a game reach any https host and frame nothing, and adds no SDK\./);
+  assert.match(help, /2027-04 allows cross-origin isolation and eval, lets a game reach any https host and frame nothing, and adds the SDK to every page\. A release on 2027-03 whose scan finds threads is moved onto it automatically\./);
+  // 2027-07 differs from 2027-03 only in what it may frame, so the help has to say that.
+  assert.match(help, /2027-07 allows eval but not cross-origin isolation, lets a game reach any https host and frame its own pages, and adds no SDK\./);
+  assert.match(help, /2027-08 allows cross-origin isolation and eval, lets a game reach any https host and frame its own pages, and adds the SDK to every page\. A release on 2027-07 whose scan finds threads is moved onto it automatically\./);
   assert.match(help, new RegExp(`Defaults to ${CURRENT_CONTRACT}`));
   assert.doesNotMatch(help, /experimental|not been tested|—/);
 });

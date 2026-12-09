@@ -14,7 +14,12 @@ function hasBareAuthority(raw: string): boolean {
   const labels = authority.split(/\.|[\u3002\uff0e\uff61]|%2e/i);
   if (labels.length < 2 || !labels[0] || !labels.at(-1)) return false;
   const last = labels.at(-1)!;
-  return !(/^[a-z]$/i.test(last) || (/^\d+$/.test(last) && !/^(?:\d+\.){3}\d+$/.test(authority)));
+  if (/^(?:\d+\.){3}\d+$/.test(authority)) return true;
+  // No top-level domain is one letter, opens with a digit or is all ASCII punctuation, and no
+  // host has an empty label. Without these, prose read as an address: "e.g", "1.5x", "60.5fps",
+  // "shatter.**" and "Wait...what" (8 Dec 2026). Each test is on ASCII alone, which no host
+  // mapping turns into a letter, so a Unicode label that a browser folds into one is still read.
+  return !(/^[a-z]$/i.test(last) || /^\d/.test(last) || /^[!-/:-@[-`{-~]+$/.test(last) || labels.slice(1, -1).some(label => !label));
 }
 
 const closing: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
@@ -69,9 +74,15 @@ function candidateRange(token: string): { start: number; end: number; next: numb
   const format = /(?:\*{1,3}|_{1,3}|~~)(?=['‘“]*$)/.exec(prefix)?.[0];
   const { end: boundary, balance } = bracketRange(token, start, current.end, enclosingClose(prefix));
   let end = boundary;
+  // Trailing emphasis marks come off like trailing punctuation, as GFM's own autolinker does. A
+  // bold label that ends a sentence, "**Freeze, then shatter.**", left "shatter.**" as a word
+  // whose last label was "**", and a game update was refused as carrying a link it did not have
+  // (8 Dec 2026). A colon or a closing quote after the marks ("**Frost.**:", "“**Frost.**”")
+  // comes off the same way. An address still ends where its last real label does: "evil.com.**"
+  // is "evil.com".
   while (end > start) {
     const char = token[end - 1]!;
-    if (/[.,;!?]/.test(char) || char === endQuote) end--;
+    if (/[.,;:!?*_~’”»]/.test(char) || char === endQuote) end--;
     else if (balance[char]! > 0) { balance[char] = balance[char]! - 1; end--; }
     else if (format && token.slice(start, end).endsWith(format)) { end -= format.length; }
     else break;

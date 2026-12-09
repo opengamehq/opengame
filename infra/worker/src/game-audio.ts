@@ -270,6 +270,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   };
   // Read once, for Shift and the wheel below.
   const apple = typeof navigator === 'object' && /^(Mac|iP)/.test(navigator.platform || '');
+  // WebKit wherever it runs, by the vendor every WebKit reports; Chromium says Google and
+  // Firefox says nothing.
+  const webkit = typeof navigator === 'object' && /^Apple/.test(navigator.vendor || '');
   const usable = (event) => event.isTrusted && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey;
   last('wheel', event => {
     // ctrlKey is a trackpad pinch, which is zoom and not this.
@@ -288,8 +291,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // Shift-scroll of a sideways strip. So off a Mac a Shift turn with no deltaX is either
     // way at once, and is cancelled only when both would leave the frame. On a Mac it is
     // read as given, because there the vertical reading is the measured one and adding the
-    // sideways one would hand a strip's vertical turn to the page.
-    const either = event.shiftKey && !event.deltaX && !apple ? [[Math.sign(event.deltaY), 0]] : [];
+    // sideways one would hand a strip's vertical turn to the page. WebKit is read as given
+    // off a Mac too (WebKit 26.5 on Linux, 9 Dec 2026): a real wheel's Shift turn arrives
+    // there already sideways, in deltaX, and a Shift-held deltaY with no deltaX, which is
+    // what Playwright sends, scrolled vertically over a strip, a list and a box that goes
+    // both ways. Over a strip the sideways reading kept that turn uncancelled and the page
+    // around the game moved 200px (#1944).
+    const either = event.shiftKey && !event.deltaX && !apple && !webkit ? [[Math.sign(event.deltaY), 0]] : [];
     const steps = [[Math.sign(event.deltaX), 0], [0, Math.sign(event.deltaY)], ...either].filter(([dx, dy]) => dx || dy);
     const path = event.composedPath();
     if (steps.length && steps.every(([dx, dy]) => leavesFrame(path, dx, dy))) event.preventDefault();

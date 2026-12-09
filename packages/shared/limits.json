@@ -1830,7 +1830,8 @@
         "utoc",
         "ushaderbytecode",
         "stinfo",
-        "json"
+        "json",
+        "pck"
       ],
       "precompressedEncodings": [
         "gz",

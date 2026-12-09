@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "2bc35b7e292d308b6de0cb2fcb451627d11b58ac"
+    "commit": "40b4bec00c5a79e8a414c3eddd1441d44e40e89e"
   },
-  "digest": "14f2a77039f49ac27809799b2009d6293af240347b9dd3cddad66b10ee2f7cd9",
+  "digest": "76a81cacf9a62e56316f2494476f739ce500f2ab9caf2cb92a3143d21a13814b",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -2541,8 +2541,8 @@
     },
     {
       "path": "packages/protocol/src/errors.ts",
-      "bytes": 68318,
-      "sha256": "917ad8c359070df70bcf3ed4eb0fdf6a20654b1d48ae25da6e10acecdcfc2aa1",
+      "bytes": 69049,
+      "sha256": "a20f4a66a7a081e48668e4fe21b1e09c947fa5da480ea797799dcea61cc48e28",
       "executable": false
     },
     {

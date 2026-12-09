@@ -351,6 +351,11 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // (platform_budget.py, _did_not_answer, 5 Nov 2026). `never`, not `after-fix`: nothing in
   // the game is the fix, and an agent reads `after-fix` as "change the game".
   spend_reservation_unavailable: say({ exit: 5, retry: "later" }, "OpenGame could not reach its spending allowance, so it runs this check again in a few minutes. Follow it with opengame status; keep the current game files.", 503),
+  // Neither is about the spend: a check that was restarted on our side found the hold its first
+  // run took, or the ledger's answer could not be read. Both come back in minutes
+  // (platform_budget.py, _BEGUN, 9 Dec 2026), so `later`, and nothing in the game is the fix.
+  spend_reservation_replayed: say({ exit: 5, retry: "later" }, "OpenGame restarted this check on its side, so it runs again in a few minutes. Follow it with opengame status; keep the current game files.", 503),
+  spend_reservation_unreadable: say({ exit: 5, retry: "later" }, "OpenGame could not read the answer from its spending allowance, so it runs this check again in a few minutes. Follow it with opengame status; keep the current game files.", 503),
   spend_reservation_refused: say({ exit: 5, retry: "never" }, "Checks are paused because OpenGame's spending allowance turned this check down. Nothing in your game needs to change. Contact the OpenGame team; keep the current game files.", 503),
   spend_start_refused: say({ exit: 5, retry: "never" }, "Checks are paused because OpenGame's spending allowance turned down starting this check. Nothing in your game needs to change. Contact the OpenGame team; keep the current game files.", 503),
   spend_start_unavailable: say({ exit: 5, retry: "never" }, "OpenGame could not confirm whether an earlier paid attempt started. Run opengame status and contact the OpenGame team before starting another request, which could repeat a charge.", 503),

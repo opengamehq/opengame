@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.16
+
+- `opengame deploy` no longer sits on an upload whose connection has gone quiet. A large file
+  (over 1 MiB) goes straight to storage, and when its connection stopped moving without closing,
+  the CLI waited out the whole upload deadline, ten minutes at least, and then did the same
+  twice more before the deploy said anything. Now an upload that moves no bytes for 30 seconds
+  is stopped and sent again on a new connection, three tries in all, and the deploy says so each
+  time: "An upload was interrupted (it stalled, with nothing moving for 30 s). Trying it again,
+  2 of 3; everything already sent is kept." If it still cannot get through, the deploy ends
+  within a couple of minutes and names the cause. Run `opengame deploy` again to resume: files
+  already sent are not sent again. A slow connection that is still moving is not stopped.
+- When OpenGame restarts one of its own checks, or cannot read its own spending allowance, the
+  CLI now says the check runs again in a few minutes and exits 5 with "retry later"
+  (`spend_reservation_replayed`, `spend_reservation_unreadable`). Nothing in the game is the fix.
+
 ## 0.13.15
 
 - Every version that goes live now gets an entry on the game's Updates tab, and `opengame deploy`

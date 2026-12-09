@@ -142,6 +142,23 @@ export interface GalleryItem {
 
 export type BannerStyle = "directed" | "classic" | "own";
 
+/**
+ * OpenGame-placed video (team trailer in `BILLBOARD_TRAILERS`, or a staff/billboard hover clip)
+ * that players see unless the creator removes it or adds a video of their own. It does not use
+ * one of the creator's video slots.
+ */
+export interface TeamTrailer {
+  /** "page_and_cards" appears in the game page strip and on cards; "cards_only" plays on cards only. */
+  scope: "page_and_cards" | "cards_only";
+  videoUrl: string;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+  fps: number | null;
+  showing: boolean;
+  hidden: boolean;
+}
+
 /** A picture or video on one of the game's updates: a gallery item, and the update it is on. */
 export type UpdateItem = GalleryItem & { updateId: string };
 
@@ -216,6 +233,8 @@ export interface PageMedia {
     loopUrl: string | null;
     stillUrl: string | null;
   };
+  /** The trailer OpenGame cut for this game, if one exists. Absent from an older server. */
+  teamTrailer?: TeamTrailer | null;
 }
 
 /**
@@ -336,6 +355,9 @@ export interface FromRecordingRequest {
 /** PUT /api/v1/games/{id}/media/banner-style */
 export interface BannerStyleRequest { style: BannerStyle }
 
+/** PUT /api/v1/games/{id}/media/team-trailer */
+export interface TeamTrailerRequest { hidden: boolean }
+
 /** Every error body from these routes. */
 export interface GalleryErrorBody {
   error: string;
@@ -362,4 +384,5 @@ export const galleryRoutes = {
   fromRecording: (game: string) => `/api/v1/games/${encodeURIComponent(game)}/media/from-recording`,
   recordings: (game: string) => `/api/v1/games/${encodeURIComponent(game)}/media/recordings`,
   bannerStyle: (game: string) => `/api/v1/games/${encodeURIComponent(game)}/media/banner-style`,
+  teamTrailer: (game: string) => `/api/v1/games/${encodeURIComponent(game)}/media/team-trailer`,
 } as const;

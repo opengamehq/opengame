@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.17
+
+- `opengame deploy` and `opengame --version` now say when a newer CLI is out, in one line at
+  the end: "OpenGame CLI 0.13.18 is out (this is 0.13.17). Update with: npm i -g
+  @opengamehq/cli". The CLI asks npm at most once a day and keeps the answer in its config
+  folder, never waits on npm during a deploy, and says nothing when it cannot reach npm. Only a
+  person at a terminal sees it: CI, agents, pipes and `--json` never ask. Set
+  `OPENGAME_UPDATE_NOTICE=0` (or `NO_UPDATE_NOTIFIER`) to turn it off.
+
 ## 0.13.16
 
 - `opengame deploy` no longer sits on an upload whose connection has gone quiet. A large file

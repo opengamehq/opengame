@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "42ba91052dc55c4505faa4b5ebd61327b5a58a7d"
+    "commit": "1e458c08ecaa2dbe4cc71c163d7ad3160a5b5bc2"
   },
-  "digest": "c5056bc069ed8298f2158b4ad1c83e9ef24f03bd3154de2d97109020ae8ce96c",
+  "digest": "0486e2983ff8a2a39b6bad21e040728d419ed113119af2d4f41c6c98707c5b3d",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -202,7 +202,7 @@
     {
       "path": "package-lock.json",
       "bytes": 27910,
-      "sha256": "c199cbd4642a39bf04fc3412790963d556b3baf4ffea497cdc144fdbc4253297",
+      "sha256": "c6b613719e0a8df9f78beb8a1299ccb5e85c38514812433c9e076093c00f4b08",
       "executable": false
     },
     {
@@ -219,8 +219,8 @@
     },
     {
       "path": "packages/cli/CHANGELOG.md",
-      "bytes": 34241,
-      "sha256": "d2aea7a8c7d9a0c8104eb6b5845c7c048d9a0f5c5e1ffd4c048d4d8f1605b72a",
+      "bytes": 34764,
+      "sha256": "70c11600bbee40c76eb6fbb088581eae5093d3ac0fa2afca0e52e0ec0fad931c",
       "executable": false
     },
     {
@@ -237,8 +237,8 @@
     },
     {
       "path": "packages/cli/package.json",
-      "bytes": 1966,
-      "sha256": "ff93dbca57b3003d49f97cd7f34ee168027c039407f846b35bf2405649bf7cbd",
+      "bytes": 1991,
+      "sha256": "c93e9c19e599b750ad1d4aca162f89c44e4d0aec5afe4b7d1894217f1e090bed",
       "executable": false
     },
     {
@@ -327,8 +327,8 @@
     },
     {
       "path": "packages/cli/src/cli.ts",
-      "bytes": 81205,
-      "sha256": "69c082e8e99c07580f0ede08d33fb5bb9781b4aa4be3a3052c1954366293e93f",
+      "bytes": 81884,
+      "sha256": "ebfc9c6ed74b677ddf2e130a15c056ab6cc26ae49bf3143aaf0c78f1e7369442",
       "executable": false
     },
     {
@@ -629,6 +629,12 @@
       "path": "packages/cli/src/unity-assets.ts",
       "bytes": 26201,
       "sha256": "603f3489b3e79adceda7aed9c90ed573bea406a2f43b04db44677c436d7dbace",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/src/update-notice.ts",
+      "bytes": 7294,
+      "sha256": "4f27d45e6f25076c9da42ccbf175e1bafd1e389a229b5cf5aff15041fc9ff7a2",
       "executable": false
     },
     {
@@ -1101,6 +1107,24 @@
     },
     {
       "path": "packages/cli/tests/fixtures/manifests/0.13.16/init-vite.json",
+      "bytes": 357,
+      "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.17/init-mod.json",
+      "bytes": 316,
+      "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.17/init-plain.json",
+      "bytes": 276,
+      "sha256": "a5ae52e22a699b3e24fcf3cc7970abd37d6ead679614758edb2637e13330007d",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.17/init-vite.json",
       "bytes": 357,
       "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
       "executable": false
@@ -2057,6 +2081,12 @@
       "path": "packages/cli/tests/unity-assets.test.ts",
       "bytes": 37429,
       "sha256": "cdaae238aa0de1d89d8898e7bf7921bb7a1fcae262bc457226a20fb481165748",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/update-notice.test.ts",
+      "bytes": 7063,
+      "sha256": "99db7a47bbdd3c837f01d065530a584db51a95a3f4d207a09f3a051da6331229",
       "executable": false
     },
     {
@@ -3117,14 +3147,14 @@
     },
     {
       "path": "packages/shared/limits.json",
-      "bytes": 73987,
-      "sha256": "8053ebec5c7862f17e3925a2c7fc4dcde50c59c1fed03bc66f7e2b06ea0302f6",
+      "bytes": 74002,
+      "sha256": "104f500f557aed19ef2feed743642c5ba90523a5eb93d6445a6f69b582c597b0",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
-      "bytes": 73987,
-      "sha256": "8053ebec5c7862f17e3925a2c7fc4dcde50c59c1fed03bc66f7e2b06ea0302f6",
+      "bytes": 74002,
+      "sha256": "104f500f557aed19ef2feed743642c5ba90523a5eb93d6445a6f69b582c597b0",
       "executable": false
     },
     {

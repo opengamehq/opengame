@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "c21e8a43533d4a342a4c32929d9d557cef458663"
+    "commit": "fc1764eefcfbf0de4f87fcd81f03d824c7460a81"
   },
-  "digest": "4a92e9c33cb95a7d3cb4a1988a2d0316ef732c86eb9ab0bd64b46ddace40707d",
+  "digest": "88e09a7758e0dad33c63d6e2b3f8e8eee760a54073f21adffb79ccb0be32da5d",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -202,7 +202,7 @@
     {
       "path": "package-lock.json",
       "bytes": 27910,
-      "sha256": "5b43570aef94818f53b1d27759b38ab1e950e64666a0cde99d19ffb0357a2314",
+      "sha256": "c199cbd4642a39bf04fc3412790963d556b3baf4ffea497cdc144fdbc4253297",
       "executable": false
     },
     {
@@ -219,8 +219,8 @@
     },
     {
       "path": "packages/cli/CHANGELOG.md",
-      "bytes": 33103,
-      "sha256": "00fa09b9194682ecb6632cbcc210d76a8868f5b5ac926a3105260321de9e072e",
+      "bytes": 34241,
+      "sha256": "d2aea7a8c7d9a0c8104eb6b5845c7c048d9a0f5c5e1ffd4c048d4d8f1605b72a",
       "executable": false
     },
     {
@@ -238,7 +238,7 @@
     {
       "path": "packages/cli/package.json",
       "bytes": 1966,
-      "sha256": "34b8e7b1bc6d9dbf62fdee828e72a0a5d72d72e9f4e15d642af16aa34f86f40d",
+      "sha256": "ff93dbca57b3003d49f97cd7f34ee168027c039407f846b35bf2405649bf7cbd",
       "executable": false
     },
     {
@@ -1083,6 +1083,24 @@
     },
     {
       "path": "packages/cli/tests/fixtures/manifests/0.13.15/init-vite.json",
+      "bytes": 357,
+      "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.16/init-mod.json",
+      "bytes": 316,
+      "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.16/init-plain.json",
+      "bytes": 276,
+      "sha256": "a5ae52e22a699b3e24fcf3cc7970abd37d6ead679614758edb2637e13330007d",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.16/init-vite.json",
       "bytes": 357,
       "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
       "executable": false

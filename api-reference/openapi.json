@@ -235,6 +235,7 @@
               "embed_unavailable",
               "experiment_conflict",
               "experiments_unavailable",
+              "banner_drawing",
               "submission_destination_mismatch",
               "marketplace_closed",
               "submission_destination_unavailable",
@@ -20377,7 +20378,7 @@
             }
           },
           "409": {
-            "description": "A refusal the message explains, and nothing changed: `rollback_failed` (for example, that release was published as a decomp or a mod and the game is now labelled otherwise), `game_not_live` (the game is off the gallery or was taken down), `release_never_live` (submit it for review instead), `release_not_promoted`, `release_bytes_deleted` (its files were cleaned up), `release_copy_changed`, `release_held_by_us` (we took the game off that release), `report_open`, `publishing_in_progress` (wait until the publication is live), `own_game_held`, `copyright_hold`, `copyright_evidence_version`, `build_threat`, `build_legal_hold`, `account_suspended`, `account_deleted`, or `handle_required`.",
+            "description": "A refusal the message explains, and nothing changed: `rollback_failed` (for example, that release was published as a decomp or a mod and the game is now labelled otherwise), `game_not_live` (the game is off the gallery or was taken down), `release_never_live` (submit it for review instead), `release_not_promoted`, `release_bytes_deleted` (its files were cleaned up), `release_copy_changed`, `release_held_by_us` (we took the game off that release), `report_open`, `publishing_in_progress` (wait until the publication is live), `own_game_held`, `copyright_hold`, `copyright_evidence_version`, `build_threat`, `build_legal_hold`, `account_suspended`, `account_deleted`, `handle_required`, or `banner_drawing` (that release's version has no banner yet and is held while one is drawn; press again in a few minutes).",
             "content": {
               "application/json": {
                 "schema": {
@@ -33730,7 +33731,7 @@
             }
           },
           "409": {
-            "description": "`experiment_conflict`: no experiment of this game has this ID, it changed since you read it, it is in a state this action cannot leave, the game's live version or visibility changed, a release is publishing, a version is no longer approved, or `start` could not prepare both versions. Read the experiments again before retrying. A `promote` carries `retry` set to `never` when the candidate's archive was flagged by the malware scan or is held, or the creator's account cannot publish.",
+            "description": "`experiment_conflict`: no experiment of this game has this ID, it changed since you read it, it is in a state this action cannot leave, the game's live version or visibility changed, a release is publishing, a version is no longer approved, or `start` could not prepare both versions. Read the experiments again before retrying. A `promote` carries `retry` set to `never` when the candidate's archive was flagged by the malware scan or is held, or the creator's account cannot publish. `banner_drawing`: a `promote` waits for the candidate's banner, which is being drawn; nothing changed, and the same `promote` works in a few minutes.",
             "content": {
               "application/json": {
                 "schema": {

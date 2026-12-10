@@ -431,6 +431,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // Ours. The sentence names the cause, so it is the caller's to write and these rows carry none.
   host_failed: { exit: 5, retry: "now", status: 502 },
   rollback_failed: { exit: 5, retry: "later", status: 409 },
+  /* A version is not made live until it has its banner (house_banner_hold, 20261209231227): it is
+     being drawn, nothing changed, and the same press works in a few minutes. The caller writes the sentence. */
+  banner_drawing: { exit: 5, retry: "later", status: 409 },
   /* The rest of what @opengame/hosting's rollback refuses with, each in a sentence it writes
      for its audience (copyright, the build's own holds, the creator's account). They had no
      row, so the owner's rollback met `refused()`'s missing-row fault: a 500 from the API and

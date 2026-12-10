@@ -35,3 +35,29 @@ jobs:
             echo "::error::A commit names Claude or Anthropic as its author, committer or co-author. Rewrite it with a person as the only author."
             exit 1
           fi
+      # Every new commit is authored and committed by rishipr alone, with no co-author: the commits
+      # a pull request adds, or that a push to main brings. History before 10 Dec 2026 is not read
+      # here; the release tooling that writes this repository says why.
+      - name: New commits are rishipr's alone
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: |
+          person='rishipr <23110061+rishipr@users.noreply.github.com>'
+          if [ "$EVENT" = pull_request ]; then range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && ! printf '%s' "$PUSH_BEFORE" | grep -qE '^0+$'; then range="$PUSH_BEFORE..$PUSH_AFTER"
+          else range="$PUSH_AFTER^!"; fi
+          bad=0
+          for sha in $(git rev-list "$range"); do
+            author=$(git log -1 --format='%an <%ae>' "$sha")
+            committer=$(git log -1 --format='%cn <%ce>' "$sha")
+            trailers=$(git log -1 --format='%(trailers:key=Co-authored-by,valueonly)' "$sha" | sed '/^$/d')
+            if [ "$author" != "$person" ] || [ "$committer" != "$person" ] || [ -n "$trailers" ]; then
+              echo "::error::$sha is authored by $author and committed by $committer${trailers:+, with Co-authored-by $trailers}; every commit here is $person alone, with no co-author."
+              bad=1
+            fi
+          done
+          exit "$bad"

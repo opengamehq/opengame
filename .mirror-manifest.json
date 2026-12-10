@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "e0e1fc77fdf79abb46961b0e22e4fbc76ed339fa"
+    "commit": "a3a837ce26cf9cc2c367352b8e1d3683e0d9d52a"
   },
-  "digest": "5aea83aa533cb64e256c34f80d7ec87c522ec3ad3cc5a7c37f567eb5d1c4f14c",
+  "digest": "d020c2bb278a379c985ab69cb2eaf1a4e31b48dc6246b96f5a08fa4d0ebe9296",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -147,8 +147,8 @@
     },
     {
       "path": ".github/workflows/test.yml",
-      "bytes": 1378,
-      "sha256": "dc7627ae3442e086c4ec473df14062dc0d7323d41900c08ebde715ddaef925e6",
+      "bytes": 2958,
+      "sha256": "9431d9875f3b34234e7ccab4ea9e9110f9a0c4423c4d276022fd6a7c13d26214",
       "executable": false
     },
     {

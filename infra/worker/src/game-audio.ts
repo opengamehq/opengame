@@ -4845,8 +4845,17 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // draw gives the turn back untouched.
     const wordsTurn = !uncut && now < dom.next && now >= dom.nextWords && !dom.changedAll && !dom.changedAttr.size && dom.changed.size > 0
       && dom.images.length > 0 && now - dom.lastFull <= 10000 && dom.sceneId === session.sceneId && dom.partsVersion === session.parts.version;
-    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut && !wordsTurn)) return;
+    // AROUND THE PARTS, AT ONCE (9 Dec 2026). A drawing that lifted parts is drawn once more,
+    // around them, and until that lands no words are written (the held copy was cut before the
+    // parts were). Spaced like any other, by domCostFactor times what the lifting drawing cost,
+    // it was eight to fourteen seconds off on a page of 600 elements, and a line being typed
+    // stood still for all of them: whether a 13 s clip saw it move turned on the machine's
+    // speed (#3171). So that one drawing goes ahead of the spacing, as an uncut scene's does,
+    // and once: one that lifts parts itself is followed at the usual spacing.
+    const around = dom.aroundParts;
+    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut && !around && !wordsTurn)) return;
     if (uncut) dom.triedSceneId = session.sceneId;
+    dom.aroundParts = false;
     // The last redraw's decoding and painting, against the long frames reported since: by now
     // (domMinIntervalMs at least) the browser has delivered any that overlapped them. A clean
     // redraw starts the doubling again from domBackoffMs.
@@ -5042,7 +5051,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         }
         // Parts this drawing lifted were not among what it was cut around: it is drawn once
         // more, around them, so what the page paints over a part is over it in the clip.
-        if (job.lifted) { dom.dirty = true; dom.changedAll = true; }
+        if (job.lifted) { dom.dirty = true; dom.changedAll = true; dom.aroundParts = !around; }
         if (!only) dom.lastFull = performance.now();
         if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
       }
@@ -6002,7 +6011,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       due: -Infinity, lastKey: -1, lastScan: -Infinity, scene: [], baked: [], media: [], crowded: false, stillsDue: null, sceneId: 0, scale: 1, skip: new WeakSet(), turned: new WeakSet(), ground: '#000', viewport: [0, 0], refused: 0,
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
       dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, outputs: 0, outputsSeen: 0, stuck: 0, settleUntil: 0, tick: 0, dead: false, raised: false, sizeSettled: false, topEdges: null, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
-      dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, nextWords: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
+      dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, nextWords: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, aroundParts: false, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
         ...pageCaches(), windows: [], stalls: 0, heavy: false, patience: 1, partsGen: 0, partsVersion: 0, sheet: '', faceList: [], scrollRules: '', viewDrawn: '' },
       parts: { list: [], byRoot: new Map(), wish: new Set(), hot: new Set(), heat: new WeakMap(), cold: new WeakMap(), never: new WeakSet(), refused: new WeakMap(), arrivals: [], gen: 0, version: 0, sorted: true, off: false,
         spent: [], running: 0, turns: Promise.resolve(0), sliceUntil: 0, frame: 0, hold: false, drawn: 0, mark: 0, slow: 0, pausedUntil: 0 },

@@ -3947,8 +3947,155 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       return true;
     } catch { return false; }
   };
+  // A LAYER KEEPS ONLY ITS INK (10 Dec 2026). Each of the page's layers was a canvas the size
+  // of the picture, 2560x1440 on a Retina Mac recording HEVC: 15 MB a layer, three or four of
+  // them on a game with a HUD, and twice that while a new drawing stood beside the held one,
+  // for a HUD that is a score in one corner and a bar in another. The ask of 9 Dec 2026, after a
+  // tab at 1.89 GB: the recorder should cost under 50 MB. So a layer is now the pieces of it that
+  // hold anything: its picture is drawn once at a quarter of the size into a small canvas
+  // read back here, the 64-pixel tiles with ink in them or at their edge are gathered into a
+  // few boxes, and only those boxes are drawn at full size, each from the same picture shifted
+  // to its place, which measured pixel for pixel the same as that part of a whole drawing. A
+  // layer with no ink has no pieces, so a page whose HTML over the game is all hidden takes the
+  // straight wrap again. A box keeps a tile's clear margin round its ink, so the boxes never
+  // touch and no seam can show where they meet. A layer mostly inked (a menu, a page's ground),
+  // and every layer where the small canvas cannot be read back (WebKit counts a canvas a drawn
+  // page was painted into as foreign), is one piece, which is what every layer was before.
+  // Measured headless at 2560x1443: a corner HUD 2 to 3 ms and under a tenth of the
+  // pixels; a layer inked all over stops scanning at INK_WHOLE and costs the probe and a whole
+  // drawing, as before plus the probe.
+  const INK_CELL = 4;
+  const INK_TILE = 64;
+  const INK_BOXES = 12;
+  // A layer whose inked tiles come to more than this share of it is kept whole: it saves little,
+  // and the scan stops there rather than paying for the rest of a full menu or ground.
+  const INK_WHOLE = 0.7;
+  // Once a read-back is refused, every layer of the page is kept whole without trying again.
+  let inkRefused = false;
+  const inkBoxes = (picture, width, height) => {
+    if (inkRefused) return null;
+    const pw = Math.max(1, Math.ceil(width / INK_CELL)), ph = Math.max(1, Math.ceil(height / INK_CELL));
+    // Made for this layer and let go after it: a canvas kept for the page's life would be
+    // memory this is here to save.
+    const probe = makeCanvas();
+    probe.width = pw;
+    probe.height = ph;
+    let data;
+    try {
+      const ctx = probe.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(picture, 0, 0, pw, ph);
+      data = ctx.getImageData(0, 0, pw, ph).data;
+    } catch (error) {
+      if (error && error.name === 'SecurityError') inkRefused = true;
+      return null;
+    } finally {
+      probe.width = 0;
+      probe.height = 0;
+    }
+    const per = INK_TILE / INK_CELL;
+    const cols = Math.ceil(pw / per), rows = Math.ceil(ph / per);
+    const ink = new Uint8Array(cols * rows);
+    const wholeAt = cols * rows * INK_WHOLE;
+    let marked = 0;
+    const mark = (tx, ty) => {
+      if (tx < 0 || ty < 0 || tx >= cols || ty >= rows) return;
+      const at = ty * cols + tx;
+      if (!ink[at]) { ink[at] = 1; marked++; }
+    };
+    // A probe pixel with ink marks its tile, and the tiles next door when it lies on the tile's
+    // edge, so ink at a tile's edge is never cut by the box round that tile. Inside a tile
+    // already marked, only its edge pixels are still read; the scan ends past INK_WHOLE.
+    for (let y = 0; y < ph; y++) {
+      const ty = (y / per) | 0, top = y % per === 0, bottom = y % per === per - 1;
+      for (let x = 0; x < pw; x++) {
+        const tx = (x / per) | 0, left = x % per === 0, right = x % per === per - 1;
+        if (ink[ty * cols + tx] && !top && !bottom && !left && !right) { x = (tx + 1) * per - 2; continue; }
+        if (!data[(y * pw + x) * 4 + 3]) continue;
+        mark(tx, ty);
+        const dx = left ? -1 : right ? 1 : 0, dy = top ? -1 : bottom ? 1 : 0;
+        if (dx) mark(tx + dx, ty);
+        if (dy) mark(tx, ty + dy);
+        if (dx && dy) mark(tx + dx, ty + dy);
+      }
+      if (marked > wholeAt) return null;
+    }
+    if (!marked) return [];
+    // Each run of touching tiles is a box, in tiles; boxes that then overlap or touch are one.
+    const seen = new Uint8Array(cols * rows);
+    let boxes = [];
+    for (let at = 0; at < ink.length; at++) {
+      if (!ink[at] || seen[at]) continue;
+      const box = { x0: at % cols, y0: (at / cols) | 0, x1: at % cols, y1: (at / cols) | 0 };
+      const stack = [at];
+      seen[at] = 1;
+      while (stack.length) {
+        const k = stack.pop(), kx = k % cols, ky = (k / cols) | 0;
+        if (kx < box.x0) box.x0 = kx; if (kx > box.x1) box.x1 = kx; if (ky < box.y0) box.y0 = ky; if (ky > box.y1) box.y1 = ky;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = kx + dx, ny = ky + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const n = ny * cols + nx;
+          if (ink[n] && !seen[n]) { seen[n] = 1; stack.push(n); }
+        }
+      }
+      boxes.push(box);
+    }
+    const area = (b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
+    const union = (a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
+    const near = (a, b) => a.x0 <= b.x1 + 1 && b.x0 <= a.x1 + 1 && a.y0 <= b.y1 + 1 && b.y0 <= a.y1 + 1;
+    // Ink in more runs than four times the boxes allowed is one box round all of it: merging
+    // that many a pair at a time would cost a frame's worth on a slow machine.
+    if (boxes.length > INK_BOXES * 4) boxes = [boxes.reduce(union)];
+    for (let merged = true; merged;) {
+      merged = false;
+      for (let i = 0; i < boxes.length && !merged; i++) for (let j = i + 1; j < boxes.length && !merged; j++) {
+        if (near(boxes[i], boxes[j])) { boxes[i] = union(boxes[i], boxes[j]); boxes.splice(j, 1); merged = true; }
+      }
+      // Past INK_BOXES, the two whose box together adds least are one: each box is a draw a frame.
+      if (!merged && boxes.length > INK_BOXES) {
+        let best = null;
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+          const cost = area(union(boxes[i], boxes[j])) - area(boxes[i]) - area(boxes[j]);
+          if (!best || cost < best.cost) best = { i, j, cost };
+        }
+        boxes[best.i] = union(boxes[best.i], boxes[best.j]);
+        boxes.splice(best.j, 1);
+        merged = true;
+      }
+    }
+    if (boxes.reduce((sum, b) => sum + area(b), 0) > wholeAt) return null;
+    return boxes.map((b) => {
+      const x = b.x0 * INK_TILE, y = b.y0 * INK_TILE;
+      return { x: x, y: y, w: Math.min(width, (b.x1 + 1) * INK_TILE) - x, h: Math.min(height, (b.y1 + 1) * INK_TILE) - y };
+    });
+  };
+  // The layer of a decoded picture: { width, height, pieces: [{ canvas, x, y }] } in the
+  // picture's pixels. A layer with nothing on it has no pieces and is still a layer: a page
+  // with nothing on it is recorded as its ground, as it always was, not as no picture at all.
+  const layerOf = (picture, width, height) => {
+    let boxes = null;
+    try { boxes = inkBoxes(picture, width, height); } catch { boxes = null; }
+    // Each piece is the whole picture drawn shifted by whole pixels, so it is rasterized on the
+    // same grid as the whole layer was: a source rectangle starts the picture at a fraction of a
+    // pixel of its own and moved an edge's antialiasing by a level.
+    const pieces = [];
+    for (const box of boxes || [{ x: 0, y: 0, w: width, h: height }]) {
+      const canvas = makeCanvas();
+      canvas.width = box.w;
+      canvas.height = box.h;
+      canvas.getContext('2d').drawImage(picture, -box.x, -box.y, width, height);
+      pieces.push({ canvas: canvas, x: box.x, y: box.y });
+    }
+    return { width: width, height: height, pieces: pieces };
+  };
+  // Whether a layer puts anything over what is under it: the straight wrap of a lone canvas
+  // needs nothing painted above it.
+  const inked = (layer) => Boolean(layer && layer.pieces.length);
+  const freeLayer = (layer) => { if (layer) for (const piece of layer.pieces) { piece.canvas.width = 0; piece.canvas.height = 0; } };
+  const layerReadable = (layer) => layer.pieces.every((piece) => readable(piece.canvas));
   const releaseDom = (dom) => {
-    for (const layer of dom.images) if (layer) { layer.width = 0; layer.height = 0; }
+    for (const layer of dom.images) freeLayer(layer);
     dom.images = [];
     dom.any = false;
   };
@@ -4956,11 +5103,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           if (session.stopped) break;
           if (stalledDuring(windows)) throw new Error(SLOW);
           const painted = performance.now();
-          const layer = makeCanvas();
-          layer.width = width;
-          layer.height = height;
-          layer.getContext('2d').drawImage(picture, 0, 0, width, height);
-          images.push(layer);
+          images.push(layerOf(picture, width, height));
           const paintedFor = performance.now() - painted;
           windows.push([painted, performance.now(), paintedFor > rec.domStepMaxMs]);
           job.spent += paintedFor;
@@ -4996,7 +5139,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         // cut off, and the caches forget an empty answer, so none of them is kept as missing.
         // A step that was slow is in windows, and the check at the next look applies the
         // wait, doubling it as it recurs.
-        for (const layer of images) if (layer && !dom.images.includes(layer)) { layer.width = 0; layer.height = 0; }
+        for (const layer of images) if (layer && !dom.images.includes(layer)) freeLayer(layer);
         images = null;
         // Too many layers: drawn again at once, with the smallest canvases in the page (A FEW LIVE
         // LAYERS). Too many elements only with shadow trees walked: drawn again at once from the
@@ -5031,7 +5174,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // A failed drawing (above) leaves the held one standing.
       if (images) {
         const kept = new Set(images);
-        for (const layer of dom.images) if (layer && !kept.has(layer)) { layer.width = 0; layer.height = 0; }
+        for (const layer of dom.images) if (layer && !kept.has(layer)) freeLayer(layer);
         dom.images = images;
         dom.sceneEls = scene.map((item) => item.el);
         dom.sceneId = sceneId;
@@ -5777,7 +5920,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // record the whole canvas instead of the visible crop (Greptile).
       const vx = view.fromBridge ? view.left : 0, vy = view.fromBridge ? view.top : 0;
       const covers = Math.abs(r.left - vx) <= 1 && Math.abs(r.top - vy) <= 1 && Math.abs(r.width - pageWidth) <= 1 && Math.abs(r.height - pageHeight) <= 1;
-      const above = partsAny || dom.images.some((layer, at) => at >= 1 && layer);
+      const above = partsAny || dom.images.some((layer, at) => at >= 1 && inked(layer));
       if (covers && !above && sole.alpha >= 0.999 && sole.filter === 'none' && sole.blend === 'source-over') {
         const picked = pickSource(session, sole, now, true);
         if (picked.w === width && picked.h === height && Math.abs(picked.w / picked.h - r.width / r.height) < 0.01 && !picked.alpha) fast = picked;
@@ -5790,7 +5933,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // not been drawn since) keeps its own proportions, from the corner: until 2 Dec 2026 it
       // was stretched over the new shape, and every clip that began with the stage going
       // fullscreen opened on a HUD pulled a fifth taller than it was.
-      const paintLayer = (layer) => { if (layer) context.drawImage(layer, left, top, pageWidth * scale, layer.height * (pageWidth * scale / layer.width)); };
+      // A layer's pieces at their places in it (A LAYER KEEPS ONLY ITS INK), the layer as a whole
+      // scaled to the view's width from the corner.
+      const paintLayer = (layer) => {
+        if (!layer) return;
+        const k = pageWidth * scale / layer.width;
+        for (const piece of layer.pieces) context.drawImage(piece.canvas, left + piece.x * k, top + piece.y * k, piece.canvas.width * k, piece.canvas.height * k);
+      };
       // A view told by the parent is in layout coordinates, where a canvas's own rect
       // also sits; the frame's own pinch already puts its rects in the view's.
       const mediaLeft = view.fromBridge ? left - view.left * scale : left;
@@ -5897,7 +6046,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (error && error.name === 'SecurityError') {
         let found = false;
         for (const el of drawn) if (!readable(el)) { session.skip.add(el); found = true; }
-        if (dom.images.some((layer) => layer && !readable(layer))) { dom.broken = true; releaseDom(dom); found = true; }
+        if (dom.images.some((layer) => layer && !layerReadable(layer))) { dom.broken = true; releaseDom(dom); found = true; }
         if (session.parts.list.some((part) => part.images.some((image) => !readable(image.canvas)))) { session.parts.off = true; releaseParts(session); markDirty(session); found = true; }
         if (!found && ++session.refused > 3) {
           for (const el of drawn) session.skip.add(el);

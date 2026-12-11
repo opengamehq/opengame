@@ -334,6 +334,27 @@ async function archiveWriter(file: string) {
   };
 }
 
+/* fflate's streaming deflate (ZipDeflate, and the Deflate under it, from 0.8.0 to 0.8.3, the
+   newest) starts its state at index 32768 of a zeroed buffer, the room it keeps for the
+   window, and lets a match reach 32,767 bytes back from the first byte on. So a file whose
+   first 32 KiB repeats zeros can be written with a match into those 32 KiB before the
+   stream began: zlib stops on "invalid distance too far back", and fflate's own inflate
+   reads zeros there and passes it, which is why no test of ours saw it. The scanner refused
+   five whole-archive deploys as corrupt games for it from 26 Nov to 10 Dec 2026, fonts and
+   level data, and 12 of 8,543 Linux system files broke the same way when tried on 11 Dec.
+   deflateSync starts at 0 and never did. Starting the stream's state at 0 too, before any
+   byte goes in, is the whole fix: from the first full buffer on, the state moves to 32768
+   with a real window behind it exactly as before. All 8,543 files then inflated back
+   exactly at 1 MiB and 64 KiB slices. The state is fflate's own, so a version that changes
+   its shape gets a stored entry instead of a guess, and archive-deflate.test.ts fails. */
+function zipDeflate(path: string): ZipDeflate | ZipPassThrough {
+  const entry = new ZipDeflate(path, { level: 6 });
+  const state = (entry as unknown as { d?: { s?: Record<string, unknown> } }).d?.s;
+  if (!state || Object.keys(state).join() !== "l,i,w,z" || state.i !== 32768 || state.w !== 32768 || state.z !== 32768) return new ZipPassThrough(path);
+  Object.assign(state, { i: 0, w: 0, z: 0 });
+  return entry;
+}
+
 /** Fixed timestamps, so an unchanged project produces the same archive and retry digest.
  * Already-compressed media is stored at any level: deflating a PNG spends time to gain nothing.
  *
@@ -355,7 +376,7 @@ async function writeZip(file: string, entries: readonly string[], level: 0 | 6, 
   };
   try {
     for (const path of entries) {
-      const entry = level && !PRECOMPRESSED.test(path) ? new ZipDeflate(path, { level }) : new ZipPassThrough(path);
+      const entry = level && !PRECOMPRESSED.test(path) ? zipDeflate(path) : new ZipPassThrough(path);
       entry.mtime = new Date(1980, 0, 1);
       archive.add(entry);
       let previous: Uint8Array | null = null;

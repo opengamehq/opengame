@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.18
+
+- `opengame deploy` no longer sends a build that OpenGame's checks then refuse as corrupt. A
+  build too big for the file-by-file upload goes up as one zip, and for some files (fonts and
+  level data seen so far) the zip library the CLI uses wrote compressed data that could not be
+  unpacked. The checks then refused the deploy as a fault in the game, with "invalid distance too
+  far back". The CLI now writes those files correctly. Nothing in the game was ever wrong: deploy
+  the same build again.
+- A Unity build whose framework or wasm is compressed by Unity itself (`.js.unityweb`,
+  `.wasm.unityweb`) now keeps them in the upload's main archive. On the large-game route,
+  `opengame deploy` could send a big `.wasm.unityweb` separately as an asset, and the checks
+  refused it as a program outside the main archive.
+
 ## 0.13.17
 
 - `opengame deploy` and `opengame --version` now say when a newer CLI is out, in one line at

@@ -1910,6 +1910,8 @@
   },
   "gameUpdates": {
     "titleMax": 120,
+    "bodyMax": 4000,
+    "postsPerDay": 10,
     "cliNotesMax": 4000
   }
 }

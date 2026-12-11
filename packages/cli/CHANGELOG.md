@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.13.19
+
+- A new version is a minor update unless you say otherwise: 1.2, then 1.3. `opengame deploy
+  --major` makes the next major (1.3, then 2.0), `--patch` makes a fix (1.2.1), and `--minor`
+  still works. At a terminal you are asked as before, and Enter now picks a minor; an agent, a
+  script or `--json` is never asked and gets a minor. A deploy that is never published gets no
+  number, and a game's first published release is 1.0, existing games included, so earlier
+  previews no longer push a first public release to 29.0. With an older CLI, Enter at the
+  "major, minor or patch" question sent nothing, which OpenGame now reads as a minor: use
+  `--major` here, or renumber the release on the game's Updates tab.
+- `opengame updates` keeps a game's Updates tab without the website. `list` prints every
+  entry, newest first, with its id, its release number and the start of its notes (`--json`
+  gives them whole); `show` prints one. Name an entry by the number the page prints, such as
+  `1.2`, or by its id or the first eight characters of one. `edit 1.2 --notes-file CHANGES.md`
+  adds or replaces a version's notes and keeps what you leave out; `post --notes "..."` leaves
+  a post between versions; `delete` removes a post, or clears a version's title and notes, and
+  asks first (`--yes` for agents and scripts). Every save is checked as it is on the page.
+  `edit` and `delete` refuse an entry that changed on the website since your last `list` or
+  `show` (`update_changed_since_read`), print the newer text and save nothing; run the same
+  command again to go ahead on that text, or add `--force` to replace it. Listing needs a token
+  with read, deploy, submit or media; saving needs submit or media.
+- `opengame publish` and `opengame deploy` no longer say a release "goes to review within a
+  minute" or "goes live by itself" when OpenGame will not send it to review. After a jam
+  closes, a new build of a game entered in it stays a private preview: publish says so in the
+  words the deploy's page uses, with the version that stays live, and exits 2 with
+  `release_not_reviewed`, and `publish --wait` no longer waits on such a build. A reason that
+  passes by itself, such as the day's review allowance, is said as a wait (`review_pending`).
+  `opengame deploy` prints the same as a notice, `release_not_reviewed` when it is final and
+  `review_not_started` when review starts by itself later, and returns it as `data.noReview`.
+- `opengame publish` names the release it acted on in every answer, in its message and as
+  `data.releaseId`, and names the live version by its release number ("Version 1.2 is live",
+  "Version 1.2 stays live until then"). Its `--json` answer adds `release` beside `version`,
+  which stays for scripts that read it.
+- Agents, CI, pipes and `--json` are now told when a newer CLI is out. JSON carries a
+  `cli_update_available` notice with `current`, `latest` and the `command` that installs it;
+  text gets the line on stderr. `publish`, `status` and `submit` ask too, as `deploy` and
+  `--version` did. `OPENGAME_UPDATE_NOTICE=0` or `NO_UPDATE_NOTIFIER` still turns it off.
+- OpenGame now stops `opengame publish` from CLI 0.13.1 with exit 6 and "run opengame
+  upgrade", because it could print "published" and a link for the version that was already
+  live while a new release waited for its review. Its other commands keep working.
+- The bundled agent guide (`AGENTS.md`) says where a game keeps its saves (`localStorage` or
+  IndexedDB under one fixed key, which carries over to every new version, checked on the
+  published game since a private preview starts empty), and that approving `opengame login`
+  takes Google or the code OpenGame emails, from any browser.
+- `opengame stats` reads reports for small weeks, which OpenGame stops withholding. A report
+  may now carry a group of one or two players and say `minPlayers` 0, and the text output then
+  ends "Every count is shown, however small." Earlier versions refuse such a report as
+  `invalid_response` ("Update the CLI or retry later").
+
 ## 0.13.18
 
 - `opengame deploy` no longer sends a build that OpenGame's checks then refuse as corrupt. A

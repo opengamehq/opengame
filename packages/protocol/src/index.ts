@@ -21,9 +21,11 @@ export const EXIT = {
   ok: 0, check: 1, input: 2, auth: 3, rateLimited: 4, server: 5, upgrade: 6, notLaunched: 7, stillChecking: 75,
 } as const;
 
+/** `current`, `latest` and `command` on a notice are `cli_update_available`'s (11 Dec 2026): this
+ * CLI's version, npm's latest, and the command that installs it. */
 export type CliEvent =
   | { type: "progress"; stage: string; message: string; operation?: string; bytes?: number; total?: number; files?: number; totalFiles?: number; elapsedMs?: number; limits?: unknown }
-  | { type: "notice"; code: string; message: string; paths?: string[]; url?: string; userCode?: string; expiresAt?: string; dependencies?: Record<string, unknown>[]; allowance?: Record<string, unknown> }
+  | { type: "notice"; code: string; message: string; paths?: string[]; url?: string; userCode?: string; expiresAt?: string; dependencies?: Record<string, unknown>[]; allowance?: Record<string, unknown>; current?: string; latest?: string; command?: string }
   | { type: "finding"; finding: RepairFinding }
   | { type: "result"; command: string; data: unknown }
   | { type: "error"; code: string; message: string; exitCode: number; finding?: RepairFinding;

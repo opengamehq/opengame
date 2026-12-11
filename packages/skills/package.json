@@ -1,6 +1,6 @@
 {
   "name": "@opengamehq/skills",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "private": true,
   "description": "Agent skills for making browser games and putting them on OpenGame.",
   "keywords": [

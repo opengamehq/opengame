@@ -258,6 +258,7 @@
               "recording.too_long",
               "recording.already_featured",
               "update_has_media",
+              "update_changed_since_read",
               "update_link",
               "update_refused",
               "update_unchecked",
@@ -4280,6 +4281,29 @@
               "message"
             ],
             "additionalProperties": false
+          },
+          "noReview": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "settled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "settled"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -4669,6 +4693,30 @@
             ],
             "additionalProperties": false,
             "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+          },
+          "noReview": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "settled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "settled"
+            ],
+            "additionalProperties": false,
+            "description": "Why this release will not go to review, so cannot go live by itself, in the words its deploy page shows: for a ready deploy, the reason the server did not send it (a jam's close that holds the game, a QA game, the day's review allowance); for a deploy still being checked, a jam's close that already holds the game, when its build stays a private preview whatever its checks find. `settled` is true when nothing changes it by itself. Absent while the release goes to review, and from older servers."
           },
           "buildId": {
             "type": "string",
@@ -5505,6 +5553,29 @@
                       "message"
                     ],
                     "additionalProperties": false
+                  },
+                  "noReview": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[a-z_]{1,40}$"
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 600
+                      },
+                      "settled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                      "settled"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -5553,6 +5624,17 @@
                       {
                         "type": "integer",
                         "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "release": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d+(\\.\\d+)?$"
                       },
                       {
                         "type": "null"
@@ -7976,8 +8058,8 @@
             "const": "UTC"
           },
           "minPlayers": {
-            "type": "number",
-            "const": 5
+            "type": "integer",
+            "minimum": 0
           },
           "filters": {
             "type": "object",
@@ -9617,8 +9699,8 @@
                 ]
               },
               "minPlayers": {
-                "type": "number",
-                "const": 5
+                "type": "integer",
+                "minimum": 0
               },
               "discovery": {
                 "type": "array",
@@ -10299,8 +10381,8 @@
             ]
           },
           "minPlayers": {
-            "type": "number",
-            "const": 5
+            "type": "integer",
+            "minimum": 0
           },
           "discovery": {
             "type": "array",
@@ -11748,6 +11830,30 @@
                 ],
                 "additionalProperties": false,
                 "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+              },
+              "noReview": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{1,40}$"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "settled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message",
+                  "settled"
+                ],
+                "additionalProperties": false,
+                "description": "Why this release will not go to review, so cannot go live by itself, in the words its deploy page shows: for a ready deploy, the reason the server did not send it (a jam's close that holds the game, a QA game, the day's review allowance); for a deploy still being checked, a jam's close that already holds the game, when its build stays a private preview whatever its checks find. `settled` is true when nothing changes it by itself. Absent while the release goes to review, and from older servers."
               },
               "buildId": {
                 "type": "string",
@@ -14384,7 +14490,7 @@
                       "minor",
                       "patch"
                     ],
-                    "description": "Whether this version is a major release (4.0), a minor one numbered after the last (3.1 after 3.0), or a patch numbered after the last (3.1.1 after 3.1, for fixes). Left out, it is a major. A game's first release is a major whatever this says."
+                    "description": "What kind of update this version is, numbered from the game's last published release when it goes live: a minor (1.3 after 1.2) for an ordinary update, a patch (1.2.1 after 1.2) for fixes, or a major (2.0 after 1.3) for a big new version players should notice. Left out, it is a minor. A game's first published release is 1.0 whatever this says, and a version never published gets no number."
                   }
                 }
               }
@@ -22367,6 +22473,390 @@
       }
     },
     "/api/v1/games/{id}/updates": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "listGameUpdates",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "List a game's updates, with their ids",
+        "description": "Every entry on the Updates tab of a game you own, newest first, as you see it: one for each version that went live (`kind: release`) and each post you left between versions (`kind: post`), with the id that `PATCH` and `DELETE` on `/api/v1/games/{id}/updates/{updateId}` take. `release` is the version's number as stored and `releaseName` what the page prints. `shown` is false for an entry a visitor does not read: every entry while the game is not published, and a version the game's history no longer shows. Up to 200 entries. What `opengame updates list` prints. Requires the `read`, `deploy`, `submit` or `media` scope, so a token that may write an update may also find it. A game-pinned token can read only its own game.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The updates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "apiVersion",
+                    "gameId",
+                    "publicId",
+                    "published",
+                    "url",
+                    "updates",
+                    "truncated"
+                  ],
+                  "properties": {
+                    "apiVersion": {
+                      "type": "string",
+                      "examples": [
+                        "1"
+                      ]
+                    },
+                    "gameId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "examples": [
+                        "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+                      ]
+                    },
+                    "publicId": {
+                      "type": "string"
+                    },
+                    "published": {
+                      "type": "boolean",
+                      "description": "Whether the game is published, so its shown entries are on its page."
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "The Updates tab on the game's page."
+                    },
+                    "updates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "kind",
+                          "release",
+                          "releaseName",
+                          "version",
+                          "versionId",
+                          "title",
+                          "notes",
+                          "postedAt",
+                          "editedAt",
+                          "revision",
+                          "shown",
+                          "media"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "examples": [
+                              "3f6c2a1e-8b4d-4c1a-9e2f-7a5b6c8d9e01"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "release",
+                              "post"
+                            ],
+                            "description": "`release`: the entry a version got when it went live, which cannot be deleted, only cleared. `post`: words you left between versions."
+                          },
+                          "release": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "major",
+                                  "minor",
+                                  "patch"
+                                ],
+                                "examples": [
+                                  {
+                                    "major": 3,
+                                    "minor": 1,
+                                    "patch": 2
+                                  }
+                                ],
+                                "description": "A version's update only: its new MAJOR.MINOR.PATCH, each part a whole number from 0 to 999, not 0.0.0. It has to come after the version before it and before the version after it, in the order they went live (`update.number_order`). The page shows 3.1 for a patch of 0. Left out, the number stays.",
+                                "properties": {
+                                  "major": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "minor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "patch": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "A version's MAJOR.MINOR.PATCH as stored, or null for a post."
+                          },
+                          "releaseName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "examples": [
+                              "3.1"
+                            ],
+                            "description": "What the page prints: 3.1, or 3.1.2 once it has a patch. Null for a post."
+                          },
+                          "version": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "The internal version count that orders releases. Never printed on the page. Null for a post."
+                          },
+                          "versionId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid",
+                            "description": "The published version this entry is for. Null for a post.",
+                            "examples": [
+                              "0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17"
+                            ]
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "notes": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The notes, in Markdown."
+                          },
+                          "postedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the version went live, or the post was posted. Nothing moves it.",
+                            "examples": [
+                              "2026-10-21T14:32:08Z"
+                            ]
+                          },
+                          "editedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "examples": [
+                              "2026-10-21T14:32:08Z"
+                            ]
+                          },
+                          "revision": {
+                            "type": "string",
+                            "description": "Opaque. Send it back as `?revision=` on a PATCH or DELETE to refuse the change when the entry has changed since this read."
+                          },
+                          "shown": {
+                            "type": "boolean",
+                            "description": "Whether a visitor reads this entry on the game's page now."
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "kind",
+                                "live"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "examples": [
+                                    "3f6c2a1e-8b4d-4c1a-9e2f-7a5b6c8d9e01"
+                                  ]
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "image",
+                                    "video"
+                                  ]
+                                },
+                                "live": {
+                                  "type": "boolean",
+                                  "description": "Passed its check, so it shows."
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "description": "True when the game has more than 200 entries; the oldest are left out."
+                    }
+                  }
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "published": true,
+                  "url": "https://opengame.io/g/tq7m4x2k9p#updates",
+                  "updates": [
+                    {
+                      "id": "3f6c2a1e-8b4d-4c1a-9e2f-7a5b6c8d9e01",
+                      "kind": "release",
+                      "release": {
+                        "major": 3,
+                        "minor": 1,
+                        "patch": 0
+                      },
+                      "releaseName": "3.1",
+                      "version": 7,
+                      "versionId": "0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17",
+                      "title": "Rebalanced pacing",
+                      "notes": "- Rebalanced pacing: spaced-out waves with breathers between them\n- Calmer screen shake",
+                      "postedAt": "2026-12-05T22:39:40.000Z",
+                      "editedAt": "2026-12-06T09:12:00.000Z",
+                      "revision": "9c2f4a1b7e3d5c60",
+                      "shown": true,
+                      "media": []
+                    }
+                  ],
+                  "truncated": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential has none of the `read`, `deploy`, `submit` or `media` scopes. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot read this game’s updates. Use a token with the read, deploy, submit or media permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: the updates could not be read. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side, so try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/updates' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      },
       "post": {
         "tags": [
           "Games"
@@ -22679,6 +23169,18 @@
                 "3f6c2a1e-8b4d-4c1a-9e2f-7a5b6c8d9e01"
               ]
             }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "9c2f4a1b7e3d5c60"
+              ]
+            },
+            "description": "The entry's `revision` from `GET /api/v1/games/{id}/updates`. With it, the server refuses with 409 `update_changed_since_read` when the entry has changed since that read, so words written against an older read never replace newer ones. Leave it out to save whatever the entry holds now."
           }
         ],
         "requestBody": {
@@ -22839,15 +23341,15 @@
             }
           },
           "409": {
-            "description": "`update_has_media`: only a delete is refused this way, when the update still has pictures or videos.",
+            "description": "`update_changed_since_read`: `revision` was sent and the entry has changed since that read, on the page or by another client. Nothing was saved. Read it again and decide, or send it without `revision` to replace what is there. `update_has_media` is a delete's alone, when the update still has pictures or videos.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 },
                 "example": {
-                  "error": "update_has_media",
-                  "message": "Remove this update’s pictures and videos first, then delete it.",
+                  "error": "update_changed_since_read",
+                  "message": "This update changed after you read it, so nothing changed. Read it again, then try again.",
                   "retry": "after-fix"
                 }
               }
@@ -22992,6 +23494,18 @@
                 "3f6c2a1e-8b4d-4c1a-9e2f-7a5b6c8d9e01"
               ]
             }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "9c2f4a1b7e3d5c60"
+              ]
+            },
+            "description": "The entry's `revision` from `GET /api/v1/games/{id}/updates`. With it, the server refuses with 409 `update_changed_since_read` when the entry has changed since that read, so words written against an older read never replace newer ones. Leave it out to save whatever the entry holds now."
           }
         ],
         "responses": {
@@ -23064,15 +23578,15 @@
             }
           },
           "409": {
-            "description": "`update_has_media`: the update still has pictures or videos. Remove them, then delete it.",
+            "description": "`update_has_media`: the update still has pictures or videos. Remove them, then delete it. `update_changed_since_read`: `revision` was sent and the entry has changed since that read. Nothing was deleted.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 },
                 "example": {
-                  "error": "update_has_media",
-                  "message": "Remove this update’s pictures and videos first, then delete it.",
+                  "error": "update_changed_since_read",
+                  "message": "This update changed after you read it, so nothing was deleted. Read it again, then delete it.",
                   "retry": "after-fix"
                 }
               }
@@ -27801,8 +28315,8 @@
                       "const": "UTC"
                     },
                     "minPlayers": {
-                      "type": "number",
-                      "const": 5
+                      "type": "integer",
+                      "minimum": 0
                     },
                     "filters": {
                       "type": "object",
@@ -29442,8 +29956,8 @@
                           ]
                         },
                         "minPlayers": {
-                          "type": "number",
-                          "const": 5
+                          "type": "integer",
+                          "minimum": 0
                         },
                         "discovery": {
                           "type": "array",
@@ -33065,7 +33579,31 @@
                           "version": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "The version's number as the game's page shows it. A game can start its shown numbering after earlier versions, which are then left out of this list. Name a version by its `id`."
+                            "description": "An older count of the game's deploys, kept for callers that read it. People read `release`. A game can start its numbering after earlier versions, which are then left out of this list. Name a version by its `id`."
+                          },
+                          "release": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                            "description": "The version's release number as players read it, such as 1.2, or null for a version never published (a preview build). Left out when release numbers could not be read."
+                          },
+                          "builtAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When a preview build was made, to tell several apart. Only on a version whose `release` is null, and left out when it could not be read.",
+                            "examples": [
+                              "2026-10-21T14:32:08Z"
+                            ]
+                          },
+                          "buildId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "A preview build's build, whose id starts the name the Stats page gives it. Only beside `builtAt`.",
+                            "examples": [
+                              "f8e2b6d0-4c9a-4e13-a7f5-1d3c9b0e8a62"
+                            ]
                           }
                         }
                       }
@@ -33159,11 +33697,13 @@
                   "versions": [
                     {
                       "id": "0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17",
-                      "version": 2
+                      "version": 2,
+                      "release": "1.1"
                     },
                     {
                       "id": "19ea6dc1-36d4-483a-9503-552308c56871",
-                      "version": 1
+                      "version": 1,
+                      "release": "1.0"
                     }
                   ],
                   "controlVersionId": "0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17"

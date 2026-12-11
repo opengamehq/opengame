@@ -1,15 +1,15 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { configDirectory } from "./credentials";
-import { flagSet } from "./env";
 import { replaceFile } from "./files";
-import { agentMode } from "./output";
+import type { CliEvent } from "@opengame/protocol";
+import type { Output } from "./output";
 import { CLI_PACKAGE } from "./registry-release";
 import { CLI_VERSION, olderThan } from "./version";
 
 /**
- * "A newer CLI is out" after `opengame deploy` and `opengame --version`, for a person at a
- * terminal. On 9 Dec 2026 0.13.16 fixed uploads that stalled on a quiet connection, and the
+ * "A newer CLI is out" after `opengame deploy`, `publish`, `status`, `submit` and `--version`.
+ * On 9 Dec 2026 0.13.16 fixed uploads that stalled on a quiet connection, and the
  * creators who needed it were on 0.13.15 and earlier with nothing telling them a fix existed.
  *
  * WHERE THE VERSION COMES FROM. npm's dist-tags for the package, the same registry `opengame
@@ -26,9 +26,15 @@ import { CLI_VERSION, olderThan } from "./version";
  * once a day, for at most that long. Any failure is silence: no network, a proxy that
  * refuses, an unwritable folder, an answer that does not parse.
  *
- * WHO SEES IT. A person at a terminal only. JSON output, a pipe, CI, an agent shell
- * (agentMode), NO_UPDATE_NOTIFIER and OPENGAME_UPDATE_NOTICE=0 neither ask npm nor print.
- * The line goes to stderr after everything else, so it is never part of a result.
+ * WHO SEES IT. Everybody who has not turned it off with NO_UPDATE_NOTIFIER or
+ * OPENGAME_UPDATE_NOTICE=0. A person, a pipe and an agent reading text get one line on stderr
+ * after everything else. JSON gets a `cli_update_available` notice with the two versions and
+ * the install command: inside the one object's `notices` when the answer arrived before the
+ * result (a deploy always does), and otherwise as one JSON line on stderr after it; --jsonl
+ * gets it as an event before the result, or on stderr the same way when it arrives later, so
+ * the result or the error stays the last event on stdout. Until 11 Dec 2026
+ * agents, CI and JSON were never told, and the creators still on a CLI that misreported a
+ * publish were driving it through agents.
  */
 export const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 /* A cold request to the registry, DNS and TLS included, took 0.6 s from a Mac on home broadband
@@ -41,14 +47,13 @@ const RELEASE = /^\d+\.\d+\.\d+$/;
 type Cache = { checkedAt: number; latest: string | null };
 type Fetcher = (signal: AbortSignal) => Promise<unknown>;
 
-export type UpdateCheckOptions = { env?: NodeJS.ProcessEnv; tty?: boolean; json?: boolean; directory?: string; now?: number;
+export type UpdateCheckOptions = { env?: NodeJS.ProcessEnv; directory?: string; now?: number;
   fetchLatest?: Fetcher; timeoutMs?: number };
 
-/** Whether this run may ask npm and print the line at all. */
-export function updateNoticeWanted({ env = process.env, tty = process.stdout.isTTY === true && process.stderr.isTTY === true, json = false }: UpdateCheckOptions = {}): boolean {
-  if (json || !tty || agentMode(env, tty)) return false;
-  if (flagSet(env.CI) || env.NO_UPDATE_NOTIFIER !== undefined) return false;
-  return env.OPENGAME_UPDATE_NOTICE !== "0";
+/** Whether this run may ask npm at all: unless it was turned off, by this CLI's switch or the
+ * one most CLIs read. */
+export function updateCheckWanted({ env = process.env }: UpdateCheckOptions = {}): boolean {
+  return env.NO_UPDATE_NOTIFIER === undefined && env.OPENGAME_UPDATE_NOTICE !== "0";
 }
 
 const cacheFile = (directory?: string) => join(configDirectory(directory), "update-check.json");
@@ -118,17 +123,41 @@ export function updateNoticeLine(latest: string | null, current = CLI_VERSION): 
   return `OpenGame CLI ${latest} is out (this is ${current}). Update with: npm i -g ${CLI_PACKAGE}`;
 }
 
-/** Starts the check for this run; null when this run should not ask (updateNoticeWanted). */
+/** The notice an agent or a JSON reader gets: the line, the two versions and the command that
+ * installs the newer one, or null when this CLI is the latest. */
+export function updateNoticeEvent(latest: string | null, current = CLI_VERSION): Extract<CliEvent, { type: "notice" }> | null {
+  const message = updateNoticeLine(latest, current);
+  return message && latest ? { type: "notice", code: "cli_update_available", message, current, latest, command: `npm i -g ${CLI_PACKAGE}` } : null;
+}
+
+/** Starts the check for this run; null when this run should not ask (updateCheckWanted). */
 export function startUpdateCheck(options: UpdateCheckOptions = {}): Promise<string | null> | null {
-  if (!updateNoticeWanted(options)) return null;
+  if (!updateCheckWanted(options)) return null;
   return latestCliVersion(options).catch(() => null);
 }
 
-/** Prints the line to stderr if the check found a newer version. Never throws. */
-export async function printUpdateNotice(check: Promise<string | null> | null, write = (line: string) => process.stderr.write(line + "\n")): Promise<void> {
+/**
+ * Hands the answer to the run's output as it arrives, so the one JSON object a command prints
+ * can carry it (Output.holdNotice). Never throws.
+ */
+export function offerUpdateNotice(check: Promise<string | null> | null, output: Pick<Output, "holdNotice">): void {
+  void check?.then(latest => { const event = updateNoticeEvent(latest); if (event) output.holdNotice(event); }, () => {});
+}
+
+/**
+ * Said at the end of the run, once: to JSON as a late notice when the result went out without
+ * it, and to everyone else as the line on stderr. Never throws.
+ */
+export async function finishUpdateNotice(check: Promise<string | null> | null, output: Pick<Output, "json" | "noticeHeld">,
+  write = (line: string) => process.stderr.write(line + "\n")): Promise<void> {
   if (!check) return;
   try {
-    const line = updateNoticeLine(await check);
-    if (line) write(line);
+    const event = updateNoticeEvent(await check);
+    if (!event) return;
+    if (!output.json) { write(event.message); return; }
+    /* Never stdout once the command has answered, under --jsonl too: the last event there is
+       the result or the error, which scripts read as the outcome (Greptile on
+       opengamehq/opengame#136). So a late answer is one JSON line on stderr in both modes. */
+    if (!output.noticeHeld(event.code)) write(JSON.stringify(event));
   } catch { /* the notice is optional */ }
 }

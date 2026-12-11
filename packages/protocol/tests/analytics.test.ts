@@ -95,7 +95,7 @@ const base = { apiVersion: '1', gameId: '11111111-1111-4111-8111-111111111111', 
   comparison: { from: '2026-09-21', to: '2026-09-27', summary: empty, eligible: false }, daily: [], breakdowns: { source: [], surface: [], country: [], device: [], build: [] }, events: [], retention: [], survival: [], performance: [],
   freshness: { dataSince: null, updatedAt: null, completeThrough: null, partial: true, source: 'postgres', quality: 'legacy', unavailable: [] } };
 
-test('report validation rejects contradictory privacy, identity, window and timestamp claims', () => {
+test('report validation rejects contradictory identity, window, timestamp and withheld-cell claims', () => {
   assert.equal(analyticsReportSchema.safeParse(base).success, true);
   for (const invalid of [
     { ...base, gameId: 'somebody-else' },
@@ -104,7 +104,7 @@ test('report validation rejects contradictory privacy, identity, window and time
     { ...base, window: { start: week.start, end: week.end } },
     { ...base, window: { ...base.window, period: '2026-W41' } },
     { ...base, freshness: { ...base.freshness, updatedAt: 'yesterday' } },
-    { ...base, summary: { ...empty, players: 1 } },
+    { ...base, summary: { ...empty, players: 1.5 } },
     { ...base, breakdowns: { ...base.breakdowns, country: [{ value: 'hidden', label: 'Other', plays: 7, players: null, playtimeSeconds: null, withheld: true }] } },
   ]) assert.equal(analyticsReportSchema.safeParse(invalid).success, false);
   // A fresh report drops the moving last-hour figures; a saved one still reads.
@@ -117,7 +117,22 @@ test('reports saved before fixed windows still parse as stored snapshots', () =>
   assert.equal(storedAnalyticsReportSchema.safeParse(saved).success, true);
   assert.equal(storedAnalyticsReportSchema.safeParse({ ...saved, window: undefined }).success, true);
   assert.equal(analyticsReportSchema.safeParse(saved).success, false);
-  assert.equal(storedAnalyticsReportSchema.safeParse({ ...saved, summary: { ...empty, players: 2 } }).success, false);
+  assert.equal(storedAnalyticsReportSchema.safeParse({ ...saved, summary: { ...empty, players: 2.5 } }).success, false);
+});
+
+// Since 11 Dec 2026 analytics withhold nothing. A report made since then says
+// minPlayers 0 and carries every count; one kept or saved before says 5 and still parses.
+test('a report carries every count, however small, and both minPlayers values parse', () => {
+  const small = { ...base, minPlayers: 0, summary: { ...empty, plays: 3, players: 1, returningPlayers: 1, livePlayers: 1, peakPlayers: 1 },
+    daily: [{ day: week.from, plays: 3, players: 1, playtimeSeconds: 40, partial: false }],
+    breakdowns: { ...base.breakdowns, country: [{ value: 'US', label: 'US', plays: 2, players: 1, playtimeSeconds: 30, withheld: false }, { value: 'AU', label: 'AU', plays: 1, players: 1, playtimeSeconds: 10, withheld: false }] },
+    events: [{ name: 'win', events: 1, players: 1, shareOfPlayers: 1, source: 'game_reported', properties: [{ key: 'level', value: '2', events: 1, players: 1 }] }],
+    retention: [{ day: week.from, players: 1, day1: 0 }], survival: [{ seconds: 0, players: 1, share: 1 }, { seconds: 30, players: 1, share: 1 }] };
+  for (const schema of [analyticsReportSchema, storedAnalyticsReportSchema]) {
+    assert.equal(schema.safeParse(small).success, true);
+    assert.equal(schema.safeParse({ ...small, minPlayers: 5 }).success, true, 'a report kept before the floor went still reads');
+  }
+  assert.equal(analyticsReportSchema.safeParse({ ...base, minPlayers: -1 }).success, false);
 });
 
 // Weeks only: a cohort's day-7 and day-30 returns, and a source's seven-day return,
@@ -138,16 +153,17 @@ test('day-7 and day-30 retention and a source D7 are stripped from fresh and sav
   for (const schema of [analyticsReportSchema, storedAnalyticsReportSchema]) assert.deepEqual(schema.parse({ ...base, insights: old }).insights!.sources, insights.sources);
 });
 
-test('nested counts and conversion rates cannot expose suppressed complements', () => {
-  const report = { ...base, summary: { ...empty, players: 20 }, freshness: { ...base.freshness, source: 'clickhouse', quality: 'exact' } };
+test('nested counts one apart are shown, and a missing count still carries no rate', () => {
+  const report = { ...base, minPlayers: 0, summary: { ...empty, players: 20 }, freshness: { ...base.freshness, source: 'clickhouse', quality: 'exact' } };
   for (const change of [
     { survival: [{ seconds: 0, players: 20, share: 1 }, { seconds: 30, players: 10, share: .5 }, { seconds: 60, players: 9, share: .45 }] },
     { funnels: [{ name: 'test', steps: [{ name: 'a', players: 20, conversion: 1 }, { name: 'b', players: 10, conversion: .5 }, { name: 'c', players: 9, conversion: .45 }] }] },
+  ]) assert.equal(analyticsReportSchema.safeParse({ ...report, ...change }).success, true);
+  for (const change of [
     { funnels: [{ name: 'test', steps: [{ name: 'a', players: 20, conversion: 1 }, { name: 'b', players: null, conversion: .45 }] }] },
     { survival: [{ seconds: 0, players: null, share: .5 }] },
   ]) assert.equal(analyticsReportSchema.safeParse({ ...report, ...change }).success, false);
-  assert.equal(storedAnalyticsReportSchema.safeParse({ ...report, recent: [{ minutes: 60, plays: 5, players: 5 }, { minutes: 2880, plays: 6, players: 6 }] }).success, false);
-  assert.equal(analyticsReportSchema.safeParse({ ...report, funnels: [{ name: 'test', steps: [{ name: 'a', players: 20, conversion: 1 }, { name: 'b', players: 10, conversion: .5 }, { name: 'c', players: 5, conversion: .25 }] }] }).success, true);
+  assert.equal(storedAnalyticsReportSchema.safeParse({ ...report, recent: [{ minutes: 60, plays: 5, players: 5 }, { minutes: 2880, plays: 6, players: 6 }] }).success, true);
 });
 
 test('a repeated step in a row is collapsed, so [a, b] and [a, a, b] are one question', () => {

@@ -69,6 +69,8 @@ export const RUNS: Record<string, string[][]> = {
   media: [["media", "spec"], ["media", "check", "{root}"], ["media", "list"], ["media", "rm", "7f3c2a91", "--game", "abc123"]],
   banner: [["banner", "style", "classic", "--game", "abc123"], ["banner", "set"]],
   "share-image": [["share-image", "reset", "--game", "abc123"], ["share-image", "set"]],
+  /* The list ends on the stand-in's answer; a delete without --yes is refused before anything is sent. */
+  updates: [["updates", "list"], ["updates", "delete", "1.2", "--game", "abc123"]],
   // Both games at once is refused before any request, so it ends on its own too.
   stats: [["stats", "{root}"], ["stats", gameId, "--game", gameId]],
 };

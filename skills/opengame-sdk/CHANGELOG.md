@@ -1,5 +1,9 @@
 # opengame-sdk changelog
 
+## 1.0.19
+
+Saves: progress lives in `localStorage` or IndexedDB on the game's origin and carries over to each new version under one fixed key. A private preview starts empty, so check saves on the published game. (11 Dec 2026)
+
 ## 1.0.18
 
 `og.player.signingIn` and `onSigningIn`: the seconds between the sign-in dialog closing and `onChange` bringing the account, for the game to show as "Signing you in". (7 Dec 2026)

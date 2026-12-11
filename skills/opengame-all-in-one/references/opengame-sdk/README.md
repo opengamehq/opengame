@@ -1,4 +1,4 @@
-> Carried from `opengame-sdk` 1.0.18. Read it when: Integrate a browser game with OpenGame through @opengamehq/sdk, the injected global or a native engine bridge. Covers start-up, the player and their OG at load, names, leaderboards, achievements, events, pause, mute, fullscreen, keys inside the frame and threaded builds. Use when the person says integrate with OpenGame, add the SDK, show the player's name or OG, add a leaderboard or achievement, track events, fix fullscreen or keys in the game frame, or asks how a game talks to OpenGame.
+> Carried from `opengame-sdk` 1.0.19. Read it when: Integrate a browser game with OpenGame through @opengamehq/sdk, the injected global or a native engine bridge. Covers start-up, the player and their OG at load, names, leaderboards, achievements, events, pause, mute, fullscreen, keys inside the frame and threaded builds. Use when the person says integrate with OpenGame, add the SDK, show the player's name or OG, add a leaderboard or achievement, track events, fix fullscreen or keys in the game frame, or asks how a game talks to OpenGame.
 
 
 # Integrate a game with OpenGame
@@ -175,6 +175,13 @@ here even though events also accept it as a number. Achievements answer
 `unavailable_in_preview` in a private preview and unlock once the game is published.
 Full calls, bounds and codes: [references/leaderboards.md](references/leaderboards.md).
 
+## Saves
+
+No save service and no cloud saves: keep progress in `localStorage` or IndexedDB under
+**one fixed key named after the game**, never a build ID or date, and it carries over to
+every new version. A private preview starts empty each time it opens. Keys, writes,
+previews and lost saves: [references/saves.md](references/saves.md).
+
 ## Events
 
 ```js
@@ -279,6 +286,7 @@ Run each check and say which ones you could not run; an unrun check is unverifie
   draws at the new size.
 - A threaded build, in the preview's game frame, in each browser the creator supports:
   the console check in [references/engines.md](references/engines.md) reads `true`.
+- On the published game, not a preview: progress survives a reload and a new version.
 - Every board and achievement used in code is declared in `opengame.json`, and
   `opengame check . --json` passes.
 - On the published game, signed in as a confirmed member (the only accounts given a

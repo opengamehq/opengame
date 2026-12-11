@@ -166,7 +166,8 @@ export function analyticsText(report: AnalyticsReport, title?: string): string {
     `Live players: ${number(s.livePlayers)}  Peak players: ${number(s.peakPlayers)}  Likes: ${number(s.likes)}`,
     "", `Source: ${report.freshness.source}; quality: ${report.freshness.quality}; updated: ${report.freshness.updatedAt ?? "unknown"}.`,
     `Complete through: ${report.freshness.completeThrough ?? "unknown"}.${report.freshness.partial ? " This window includes provisional data." : ""}`,
-    `Cells below ${report.minPlayers} players are withheld. Unavailable values are not zero.`];
+    // A report made since OpenGame stopped withholding small groups says minPlayers 0.
+    report.minPlayers > 0 ? `Cells below ${report.minPlayers} players are withheld. Unavailable values are not zero.` : "Every count is shown, however small. Unavailable values are not zero."];
   lines.push(...unavailableLines(report.freshness.unavailable));
   if (report.events.length) lines.push("", "Custom events (game-reported):", ...report.events.map(event => `  ${event.name}: ${number(event.events)} events, ${number(event.players)} players`));
   if (report.signals) {

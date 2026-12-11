@@ -284,6 +284,9 @@ const ratio = z.number().finite().min(0).max(1).nullable();
 const metric = number.nullable();
 const summary = z.object({ plays: metric, players: metric, playtimeSeconds: metric, averagePlaytimeSeconds: metric,
   returningPlayers: metric, likes: metric, livePlayers: metric, peakPlayers: metric });
+/* `withheld` on a breakdown row and the "withheld" coverage status are what the five-player
+   floor writes. OpenGame is removing that floor (11 Dec 2026); both stay so a report kept or
+   saved under it still parses. */
 const breakdown = z.object({ value: z.string(), label: z.string(), plays: metric, players: metric, playtimeSeconds: metric, withheld: z.boolean() });
 const signalCoverage = z.object({ status: z.enum(["observed", "partial", "unavailable", "withheld"]),
   eligiblePlayers: metric, measuredPlayers: metric, reason: z.string(), provenance: z.enum(["sdk", "host", "game_reported"]) }).strict();
@@ -305,8 +308,13 @@ const benchmark = z.object({ status: z.enum(["available", "insufficient", "unava
 // deploy separately, so each has to read what the other sends while one is behind. The
 // row is not strict for the same reason, and stripping still keeps anything else out.
 const sourceRow = z.object({ source: z.string(), players: metric, averagePlaytimeSeconds: metric });
+/* The smallest group of players a report shows. It was the five-player floor, and a literal
+   5, until 11 Dec 2026, when OpenGame began removing the floor: a report made with the floor
+   says 5 and one made without it says 0. A CLI that refused anything but 5, or any count under
+   it, could not read the second kind, so the field now reads any count and decides nothing. */
+const minPlayers = z.number().int().nonnegative();
 export const analyticsInsightsSchema = z.object({
-  from: date, to: date, timezone, updatedAt: instant, minPlayers: z.literal(LIMITS.platform.sdk.analyticsGroupMin),
+  from: date, to: date, timezone, updatedAt: instant, minPlayers,
   discovery: z.array(z.object({ surface: z.string(), impressions: metric, pageViews: metric, plays: metric, clickThrough: ratio, playThrough: ratio }).strict()),
   sources: z.array(sourceRow),
   benchmarks: z.object({ own: benchmark, peers: benchmark }).strict(),
@@ -328,7 +336,7 @@ const savedWindow = z.object({ kind: z.string().optional(), period: z.string().n
  * days it is kept, so stored snapshots are read with the second. */
 function reportSchema(fresh: boolean) {
   const shape = z.object({
-  apiVersion: z.string(), gameId: z.uuid(), from: date, to: date, timezone: fresh ? z.literal("UTC") : timezone, minPlayers: z.literal(LIMITS.platform.sdk.analyticsGroupMin),
+  apiVersion: z.string(), gameId: z.uuid(), from: date, to: date, timezone: fresh ? z.literal("UTC") : timezone, minPlayers,
   // Always empty on a fresh report (see AnalyticsReport.filters). A snapshot saved
   // before 23 Oct 2026 may name the filters it was made under; nothing reads them, and
   // such a snapshot is no longer exported or drained (readSnapshot in analytics-reports).
@@ -372,8 +380,11 @@ function reportSchema(fresh: boolean) {
   }
   if (report.comparison.from > report.comparison.to || (report.window ? report.comparison.to > report.from : report.comparison.to >= report.from)) issue(["comparison"], "The comparison must precede this range.");
   if(report.window && Date.parse(report.window.start)>=Date.parse(report.window.end)) issue(["window"],"The interval must have positive duration.");
+  // A count of players is a whole number, however small. Until 11 Dec 2026 this also refused
+  // any count under the floor, and nested counts closer than it, so a reader could not take a
+  // report that carries a small group; now only the shape is checked.
   const count = (value: number|null, path:(string|number)[]) => {
-    if (value !== null && (!Number.isInteger(value) || value < report.minPlayers)) issue(path, "Small player groups must be withheld.");
+    if (value !== null && !Number.isInteger(value)) issue(path, "Player counts are whole numbers.");
   };
   count(report.summary.players,["summary","players"]);
   count(report.summary.returningPlayers,["summary","returningPlayers"]);
@@ -397,22 +408,13 @@ function reportSchema(fresh: boolean) {
   const recent = "recent" in report ? (report.recent as { minutes: number; plays: number | null; players: number | null }[] | undefined) : undefined;
   recent?.forEach((row,index)=>count(row.players,["recent",index,"players"]));
   report.funnels?.forEach((row,index)=>row.steps.forEach((step,s)=>count(step.players,["funnels",index,"steps",s,"players"])));
-  const nested = (values:(number|null)[],path:(string|number)[],total?:number|null) => {
-    const visible = [...values,...(total === undefined ? [] : [total])].filter((value):value is number=>value!==null);
-    if (visible.some((a,i)=>visible.slice(i+1).some(b=>a!==b && Math.abs(a-b)<report.minPlayers))) {
-      issue(path,"Nested counts must withhold complementary groups below the privacy threshold.");
-    }
-  };
-  nested(recent?.map(row=>row.players) ?? [],["recent"]);
   recent?.forEach((row,index)=>{
     if(row.players===null && row.plays!==null) issue(["recent",index],"Withheld player windows cannot carry play counts.");
   });
-  nested(report.survival.map(row=>row.players),["survival"],report.summary.players);
   report.survival.forEach((row,index)=>{
     if(row.players===null && row.share!==null) issue(["survival",index,"share"],"Withheld survival counts cannot carry shares.");
   });
   report.funnels?.forEach((row,index)=>{
-    nested(row.steps.map(step=>step.players),["funnels",index],report.summary.players);
     row.steps.forEach((step,s)=>{
       if((step.players===null || row.steps[0]?.players===null) && step.conversion!==null) issue(["funnels",index,"steps",s,"conversion"],"Withheld funnel counts cannot carry conversion rates.");
     });
@@ -422,7 +424,6 @@ function reportSchema(fresh: boolean) {
     const coverage = signal.coverage;
     count(coverage.eligiblePlayers, [...path,"coverage","eligiblePlayers"]);
     count(coverage.measuredPlayers, [...path,"coverage","measuredPlayers"]);
-    nested([coverage.measuredPlayers], [...path,"coverage"], coverage.eligiblePlayers);
     if (coverage.eligiblePlayers !== null && coverage.measuredPlayers !== null && coverage.measuredPlayers > coverage.eligiblePlayers)
       issue(path,"Measured audience cannot exceed the eligible audience.");
     if (coverage.status === "observed" && (coverage.measuredPlayers === null || coverage.measuredPlayers !== coverage.eligiblePlayers))
@@ -432,7 +433,6 @@ function reportSchema(fresh: boolean) {
     if ("players" in signal) {
       if (key === "leaderboard" && signal.share !== null) issue(path,"Accepted score receipts have no proven historical participation denominator.");
       count(signal.players, [...path,"players"]);
-      nested([signal.players],path,coverage.measuredPlayers);
       if (signal.players !== null && (coverage.measuredPlayers === null || signal.players > coverage.measuredPlayers))
         issue(path,"Participants must belong to the measured audience.");
       if (signal.events !== null && (!Number.isInteger(signal.events) || signal.players === null || signal.events < signal.players))
@@ -451,8 +451,6 @@ function reportSchema(fresh: boolean) {
       issue(["insights"],"Insights must describe the canonical report range.");
     insights.discovery.forEach((row,i)=>{
       for(const key of ["impressions","pageViews","plays"] as const) count(row[key],["insights","discovery",i,key]);
-      nested([row.impressions,row.pageViews,row.plays],["insights","discovery",i]);
-      nested([row.plays],["insights","discovery",i,"plays"],report.summary.players);
       if ((row.impressions===null || row.pageViews===null) && row.clickThrough!==null) issue(["insights","discovery",i],"Withheld stages cannot carry rates.");
       if ((row.pageViews===null || row.plays===null) && row.playThrough!==null) issue(["insights","discovery",i],"Withheld stages cannot carry rates.");
       if (row.impressions!==null && row.pageViews!==null && row.pageViews>row.impressions || row.pageViews!==null && row.plays!==null && row.plays>row.pageViews)
@@ -466,7 +464,7 @@ function reportSchema(fresh: boolean) {
     });
     for (const [key,rows] of Object.entries(insights.drilldown)) if(Array.isArray(rows)) rows.forEach((row,i)=>count(row.players,["insights","drilldown",key,i,"players"]));
     for(const [key,value] of Object.entries(insights.benchmarks)) {
-      count(value.games,["insights","benchmarks",key,"games"]);
+      if(value.games!==null && !Number.isInteger(value.games)) issue(["insights","benchmarks",key,"games"],"A benchmark counts whole games.");
       if(value.status!=="available" && [value.games,value.medianSeconds,value.lowerSeconds,value.upperSeconds].some(v=>v!==null))
         issue(["insights","benchmarks",key],"Unavailable benchmarks cannot carry values.");
     }

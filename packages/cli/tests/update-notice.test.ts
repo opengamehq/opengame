@@ -4,25 +4,25 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CLI_PACKAGE } from "../src/registry-release";
-import { CHECK_EVERY_MS, latestCliVersion, printUpdateNotice, startUpdateCheck, updateNoticeLine, updateNoticeWanted } from "../src/update-notice";
-
-const person = { env: {} as NodeJS.ProcessEnv, tty: true, json: false };
+import type { CliEvent } from "@opengame/protocol";
+import { Output } from "../src/output";
+import { CHECK_EVERY_MS, finishUpdateNotice, latestCliVersion, offerUpdateNotice, startUpdateCheck, updateCheckWanted, updateNoticeEvent, updateNoticeLine } from "../src/update-notice";
 
 async function folder() {
   const directory = await mkdtemp(join(tmpdir(), "opengame-update-notice-"));
   return { directory, remove: () => rm(directory, { recursive: true, force: true }) };
 }
 
-test("only a person at a terminal is asked: never CI, agents, pipes, JSON or an opt-out", () => {
-  assert.equal(updateNoticeWanted(person), true);
-  assert.equal(updateNoticeWanted({ ...person, tty: false }), false, "a pipe");
-  assert.equal(updateNoticeWanted({ ...person, json: true }), false, "--json and --jsonl");
-  assert.equal(updateNoticeWanted({ ...person, env: { CI: "true" } }), false, "CI");
-  assert.equal(updateNoticeWanted({ ...person, env: { CLAUDECODE: "1" } }), false, "an agent shell");
-  assert.equal(updateNoticeWanted({ ...person, env: { NO_UPDATE_NOTIFIER: "1" } }), false, "the common opt-out");
-  assert.equal(updateNoticeWanted({ ...person, env: { OPENGAME_UPDATE_NOTICE: "0" } }), false, "this CLI's opt-out");
-  assert.equal(updateNoticeWanted({ ...person, env: { CI: "false" } }), true, "CI=false is CI switched off");
-  assert.equal(startUpdateCheck({ ...person, tty: false, fetchLatest: async () => assert.fail("a pipe must not ask npm") }), null);
+/* Until 11 Dec 2026 only a person at a terminal was told, and creators driving the CLI through
+   an agent stayed on a version whose publish misreported what it did. Now everybody is asked,
+   unless they turned it off. */
+test("everybody is asked unless they turned it off: CI, agents, pipes and JSON included", () => {
+  assert.equal(updateCheckWanted({ env: {} }), true);
+  assert.equal(updateCheckWanted({ env: { CI: "true" } }), true, "CI");
+  assert.equal(updateCheckWanted({ env: { CLAUDECODE: "1" } }), true, "an agent shell");
+  assert.equal(updateCheckWanted({ env: { NO_UPDATE_NOTIFIER: "1" } }), false, "the common opt-out");
+  assert.equal(updateCheckWanted({ env: { OPENGAME_UPDATE_NOTICE: "0" } }), false, "this CLI's opt-out");
+  assert.equal(startUpdateCheck({ env: { OPENGAME_UPDATE_NOTICE: "0" }, fetchLatest: async () => assert.fail("an opt-out must not ask npm") }), null);
 });
 
 test("the line names the newer version and the install command, and nothing for the same or an older one", () => {
@@ -103,13 +103,76 @@ test("an unwritable config folder is not an error", async () => {
   } finally { await remove(); }
 });
 
-test("the notice is printed once, and a failed check prints nothing", async () => {
+test("text output gets the line once at the end, and a failed check prints nothing", async () => {
   const lines: string[] = [];
-  await printUpdateNotice(Promise.resolve("999.0.0"), line => lines.push(line));
-  await printUpdateNotice(Promise.resolve(null), line => lines.push(line));
-  await printUpdateNotice(Promise.reject(new Error("no")), line => lines.push(line));
-  await printUpdateNotice(null, line => lines.push(line));
+  const text = { json: false, noticeHeld: () => false };
+  await finishUpdateNotice(Promise.resolve("999.0.0"), text, line => lines.push(line));
+  await finishUpdateNotice(Promise.resolve(null), text, line => lines.push(line));
+  await finishUpdateNotice(Promise.reject(new Error("no")), text, line => lines.push(line));
+  await finishUpdateNotice(null, text, line => lines.push(line));
   assert.equal(lines.length, 1);
   assert.match(lines[0]!, /^OpenGame CLI 999\.0\.0 is out \(this is \d+\.\d+\.\d+\)\. Update with: npm i -g \S+$/);
   assert.ok(lines[0]!.endsWith(CLI_PACKAGE));
+});
+
+test("the notice names both versions and the command that installs the newer one", () => {
+  assert.deepEqual(updateNoticeEvent("0.13.18", "0.13.1"), { type: "notice", code: "cli_update_available",
+    message: `OpenGame CLI 0.13.18 is out (this is 0.13.1). Update with: npm i -g ${CLI_PACKAGE}`, current: "0.13.1", latest: "0.13.18", command: `npm i -g ${CLI_PACKAGE}` });
+  assert.equal(updateNoticeEvent("0.13.1", "0.13.1"), null);
+  assert.equal(updateNoticeEvent(null), null);
+});
+
+test("--json carries the notice inside its one object, and --jsonl as an event before the result", async () => {
+  const written: string[] = [];
+  const json = new Output("json", line => { written.push(line); });
+  const check = Promise.resolve("999.0.0");
+  offerUpdateNotice(check, json);
+  await check; await Promise.resolve();
+  json.emit({ type: "result", command: "publish", data: { message: "done", releaseId: "r" } });
+  assert.equal(written.length, 1, "still one object on stdout");
+  const object = JSON.parse(written[0]!) as { ok: boolean; data: Record<string, unknown>; notices: Extract<CliEvent, { type: "notice" }>[] };
+  assert.equal(object.ok, true);
+  assert.deepEqual(object.data, { message: "done", releaseId: "r" }, "the result's own data is unchanged");
+  assert.equal(object.notices.length, 1);
+  assert.equal(object.notices[0]!.code, "cli_update_available");
+  assert.equal(object.notices[0]!.latest, "999.0.0");
+  const late: string[] = [];
+  await finishUpdateNotice(check, { json: true, noticeHeld: code => json.noticeHeld(code) }, line => { late.push(line); });
+  assert.deepEqual(late, [], "said once, inside the object");
+
+  const stream: string[] = [];
+  const jsonl = new Output("jsonl", line => { stream.push(line); });
+  offerUpdateNotice(check, jsonl);
+  await check; await Promise.resolve();
+  jsonl.emit({ type: "error", code: "review_pending", message: "wait", exitCode: 5 });
+  assert.deepEqual(stream.map(line => (JSON.parse(line) as { type: string; code?: string }).code), ["cli_update_available", "review_pending"]);
+});
+
+test("an answer that arrives after the result is said late, once, and an opted-out run says nothing", async () => {
+  const written: string[] = [];
+  const json = new Output("json", line => { written.push(line); });
+  let answer!: (value: string | null) => void;
+  const check = new Promise<string | null>(resolve => { answer = resolve; });
+  offerUpdateNotice(check, json);
+  json.emit({ type: "result", command: "status", data: { message: "ok" } });
+  assert.deepEqual((JSON.parse(written[0]!) as { notices: unknown[] }).notices, []);
+  answer("999.0.0");
+  const late: string[] = [];
+  await finishUpdateNotice(check, { json: true, noticeHeld: code => json.noticeHeld(code) }, line => { late.push(line); });
+  assert.equal(late.length, 1, "one JSON line, written where the result is not");
+  assert.equal((JSON.parse(late[0]!) as { code: string }).code, "cli_update_available");
+  await finishUpdateNotice(null, { json: true, noticeHeld: () => false }, () => assert.fail("nothing asked, nothing said"));
+  /* --jsonl too: the result is the last event on stdout, so a late answer never follows it there
+     (Greptile on opengamehq/opengame#136). */
+  const stream: string[] = [];
+  const jsonl = new Output("jsonl", line => { stream.push(line); });
+  let later!: (value: string | null) => void;
+  const pending = new Promise<string | null>(resolve => { later = resolve; });
+  offerUpdateNotice(pending, jsonl);
+  jsonl.emit({ type: "result", command: "status", data: { message: "ok" } });
+  later("999.0.0");
+  const stderr: string[] = [];
+  await finishUpdateNotice(pending, { json: true, noticeHeld: code => jsonl.noticeHeld(code) }, line => { stderr.push(line); });
+  assert.deepEqual(stream.map(line => (JSON.parse(line) as { type: string }).type), ["result"], "stdout ends on the result");
+  assert.equal(stderr.length, 1);
 });

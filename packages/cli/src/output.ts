@@ -376,9 +376,23 @@ export class Output {
     this.emit(event);
   }
 
+  /**
+   * A notice that arrives while the command runs rather than from it: whether a newer CLI is out
+   * (update-notice.ts). Given to the next result or error under --json and --jsonl, so the one
+   * object a command prints carries it when it has arrived by then; `noticeHeld` says whether it
+   * was, and the run says it late otherwise. A person's terminal reads it at the end instead.
+   */
+  private held: { event: Extract<CliEvent, { type: "notice" }>; given: boolean } | null = null;
+  holdNotice(event: Extract<CliEvent, { type: "notice" }>) { if (!this.held) this.held = { event, given: false }; }
+  noticeHeld(code: string): boolean { return this.held?.event.code === code && this.held.given; }
+
   emit(event: CliEvent) {
     if (event.type === "result" && this.omittedResults) return;
     if (this.json) {
+      if (this.held && !this.held.given && (event.type === "result" || event.type === "error")) {
+        this.held.given = true;
+        if (this.stream) this.write(JSON.stringify(this.held.event)); else this.notices.push(this.held.event);
+      }
       if (this.stream) { this.write(JSON.stringify(event)); return; }
       if (event.type === "finding") { this.findings.push(event.finding); return; }
       if (event.type === "notice") { this.notices.push(event); return; }

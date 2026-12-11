@@ -197,6 +197,16 @@ test("readable stats name partial data and withheld values without inventing zer
   assert.equal(reportWindowLabel({ ...report, window: undefined, from: "2026-10-01", to: "2026-10-19", timezone: "America/New_York" }), "2026-10-01 to 2026-10-19 (America/New_York, inclusive)");
   assert.equal(analyticsReportSchema.safeParse({ ...report, summary: { ...report.summary, plays: -1 } }).success, false);
 });
+// 11 Dec 2026: OpenGame stops withholding small groups. A week of two players, from a report
+// that says minPlayers 0, parses and reads as every count shown; one with the floor still reads.
+test("a report with no floor and a group of two parses, and says every count is shown", () => {
+  const small = { ...report, minPlayers: 0, summary: { ...report.summary, players: 2, returningPlayers: 1 },
+    breakdowns: { ...report.breakdowns, country: [{ value: "IS", label: "Iceland", plays: 3, players: 1, playtimeSeconds: 60, withheld: false }] } };
+  const parsed = analyticsReportSchema.safeParse(small);
+  assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
+  assert.match(analyticsText(parsed.data!), /Every count is shown, however small\. Unavailable values are not zero\./);
+  assert.match(analyticsText(report), /Cells below 5 players are withheld/);
+});
 test("source quality names players and playtime in the week, with no seven-day return", () => {
   const insights = { from: report.from, to: report.to, timezone: "UTC", updatedAt: "2026-10-20T06:00:00.000Z", minPlayers: 5, discovery: [],
     sources: [{ source: "reddit.com", players: 12, averagePlaytimeSeconds: 90 }], benchmarks: { own: { status: "unavailable", games: null, medianSeconds: null, lowerSeconds: null, upperSeconds: null },

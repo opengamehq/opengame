@@ -272,6 +272,11 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // without a person to ask, --yes is the answer; a prefix two releases share is not guessed.
   // A server from before the releases routes is ours to update, and the page has both.
   confirmation_required: input, release_ambiguous: input, releases_unavailable: { exit: 5, retry: "after-fix" },
+  /* opengame updates (11 Dec 2026): an action that is not one, an entry not named, named by a
+     prefix two share, or not on the game; a post or an edit with nothing to send. A server from
+     before the owner's list is ours to update, and the game's page has the tab. */
+  update_action_required: input, update_required: input, invalid_update: input, update_ambiguous: input, update_not_found: input,
+  notes_required: input, nothing_to_change: input, updates_unavailable: { exit: 5, retry: "after-fix" },
   // opengame unpublish and opengame restore, against a server from before their routes.
   take_down_unavailable: { exit: 5, retry: "after-fix" },
   // opengame details and opengame handle: an older server, and a rename with no name.
@@ -282,6 +287,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      with no release to publish, a --release that is not the one waiting, and a review that
      returned or blocked the release instead of passing it. */
   publish_unavailable: { exit: 5, retry: "after-fix" }, nothing_to_publish: input, release_not_waiting: input,
+  // A release the server will not send to review (its deploy's `noReview`): after a jam's close an
+  // entered game's new build stays a private preview, and no retry or wait changes that (11 Dec 2026).
+  release_not_reviewed: { exit: 2, retry: "never" },
   release_returned: { exit: 1, retry: "after-fix" }, release_blocked: { exit: 1, retry: "never" },
   // opengame achievements retire: no id, or one the game does not have.
   achievement_required: input, achievement_not_found: input,
@@ -478,6 +486,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   words_refused: say({ exit: 3, retry: "never" }, "This account can’t edit its games, so nothing was saved.", 403),
   // A game's update that still has pictures (lib/games/update-writes.ts): they come off first.
   update_has_media: say({ exit: 2, retry: "after-fix" }, "Remove this update’s pictures and videos first, then delete it.", 409),
+  /* A save or a delete that named the revision it read, after the entry changed (lib/games/
+     update-list.ts refuseIfChanged): read it again and decide, or overwrite on purpose. */
+  update_changed_since_read: say({ exit: 2, retry: "after-fix" }, "This update changed after you read it, so nothing changed. Read it again, then try again.", 409),
   /* An update's words are screened before they are saved, from the page, the API and a deploy's
      notes alike, since 7 Dec 2026. A link and a refused label are the writer's to fix; no
      answer from the screening is ours, and asking again is the fix.

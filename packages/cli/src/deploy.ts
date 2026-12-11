@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { constants } from "node:fs";
-import { lstat, mkdir, open, readdir, readFile, rm, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, rm, unlink } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -24,6 +24,7 @@ import { ensureProjectIgnored, ensureDeployManifest, kindPhrase, provisionalFiel
 import { readProject, resumesSavedDeploy, savedSubmit, updateProject, validKey, withProject, type DeployRefusal, type Project } from "./project";
 import { agentMode, CliError, Output, terminalText } from "./output";
 import { ask, askLines } from "./prompt";
+import { boundedNotes, boundedTitle, notesFlag, titleFlag } from "./update-words";
 import { EXIT } from "@opengame/protocol";
 import { CLI_VERSION, olderThan } from "./version";
 import type { PackagingReceipt } from "./packaging-receipt";
@@ -725,7 +726,9 @@ function absolute(api: Api, value: string): string {
 /** Findings first, as their own events, then the outcome. The last line is
  * always one `result` or one `error`, and the exit code says whose move it is. */
 async function report(op: Operation, command: string, api: Api, output: Output,
-  options: { resumable?: boolean; timingsMs?: Record<string, number>; timedOut?: boolean; title?: string; arrive?: boolean;
+  options: { resumable?: boolean;
+    /** The notice already said why this release does not go to review, so the result does not say it twice. */
+    noReviewSaid?: boolean; timingsMs?: Record<string, number>; timedOut?: boolean; title?: string; arrive?: boolean;
     /** What the deploy's manifest said it is, for the line under a ready preview. */
     kind?: Pick<GameManifest, "kind" | "basedOn">;
     /** `status` only: the game's standing submission, once the deploy is not the news. */
@@ -774,12 +777,14 @@ async function report(op: Operation, command: string, api: Api, output: Output,
       releaseId: op.releaseId, previewUrl: preview, url, deploymentUrl: deploymentLink, uploadUrl, gameOrigin: op.gameOrigin ?? null, next: review?.next ?? null, ...(op.progress ? { progress: op.progress } : {}), findings,
       ...(options.timingsMs ? { timingsMs: options.timingsMs } : {}), ...(op.metadata ? { metadata: op.metadata } : {}),
       ...(options.review !== undefined ? { submission: options.review, review } : {}),
+      // The server's word that this release will not go to review, so not live by itself.
+      ...(op.noReview ? { noReview: op.noReview } : {}),
       /* A release review returned or refused leads with that: the first line read "Private
          preview ready" over the return two lines down (launch E2E, B-19). The preview link
          stays, after it. */
       message: (stopped ? [review!.message, ...lines, preview ? `Its private preview is still at ${url}` : `Its deployment page says more: ${url}`, ...(deployedAs ? [`Deployed as ${deployedAs}.`] : []), ...originLine(op)]
         : [preview ? `Private preview ready. Play it at ${url}` : `Release ready, but the server sent no preview link. Open ${url} to see why.`, ...(deployedAs ? [`Deployed as ${deployedAs}.`] : []), ...originLine(op),
-        ...(review ? [review.message, ...lines] : [])]).filter((line): line is string => Boolean(line)).join("\n") } });
+        ...(review ? [review.message, ...lines] : []), ...noReviewLine(op, options.review, options.noReviewSaid)]).filter((line): line is string => Boolean(line)).join("\n") } });
     return;
   }
   const stage = op.progress?.message ?? OPERATION_STATUS[op.state].message;
@@ -790,10 +795,23 @@ async function report(op: Operation, command: string, api: Api, output: Output,
   const next = op.state === "uploading" && options.resumable === false ? null : operationNext(op, findings);
   output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, done: false, gameId: op.gameId, publicId: op.publicId ?? null,
     releaseId: op.releaseId, previewUrl: null, url: deploymentLink, deploymentUrl: deploymentLink, uploadUrl, gameOrigin: op.gameOrigin ?? null, next, ...(op.progress ? { progress: op.progress } : {}), findings,
-    ...(options.timingsMs ? { timingsMs: options.timingsMs } : {}), ...(op.metadata ? { metadata: op.metadata } : {}),
+    ...(options.timingsMs ? { timingsMs: options.timingsMs } : {}), ...(op.metadata ? { metadata: op.metadata } : {}), ...(op.noReview ? { noReview: op.noReview } : {}),
     message: op.state === "uploading" ? `${options.resumable === false ? "An upload is pending in another checkout. Resume it there, or run opengame deploy here to upload this folder." : "Upload pending. Run opengame deploy to resume."}\n${deploymentLink}`
       : command === "deploy" ? [`Uploaded. The checks run on our side, so you can close this terminal.\n${stage}\nWatch them, and play the preview once it is ready, at ${deploymentLink}\nOr follow them here with opengame status --watch.`, ...originLine(op)].join("\n")
       : `${stage}\nFollow it at ${deploymentLink}, or with opengame status --watch.` } });
+}
+
+/**
+ * Why this deploy's release will not go to review, for a ready result, unless a notice already
+ * said it. Said beside a standing review of an older release, and named apart from it: `status`
+ * on a published jam game whose new build stays private after the close showed the old review
+ * alone, and never why the new build cannot go live (Greptile on opengamehq/opengame#136).
+ */
+export function noReviewLine(op: Operation, review: Submission | null | undefined, said = false): string[] {
+  if (!op.noReview || said) return [];
+  const message = terminalText(op.noReview.message);
+  if (!review || !op.releaseId) return [message];
+  return review.releaseId === op.releaseId ? [] : [`This deploy, release ${op.releaseId.slice(0, 8)}: ${message}`];
 }
 
 /** What happens before the next operation read.
@@ -883,50 +901,12 @@ function resumableDrop(error: unknown): error is CliError {
 const ALLOWANCE_REFUSALS = ["deploy_rate_limited", "deploy_day_limited", "scan_budget_exhausted", "platform_scan_budget_exhausted", "storage_budget_exhausted"] as const;
 class DeadUpload extends Error { constructor(readonly cause: CliError) { super(cause.message); } }
 
-/* Notes past the cap would be refused by the server after the build and the upload, so they are
-   refused here first, with the length. */
-function boundedNotes(text: string): string | null {
-  const trimmed = text.trim();
-  if (!trimmed) return null;
-  const max = LIMITS.gameUpdates.cliNotesMax;
-  if (trimmed.length > max) throw new CliError("notes_too_long", `Notes can be up to ${max} characters, and these are ${trimmed.length}. Shorten them, or post the rest on the game's Updates tab.`, 2);
-  return trimmed;
-}
-
-/* A title past the cap, refused before anything is built, as notes are. */
-function boundedTitle(text: string): string | null {
-  const trimmed = text.trim();
-  if (!trimmed) return null;
-  const max = LIMITS.gameUpdates.titleMax;
-  if (trimmed.length > max) throw new CliError("title_too_long", `An update's title can be up to ${max} characters, and this one is ${trimmed.length}. Put the rest in the notes.`, 2);
-  return trimmed;
-}
-
-/** The terminal's answer to "major, minor or patch": m or minor, p or patch, anything else a major. */
+/** The terminal's answer to "minor, patch or major": p or patch, major, and anything else, Enter
+ * included, a minor, as a deploy that says nothing is (20261211171322_release_numbers_from_first_publish.sql).
+ * A major is the one kind that takes the whole word, since it is the one players should notice. */
 export function releaseAnswer(text: string): "major" | "minor" | "patch" {
   const answer = text.trim().toLowerCase();
-  return answer === "m" || answer === "minor" ? "minor" : answer === "p" || answer === "patch" ? "patch" : "major";
-}
-
-/** The update's headline from --update-title, or undefined without one. */
-function titleFlag(flags: Flags): string | undefined {
-  const given = flags["update-title"];
-  if (given === undefined) return undefined;
-  if (typeof given !== "string") throw new CliError("invalid_flag", "Give --update-title a few words, as in --update-title \"Rebalanced pacing\".", 2);
-  return boundedTitle(given) ?? undefined;
-}
-
-/** What --notes or --notes-file says changed in this version, or undefined for neither. */
-async function notesFlag(flags: Flags): Promise<string | undefined> {
-  const inline = flags.notes, file = flags["notes-file"];
-  if (inline !== undefined && file !== undefined) throw new CliError("conflicting_flags", "Use --notes or --notes-file, not both.", 2);
-  if (typeof inline === "string") return boundedNotes(inline) ?? undefined;
-  if (inline !== undefined) throw new CliError("invalid_flag", "Give --notes the words, as in --notes \"Faster waves\".", 2);
-  if (typeof file !== "string") return undefined;
-  let text: string;
-  try { text = await readFile(file, "utf8"); }
-  catch { throw new CliError("notes_unreadable", `Could not read ${file} for --notes-file.`, 2); }
-  return boundedNotes(text) ?? undefined;
+  return answer === "major" ? "major" : answer === "p" || answer === "patch" ? "patch" : "minor";
 }
 
 export async function deployCommand(command: "deploy" | "status", root: string, flags: Flags, output: Output) {
@@ -965,9 +945,11 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
   /* Read before anything is built, so a file that is missing or too long costs nothing. */
   let notes = command === "deploy" ? await notesFlag(flags) : undefined;
   let updateTitle = command === "deploy" ? titleFlag(flags) : undefined;
-  /* Major unless asked (20261207233500_game_updates.sql): a deploy that says nothing is a major. */
-  if (command === "deploy" && flags.minor && flags.patch) throw new CliError("conflicting_flags", "A version is a minor or a patch, not both. Pass --minor or --patch.", 2);
-  let release: "major" | "minor" | "patch" | undefined = command !== "deploy" ? undefined : flags.patch ? "patch" : flags.minor ? "minor" : undefined;
+  /* A minor unless asked (20261211171322_release_numbers_from_first_publish.sql): a deploy that
+     says nothing is a minor, so an agent or a script that never asks still counts 1.0, 1.1, 1.2. */
+  const kinds = (["major", "minor", "patch"] as const).filter(kind => flags[kind]);
+  if (command === "deploy" && kinds.length > 1) throw new CliError("conflicting_flags", `A version is one of major, minor or patch, not ${kinds.map(kind => `--${kind}`).join(" and ")}. Pass one of them.`, 2);
+  let release: "major" | "minor" | "patch" | undefined = command !== "deploy" ? undefined : kinds[0];
   const api = new Api();
   try {
     if (command === "deploy") {
@@ -1064,7 +1046,16 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        is a notice and not a stop, said once, before review rather than at the details step
        after it. Older servers send nothing. */
     let jamSaid = false;
+    let reviewSaid = false;
     const sayJam = (op: Operation) => {
+      /* The server's own answer that this build will not go to review (a jam's close that holds
+         the game), said once, the moment any answer carries it: before that, the terminal had
+         nothing but "goes to review" while the deploy's page said the build stays a preview. */
+      if (!reviewSaid && op.noReview) {
+        reviewSaid = true;
+        // Settled is final; anything else passes by itself (the day's allowance, a pause), so it is a wait.
+        output.emit({ type: "notice", code: op.noReview.settled ? "release_not_reviewed" : "review_not_started", message: op.noReview.message });
+      }
       if (jamSaid || !op.jamNotice) return;
       jamSaid = true;
       output.emit({ type: "notice", code: "jam_not_entered", message: op.jamNotice.message });
@@ -1176,9 +1167,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         const answered = flags.notes !== undefined || flags["notes-file"] !== undefined;
         if (notes === undefined && !answered && state.gameId && !output.json && !agentMode() && process.stdin.isTTY) {
           /* The headline first, short, then the details: how a changelog reads on the tab. */
-          /* Major, minor or patch first, since it is what the version is called on the tab (4.0,
-             3.1 or 3.1.1). Anything but m or p is a major, as a deploy that says nothing is. */
-          if (!release) release = releaseAnswer(await ask("Is this a major update, a minor one or a patch? After 3.0, a major is 4.0, a minor 3.1 and a patch 3.0.1. (Enter for major, m for minor, p for patch)"));
+          /* Minor, patch or major first, since it is what the version is called on the tab (1.3,
+             1.2.1 or 2.0). Enter is a minor, as a deploy that says nothing is. */
+          if (!release) release = releaseAnswer(await ask("What kind of update is this? After 1.2, a minor update is 1.3, a patch (fixes only) 1.2.1 and a major (a big new version) 2.0. (Enter for minor, p for patch, major for major)"));
           if (updateTitle === undefined) updateTitle = boundedTitle(await ask("Name this update in a few words (optional, Enter skips):")) ?? undefined;
           notes = boundedNotes(await askLines("What changed in this version? (optional)",
             "Players see it on the game's Updates tab. Markdown works; links aren't allowed. An empty line finishes; Enter now skips.")) ?? undefined;
@@ -1192,7 +1183,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           ...(provisional.length ? { provisional } : {}),
           ...(notes ? { notes } : {}),
           ...(updateTitle ? { updateTitle } : {}),
-          ...(release && release !== "major" ? { release } : {}),
+          ...(release ? { release } : {}),
           /* One archive to storage: ask for parts where the server takes them. The server
              still sends anything at or under multipart.aboveBytes as one PUT. */
           ...(limits.archiveParts && !archive.unityAssets && !archive.incremental ? { multipart: true as const } : {}) } };
@@ -1464,12 +1455,13 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        deploy that did not get to ready is reported as without the flag. */
     if (publishing && op.state === "ready" && op.gameId) {
       if (result.title) await output.arrive(result.title);
-      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id) });
-      output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null, releaseId: op.releaseId,
+      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id });
+      // `releaseId` is the published one's, which is this deploy's: publish names it, and reads it back.
+      output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null,
         deploymentUrl: deploymentUrl(api, op.id), ...published, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });
       return;
     }
-    await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
+    await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, noReviewSaid: reviewSaid, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
   } finally { await api.close(); }
 }
 
@@ -1484,6 +1476,8 @@ async function reviewContinues(api: Api, token: string, root: string, op: Operat
     if (!submitted) return;
     const current = await readSubmission(api, token, submitted);
     if (!current || current.releaseId === op.releaseId || !(["needs_certification", ...SUBMISSION_OPEN] as string[]).includes(current.state)) return;
+    // A build the server will never send to review replaces nothing, and its own notice says why.
+    if (op.noReview?.settled) return;
     /* Since the one flow (5 Nov 2026) a ready deploy goes to review by
        itself and replaces an older release still in review, so this says that rather than
        asking for a submit. One being published is the exception, and it is said too. */

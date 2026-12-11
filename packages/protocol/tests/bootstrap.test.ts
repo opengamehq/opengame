@@ -64,6 +64,8 @@ test("the CLI names a command and its known subcommand, and nothing for a local 
   assert.equal(cliUsageCommand("media", "add"), "media:add");
   assert.equal(cliUsageCommand("media", "trailer.mp4"), "media", "a file name is never sent");
   assert.equal(cliUsageCommand("share-image", "reset"), "share-image:reset");
+  assert.equal(cliUsageCommand("updates", "edit"), "updates:edit");
+  assert.equal(cliUsageCommand("updates", "1.2"), "updates", "an entry's number is never sent");
   assert.equal(cliUsageCommand("not-a-command", undefined), null);
   for (const local of CLI_LOCAL_COMMANDS) assert.equal(cliUsageCommand(local, "."), null, local);
 });

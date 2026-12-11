@@ -1,4 +1,4 @@
-> Carried from `opengame-cli` 1.9.5. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, achievements, handle, jam or token, or a command exited with an error you need to read.
+> Carried from `opengame-cli` 1.9.7. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, updates, achievements, handle, jam or token, or a command exited with an error you need to read.
 
 
 # Use the OpenGame CLI
@@ -74,6 +74,7 @@ token in a command argument, a file in the project, a log or a reply.
 | `opengame unpublish [dir]` | Take the linked game off the gallery and stop serving it. Reversible. |
 | `opengame restore [dir]` | Put a game the person unpublished back on the gallery. |
 | `opengame delete [dir]` | Delete the linked game for good, with its title typed to confirm. |
+| `opengame updates <list\|show\|edit\|post\|delete>` | Read and keep the game's Updates tab: list its entries with their ids, show one, edit a title or notes, leave a post, delete a post or clear a version's words. |
 | `opengame achievements [retire <id>]` | List the game's achievements, or retire one. |
 | `opengame details [dir]` | Print the game's title, tagline, description and the models it says it was made with, as the website shows them, or change them. |
 | `opengame handle <name>` | Rename the person's handle. |
@@ -121,6 +122,34 @@ undone, so run it only when the person has asked for that game to be deleted, an
 title they confirmed rather than reading it off the game yourself. Unpublishing is the
 reversible way to take a game down; offer it first. Delete works only with the `opengame
 login` token. `delete_refused` says why, for example a legal hold.
+
+## Keep the game's Updates tab
+
+The Updates tab is the game's dev log: an entry for each version that went live, with the
+notes `opengame deploy --notes` sent, and posts the person left between versions.
+`opengame updates list --json` lists every entry, newest first, with its `id`, `kind`
+(`release` or `post`), `releaseName` (the number the page prints, such as `3.1`), `notes`
+and `shown` (false while players cannot see it). Name an entry by its `releaseName` or by
+its id, or the first eight characters of one; a post has no number.
+
+- `opengame updates edit 3.1 --notes-file CHANGES.md --json` adds or replaces a version's
+  notes. Only the `--title`, `--clear-title`, `--notes` or `--notes-file` you pass changes;
+  the rest stays.
+- `opengame updates post --title "<text>" --notes "<text>" --json` leaves a post between
+  versions, up to 10 a day for a game.
+- `opengame updates delete <entry> --yes --json` removes a post, or clears a version's
+  title and notes (the version keeps its entry and date). Run it only when the person asks.
+- `edit` and `delete` send the revision your last `list` or `show` printed. If the entry
+  changed since, on the website or elsewhere, they stop with `update_changed_since_read`
+  and the newer text in `message`, and save nothing. Show the person the newer text; running
+  the same command again goes ahead on it. Add `--force` only when they want it replaced.
+
+Players read these words, so show the person what you will post or change first. Links are
+refused (`update_link`) and every save is screened (`update_refused`; `update_unchecked`
+means try again in a minute): reword rather than retry the same words. `--notify` tells the
+person's followers and friends, so pass it only when they ask. Listing needs a token with
+`read`, `deploy`, `submit` or `media`; saving needs `submit` or `media`. `opengame login`
+has them. Pictures, videos and renumbering a version are on the game's page.
 
 ## Change a game's words, or the person's handle
 
@@ -189,6 +218,14 @@ helps, `retry`, `retryAfterSeconds` and `next`, the command to run next.
 | 7 | `notLaunched` | OpenGame refused this caller as not open to creators, and the error's code is `not_launched`. Run `opengame login`, then the same command again. |
 
 Branch on the error's `code` rather than the number wherever you can.
+
+Read `notices` too. `cli_update_available` means a newer CLI is out, with `current`,
+`latest` and the `command` that installs it: tell the person and run it, since an old CLI
+can misreport what a command did. Say a release goes live only when the result says so.
+A deploy's `data.noReview` with `settled: true`, or a `publish` error coded
+`release_not_reviewed`, means OpenGame will not send that release to review, so it stays a
+private preview; tell the person in the message's own words. With `settled: false` review
+starts by itself later, and the message says when.
 
 ## Act on findings
 

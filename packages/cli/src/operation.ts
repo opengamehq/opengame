@@ -47,3 +47,19 @@ export async function readSavedOperation(api: Api, token: string, root: string, 
   remember(op, state);
   return op;
 }
+
+/**
+ * Why the server will not send a deploy's release to review, from that deploy's read
+ * (`noReview`, in the words its page shows), or null: it goes to review, or the server is
+ * older, or the read failed. Asked wherever `publish` or `deploy` would otherwise say "goes to
+ * review" or "goes live by itself", which until 11 Dec 2026 they said whatever the server had
+ * decided. A read that fails is not a reason to say something else, so the usual words stand;
+ * an upgrade refusal is not swallowed, since it is the answer to everything.
+ */
+export async function noReviewOf(api: Api, token: string, operationId: string): Promise<NonNullable<Operation["noReview"]> | null> {
+  try { return operation((await api.json(`/api/v1/operations/${encodeURIComponent(operationId)}`, { token })).operation, operationId).noReview ?? null; }
+  catch (error) {
+    if (error instanceof CliError && error.code === "upgrade_required") throw error;
+    return null;
+  }
+}

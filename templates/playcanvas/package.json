@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "playcanvas": "2.23.3"
+    "playcanvas": "2.24.4"
   },
   "devDependencies": {
     "vite": "7.3.7"

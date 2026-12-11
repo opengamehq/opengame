@@ -1,6 +1,6 @@
 # phaser starter
 
-Source project with a small target game and the OpenGame SDK.
+Source project with a small target game using Phaser 4.3.0 and the OpenGame SDK.
 
 ## Run
 

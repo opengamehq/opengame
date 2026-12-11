@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "phaser": "3.90.0"
+    "phaser": "4.3.0"
   },
   "devDependencies": {
     "vite": "7.3.7"

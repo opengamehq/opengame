@@ -10,7 +10,7 @@ After producing a real export, run `opengame check . --json` from a project whos
 
 ## Build this source
 
-Install Go. The build resolves the pinned Ebitengine module, compiles its actual renderer for wasm and copies the matching Go runtime. Module downloads require network access on the first build.
+Use Go 1.27.5 to match the fixture toolchain. The build resolves the pinned Ebitengine module, compiles its actual renderer for wasm and copies the matching Go runtime. Module downloads require network access on the first build.
 
 ```bash
 npm run build

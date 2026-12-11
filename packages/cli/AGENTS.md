@@ -75,7 +75,7 @@ Exit 0 means a saved login works. Exit 3 means start one:
 opengame login --json
 ```
 
-`login --json` prints the approval link and code as a `device_approval` notice, then exits 3 with `login_pending`. Give the creator both. They open the link, sign in, type the code and press Allow access. You cannot approve it for them. When they say they have, finish:
+`login --json` prints the approval link and code as a `device_approval` notice, then exits 3 with `login_pending`. Give the creator both. They open the link, sign in with Google or with the code OpenGame emails them, type the code and press Allow access. Sign-in shows no checkbox, so an existing account signs in from any browser, an automated or cloud one included; a new account is easiest to make with Google or the browser they normally use. They approve once; the CLI keeps the login. You cannot approve it for them. When they say they have, finish:
 
 ```bash
 opengame login --continue --json

@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.22
+
+Signing the creator in to approve `opengame login` takes Google or the code OpenGame emails. Sign-in shows no checkbox any more, so an existing account signs in from any browser, an automated or cloud one included; a new account is easiest to make with Google or a normal browser. (11 Dec 2026)
+
 ## 1.1.21
 
 `large-game-v1` holds up to 6 GiB in 4,608 files, 12,000 with the boot files: what its check can finish in one deploy. (7 Dec 2026)

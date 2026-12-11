@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `opengame-deploy` 1.1.22: approving `opengame login` takes Google or the code OpenGame emails,
+  and opengame.io's sign-in shows no checkbox any more, so an existing account signs in from any
+  browser, an automated or cloud one included; a new account is easiest to make with Google or a
+  normal browser. `opengame-all-in-one` 1.0.29 carries it.
+
 ## 1.8.3
 
 - `opengame-deploy` 1.1.20: a new version of a game already on OpenGame says what changed, with

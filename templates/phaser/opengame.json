@@ -2,6 +2,7 @@
   "title": "Target practice",
   "description": "Find and press the target to score points, then record your total on the game leaderboard.",
   "genre": "puzzle-casual",
+  "requires": { "renderer": "webgl" },
   "controls": [
     "keyboard",
     "mouse"

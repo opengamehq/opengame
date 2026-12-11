@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.29
+
+Carries `opengame-deploy` 1.1.22: what signing in to approve `opengame login` takes now that sign-in shows no checkbox. (11 Dec 2026)
+
 ## 1.0.28
 
 Carries `opengame-deploy` 1.1.21: `large-game-v1` holds up to 6 GiB in 4,608 files. (7 Dec 2026)

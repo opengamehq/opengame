@@ -399,20 +399,25 @@ function walk(dir: string): string[] {
     .flatMap((entry) => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
 }
 
+async function checkEngineFixture(root: string, id: string, version: string | null, name: string) {
+  const list = walk(root).map((full) => ({ path: relative(root, full).split(sep).join('/'), full, size: statSync(full).size }));
+  const ordinary = list.filter((f) => !compressedBrowserAsset(f.path)).reduce((sum, f) => sum + f.size, 0);
+  const decoded = compressedTextReaders(() => ordinary);
+  const files = list.map((f) => ({ path: f.path, size: f.size, text: async () => readFileSync(f.full, 'utf8'),
+    bytes: async () => new Uint8Array(readFileSync(f.full)), decodedText: decoded(f.path, f.size, async () => new Uint8Array(readFileSync(f.full))) }));
+  const result = await platformPreflight(files, { inspectDecodedCredentials: true });
+  assert.equal(result.engine?.id, id, name);
+  assert.equal(result.engine?.version, version, name);
+  assert.equal(result.ok, true, `${name}: ${JSON.stringify(result.findings.filter((f) => f.severity !== 'note'))}`);
+  assert.deepEqual(codes(result, 'warning'), [], name);
+}
+
 test('every engine fixture build passes with its engine named', { skip: !existsSync(FIXTURES) && `no fixtures at ${FIXTURES}`, timeout: 300000 }, async () => {
-  for (const [name, id, version] of EXPECTED) {
-    const root = join(FIXTURES, name, 'dist');
-    const list = walk(root).map((full) => ({ path: relative(root, full).split(sep).join('/'), full, size: statSync(full).size }));
-    const ordinary = list.filter((f) => !compressedBrowserAsset(f.path)).reduce((sum, f) => sum + f.size, 0);
-    const decoded = compressedTextReaders(() => ordinary);
-    const files = list.map((f) => ({ path: f.path, size: f.size, text: async () => readFileSync(f.full, 'utf8'),
-      bytes: async () => new Uint8Array(readFileSync(f.full)), decodedText: decoded(f.path, f.size, async () => new Uint8Array(readFileSync(f.full))) }));
-    const result = await platformPreflight(files, { inspectDecodedCredentials: true });
-    assert.equal(result.engine?.id, id, name);
-    assert.equal(result.engine?.version, version, name);
-    assert.equal(result.ok, true, `${name}: ${JSON.stringify(result.findings.filter((f) => f.severity !== 'note'))}`);
-    assert.deepEqual(codes(result, 'warning'), [], name);
-  }
+  for (const [name, id, version] of EXPECTED) await checkEngineFixture(join(FIXTURES, name, 'dist'), id, version, name);
+});
+
+test('the real Phaser 4.3.0 dodge build passes preflight', { skip: !process.env.OPENGAME_PHASER_EXPORT && 'set OPENGAME_PHASER_EXPORT to the phaser-dodge build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_PHASER_EXPORT!, 'phaser', '4.3.0', 'phaser-dodge');
 });
 
 /* three-racer, a Vite build of three 0.186.1 (24 Oct 2026): r186 writes the revision in

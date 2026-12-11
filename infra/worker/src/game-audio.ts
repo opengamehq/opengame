@@ -21,15 +21,15 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-41-page-in-parts";
+export const GAME_AUDIO_VERSION = "audio-42-game-frames-first";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
 const RECORDING = (({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, wideFill, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
+  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, wideFill, gameBehindShare, gameGainMin, gameJudgeLooks, gameNoiseFactor, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
   hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }) =>
   ({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, wideFill, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
+    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, wideFill, gameBehindShare, gameGainMin, gameJudgeLooks, gameNoiseFactor, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
     hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }))(limits.play.recording);
 
 /** The frame-rate sample (`limits.analytics.frameRate`), less the page's own cap. */
@@ -5613,12 +5613,25 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // picture is due in it (THE LAST PICTURE OF A CANVAS), and timed with the copies.
     const counted = performance.now();
     if (frameSeen) frameGap = frameGap * 0.9 + Math.min(1000, Math.max(0, now - frameSeen)) * 0.1;
+    // The display's own frame, for THE GAME'S FRAMES FIRST: the shortest gap between two frames
+    // this look, and how many came within a tenth of it, so a single early frame decides nothing.
+    // A game that falls behind still has frames at the display's rate between its slow ones.
+    const gap = now - frameSeen;
+    if (frameSeen && gap >= 4 && gap < 250 && !document.hidden) {
+      if (!(session.lookGapMin > 0) || gap < session.lookGapMin * 0.9) { session.lookGapMin = gap; session.lookGapNear = 1; }
+      else if (gap < session.lookGapMin * 1.1) session.lookGapNear++;
+    }
     // The game's own frames, by the ones it asked the browser for (a display's every frame
     // comes through here whether the game drew in it or not), a stall of the page or a hidden
     // tab left out as govern leaves them, so a clip can say what the game drew beside what
     // the recording kept (drainRecord). A game that draws from a timer has none to count.
     if (gameDrewAt === now) {
-      if (session.gameSeen > 0 && now - session.gameSeen < 2500 && !document.hidden) { session.frames++; session.frameMs += now - session.gameSeen; }
+      if (session.gameSeen > 0 && now - session.gameSeen < 2500 && !document.hidden) {
+        session.frames++;
+        session.frameMs += now - session.gameSeen;
+        session.lookFrames++;
+        session.lookFrameMs += now - session.gameSeen;
+      }
       session.gameSeen = now;
     }
     frameSeen = now;
@@ -5719,12 +5732,133 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const bitrateFor = (codec, edge) => edge >= rec.hevcEdge ? rec.hevcBitsPerSecond
     : edge >= rec.edge ? (codec.startsWith('hvc1') ? rec.hevcCompactBitsPerSecond : rec.bitsPerSecond) : rec.compactBitsPerSecond;
   // Every step is told to the page with why it was taken ('cost': the copy; 'encoder': pictures
-  // dropped at a full encoder; 'calm': a step back up; 'stream': no step, the pictures now come
-  // from the stage's own stream) and what a copy costs now, and the page
+  // dropped at a full encoder; 'game': the game drawing under the display's rate, THE GAME'S
+  // FRAMES FIRST; 'calm': a step back up; 'stream': no step, the pictures now come from the
+  // stage's own stream) and what a copy costs now, and the page
   // keeps the counts with each clip (session.ts, recordedWith), so a clip that came out small
   // or slow says which of the two made it so.
   const tellStep = (session, why) => tellRecord(session, { op: 'lowered', width: session.size.width, height: session.size.height, fps: session.fps,
     why: why, cost: Math.round((session.cost || 0) * 100) / 100 });
+  // THE GAME'S FRAMES FIRST (11 Dec 2026). On a desktop RTX 4000 a 1080p WebGL game that filled
+  // the GPU drew 42.8 frames a second alone, 40.1 with a recording at 60 and 36.9 on the stage's
+  // stream at 37 pictures a second; with room on the card a recording cost it nothing, and the
+  // recording's time on the game's thread was a tenth to a fifth of a millisecond a picture. So
+  // in a game that uses the whole graphics card the cost is the GPU's copy of each picture, in
+  // proportion to how many are taken, and nothing on the game's thread shows it. What does show
+  // it is the game drawing fewer frames than the display shows. A clip gives up frames before
+  // the game does, and gives up as little as it can, and only for what it can show it buys:
+  // - a recording at its top rate whose game drew under gameBehindShare of the display's rate
+  //   over its last gameJudgeLooks looks, and more frames than the lower rate would take, takes
+  //   the lower rate, 30. One step, and never a smaller picture;
+  // - it then looks gameJudgeLooks times at 30, and keeps the step only where the game drew more
+  //   than before by gameGainMin and by gameNoiseFactor times the looks' own noise (a heavy scene or a game busy
+  //   on its own thread swings by a few frames a look, and a step judged on that would hold for
+  //   nothing). Otherwise the rate goes back up, and the next try waits twice as long;
+  // - a step kept is tried again at the top rate after raiseAfterLooks looks, judged the same
+  //   way the other way round: where the top rate costs the game frames again, back to 30 for
+  //   twice as long, up to raiseAfterLooksMax; where it does not, it stays;
+  // - the copy, an encoder behind and the shed below fpsMin decide first, and a rate they move
+  //   ends this rule's step.
+  // The display's rate is the shortest gap between frames over the last ten looks that had five
+  // gaps near it, so a window moved to a slower screen is read at that screen's rate.
+  const lookSpread = (list) => {
+    const n = list.length;
+    const mean = list.reduce((sum, x) => sum + x, 0) / n;
+    let square = 0;
+    for (const x of list) square += (x - mean) * (x - mean);
+    return { n: n, mean: mean, v: n > 1 ? square / (n - 1) : 0 };
+  };
+  // Whether the game drew more in the looks of after than in those of before, past its noise.
+  const gameGained = (before, after) => {
+    const a = lookSpread(before);
+    const b = lookSpread(after);
+    return b.mean - a.mean > Math.max(rec.gameGainMin * a.mean, rec.gameNoiseFactor * Math.sqrt(a.v / a.n + b.v / b.n));
+  };
+  const gameFirst = (session, now, gameLook, steps, at) => {
+    const looks = rec.gameJudgeLooks;
+    // A rate another rule moved, or an encoder behind at the lower rate, is that rule's to bring back.
+    if (session.gameBound && (session.encoderBound || session.fps !== (session.gameState === 'test' ? session.gameTop : session.gameLow))) session.gameBound = false;
+    // A game that stops drawing on the browser's frames (a loop moved to a timer, a long load)
+    // can no longer show what the step buys it: after gameJudgeLooks such looks running, the
+    // step is given back rather than held on nothing.
+    if (!(gameLook > 0)) {
+      if (!session.gameBound) return false;
+      session.gameBlind = (session.gameBlind || 0) + 1;
+      if (session.gameBlind < rec.gameJudgeLooks) return true;
+      session.gameBound = false;
+      session.gameBlind = 0;
+      if (session.fps !== session.gameTop) {
+        session.calm = 0;
+        session.fps = session.gameTop;
+        tellStep(session, 'calm');
+      }
+      return true;
+    }
+    session.gameBlind = 0;
+    if (session.gameBound) {
+      session.gameLooks.push(gameLook);
+      if (session.gameState === 'hold') {
+        if (session.gameLooks.length > looks) session.gameLooks.shift();
+        session.gameCalm++;
+        if (session.gameCalm < session.gameWait || session.gameLooks.length < looks || !(session.cost * session.gameTop < rec.captureBudgetMs / 2)) return true;
+        session.gameBefore = session.gameLooks;
+        session.gameLooks = [];
+        session.gameState = 'test';
+        session.calm = 0;
+        session.fps = session.gameTop;
+        tellStep(session, 'calm');
+        return true;
+      }
+      if (session.gameLooks.length < looks) return true;
+      if (session.gameState === 'judge' && gameGained(session.gameBefore, session.gameLooks)) {
+        session.gameState = 'hold';
+        session.gameCalm = 0;
+        return true;
+      }
+      if (session.gameState === 'judge') {
+        session.gameBound = false;
+        session.gameTryWait = Math.min((session.gameTryWait || rec.raiseAfterLooks) * 2, rec.raiseAfterLooksMax);
+        session.gameNextAt = now + session.gameTryWait * 1000;
+        session.calm = 0;
+        session.fps = session.gameTop;
+        tellStep(session, 'calm');
+        return true;
+      }
+      // At the top rate again: back down only where it cost the game frames again.
+      if (gameGained(session.gameLooks, session.gameBefore)) {
+        session.gameWait = Math.min(session.gameWait * 2, rec.raiseAfterLooksMax);
+        session.gameState = 'hold';
+        session.gameCalm = 0;
+        session.gameLooks = [];
+        session.calm = 0;
+        session.fps = session.gameLow;
+        tellStep(session, 'game');
+        return true;
+      }
+      session.gameBound = false;
+      session.gameNextAt = now + rec.raiseAfterLooks * 1000;
+      return true;
+    }
+    if (session.gameRecentFps !== session.fps) { session.gameRecent = []; session.gameRecentFps = session.fps; }
+    session.gameRecent.push(gameLook);
+    if (session.gameRecent.length > looks) session.gameRecent.shift();
+    const refresh = session.vsyncMs > 0 ? 1000 / session.vsyncMs : 0;
+    if (!(at >= 0 && at < steps.length - 1) || now < session.gameNextAt || !(refresh > 0) || session.gameRecent.length < looks) return false;
+    const recent = lookSpread(session.gameRecent).mean;
+    if (!(recent < refresh * rec.gameBehindShare && recent > steps[at + 1])) return false;
+    session.gameBefore = session.gameRecent;
+    session.gameRecent = [];
+    session.gameLooks = [];
+    session.gameState = 'judge';
+    session.gameTop = steps[at];
+    session.gameLow = steps[at + 1];
+    session.gameWait = rec.raiseAfterLooks;
+    session.gameBound = true;
+    session.calm = 0;
+    session.fps = session.gameLow;
+    tellStep(session, 'game');
+    return true;
+  };
   const govern = (session, now) => {
     if (now - session.governed < 1000) return;
     const looked = now - session.governed;
@@ -5744,6 +5878,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     session.behindCount = 0;
     const made = session.outputs - session.outputsSeen;
     session.outputsSeen = session.outputs;
+    // The game's own frames a second this look, and the display's rate as the shortest frame
+    // seen in the last ten looks that had five frames near it (THE GAME'S FRAMES FIRST).
+    const gameLook = session.lookFrames >= 5 && session.lookFrameMs > 0 ? session.lookFrames * 1000 / session.lookFrameMs : 0;
+    if (session.lookGapNear >= 5 && session.lookGapMin > 0) {
+      session.vsyncLooks.push(session.lookGapMin);
+      if (session.vsyncLooks.length > 10) session.vsyncLooks.shift();
+      session.vsyncMs = Math.min(...session.vsyncLooks);
+    }
+    session.lookFrames = 0;
+    session.lookFrameMs = 0;
+    session.lookGapMin = 0;
+    session.lookGapNear = 0;
     // A hidden tab runs no frames, and a look that spans a stall of the whole page (a map
     // loading, a tab brought back) measures the stall: neither says anything about the recording.
     if (document.hidden || looked > 2500 || due < 1) { session.strained = 0; session.calm = 0; session.stuck = 0; session.laggingRun = 0; session.costlyRun = 0; return; }
@@ -5856,6 +6002,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     session.strained = 0;
     session.calm++;
+    if (gameFirst(session, now, gameLook, steps, at)) return;
     if (session.fps < rec.fpsMin) {
       // Back to fpsMin only where its copies fit the budget, priced as any step up is.
       if (session.calm >= rec.raiseAfterLooks && session.cost * rec.fpsMin < rec.captureBudgetMs) {
@@ -6195,7 +6342,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       fetchStop: new AbortController(), noPartCuts: false, stillsWaiting: null, lastPartsMark: -1,
       watch: null, mediaTaps: new Map(), mediaContext: null,
       hardware: false, streaming: false, streamTried: false, stream: null, streamDry: 0, asked: 0, askedLook: 0, streamed: 0, streamedLook: 0, lastStamp: -1,
-      plain: false, fillGiven: false, sizeWhy: null, rateWait: 0, rateUpAt: -Infinity, laggingRun: 0, dueAll: 0, behindAll: 0, frames: 0, frameMs: 0, gameSeen: 0, streamMs: 0 };
+      plain: false, fillGiven: false, sizeWhy: null, rateWait: 0, rateUpAt: -Infinity, laggingRun: 0, dueAll: 0, behindAll: 0, frames: 0, frameMs: 0, gameSeen: 0, streamMs: 0,
+      lookFrames: 0, lookFrameMs: 0, lookGapMin: 0, lookGapNear: 0, vsyncLooks: [], vsyncMs: 0, gameBound: false, gameState: null, gameTop: 0, gameLow: 0,
+      gameRecent: [], gameRecentFps: 0, gameBefore: [], gameLooks: [], gameCalm: 0, gameBlind: 0, gameWait: 0, gameTryWait: 0, gameNextAt: 0 };
     recording = session;
     // The first configuration the browser takes, and if configure refuses it after all, the
     // next one down the list, until one is configured or none is left.

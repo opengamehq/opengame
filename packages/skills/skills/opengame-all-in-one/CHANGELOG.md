@@ -1,5 +1,13 @@
 # opengame-all-in-one changelog
 
+## 1.0.31
+
+Carries `opengame-cli` 1.9.6 and `opengame-deploy` 1.1.24: read `cli_update_available` and keep the CLI current, and never call a release that will not go to review live. (11 Dec 2026)
+
+## 1.0.30
+
+Carries `opengame-sdk` 1.0.19 and `opengame-deploy` 1.1.23: saves, and checking them on the published game. (11 Dec 2026)
+
 ## 1.0.29
 
 Carries `opengame-deploy` 1.1.22: what signing in to approve `opengame login` takes now that sign-in shows no checkbox. (11 Dec 2026)

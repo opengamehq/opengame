@@ -1,4 +1,4 @@
-> Carried from `opengame-cli` 1.9.5. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, achievements, handle, jam or token, or a command exited with an error you need to read.
+> Carried from `opengame-cli` 1.9.6. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, achievements, handle, jam or token, or a command exited with an error you need to read.
 
 
 # Use the OpenGame CLI
@@ -189,6 +189,14 @@ helps, `retry`, `retryAfterSeconds` and `next`, the command to run next.
 | 7 | `notLaunched` | OpenGame refused this caller as not open to creators, and the error's code is `not_launched`. Run `opengame login`, then the same command again. |
 
 Branch on the error's `code` rather than the number wherever you can.
+
+Read `notices` too. `cli_update_available` means a newer CLI is out, with `current`,
+`latest` and the `command` that installs it: tell the person and run it, since an old CLI
+can misreport what a command did. Say a release goes live only when the result says so.
+A deploy's `data.noReview` with `settled: true`, or a `publish` error coded
+`release_not_reviewed`, means OpenGame will not send that release to review, so it stays a
+private preview; tell the person in the message's own words. With `settled: false` review
+starts by itself later, and the message says when.
 
 ## Act on findings
 

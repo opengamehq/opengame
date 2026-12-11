@@ -8,7 +8,7 @@ import { applyNetworkDefaults } from "./network";
 import { AUTO_HELP } from "./auto";
 import { folderArgument, loadManifest, projectFor } from "./files";
 import { CLI_VERSION } from "./version";
-import { printUpdateNotice, startUpdateCheck } from "./update-notice";
+import { finishUpdateNotice, offerUpdateNotice, startUpdateCheck } from "./update-notice";
 import { setClientUsage } from "./http";
 import { skillsCommand } from "./skills";
 import { refreshSkills, setupCommand } from "./setup";
@@ -334,7 +334,7 @@ const ENV = [
   { name: "COLORTERM", description: "truecolor or 24bit draws the character in full color; anything else uses the 256-color palette." },
   { name: "COLORFGBG", description: "Read to tell a light terminal from a dark one, so the character's outline suits it. Most terminals are taken as dark." },
   { name: "OPENGAME_DEBUG", description: "Set to 1 to print the stack of an unexpected error to stderr." },
-  { name: "OPENGAME_UPDATE_NOTICE", description: "0 stops deploy and --version asking npm, once a day, whether a newer CLI is out, and printing the line that says so. CI, agents, pipes, --json and NO_UPDATE_NOTIFIER never ask." },
+  { name: "OPENGAME_UPDATE_NOTICE", description: "0 stops deploy, publish, status, submit and --version asking npm, once a day, whether a newer CLI is out, and saying so: a line on stderr, or a cli_update_available notice in JSON. NO_UPDATE_NOTIFIER does the same." },
   { name: "OPENGAME_SKILLS_AUTO", description: "0 stops this run updating the skills in your agents' folders, as CI does." },
   { name: "CLAUDE_CONFIG_DIR", description: "Claude Code's folder, for opengame setup. Defaults to ~/.claude." },
   { name: "CODEX_HOME", description: "Codex's folder, read to detect it. Defaults to ~/.codex." },
@@ -535,6 +535,7 @@ function parse(argv: string[]) {
 }
 
 let updateCheck: Promise<string | null> | null = null;
+const UPDATE_CHECKED: ReadonlySet<string> = new Set(["deploy", "publish", "status", "submit", "version"]);
 
 async function main() {
   const { command, flags, positional } = parse(process.argv.slice(2));
@@ -561,10 +562,13 @@ async function main() {
   /* Every command a person runs has a character in the corner while it works. Login opens
      its own, once the code is on screen. */
   if (output.style === "rich") output.begin(command !== "login");
-  /* "A newer CLI is out", after a deploy and --version (update-notice.ts): asked now, beside
-     the command, and printed once everything else has been. */
-  if (command === "deploy" || command === "version" || flags.version) updateCheck = startUpdateCheck({ json: output.json });
+  /* "A newer CLI is out" (update-notice.ts): asked now, beside the command, given to the JSON
+     result when it has arrived by then, and printed once everything else has been. The commands
+     that ship or say where a release stands, where an old CLI costs most, and --version. */
+  if (UPDATE_CHECKED.has(command) || flags.version) { updateCheck = startUpdateCheck(); offerUpdateNotice(updateCheck, output); }
   if (command === "version" || flags.version) {
+    // Waited on here rather than after, which costs the same, so --json carries the answer.
+    await updateCheck;
     output.emit({ type: "result", command: "version", data: { version: CLI_VERSION, message: `opengame ${CLI_VERSION}` } }); return;
   }
   if (!Object.hasOwn(commands, command)) throw unknownCommand(command);
@@ -696,4 +700,4 @@ main().catch((error: unknown) => {
     ...(safe.retry ? { retry: safe.retry } : {}), ...(safe.retryAfterSeconds !== undefined ? { retryAfterSeconds: safe.retryAfterSeconds } : {}),
     ...(safe.next ? { next: safe.next } : {}), ...(safe.finding ? { finding: safe.finding } : {}), ...safe.details });
   process.exitCode = safe.exitCode;
-}).finally(async () => { await output.settled(); output.finish(); await printUpdateNotice(updateCheck); });
+}).finally(async () => { await output.settled(); output.finish(); await finishUpdateNotice(updateCheck, output); });

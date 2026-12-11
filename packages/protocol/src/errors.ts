@@ -282,6 +282,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      with no release to publish, a --release that is not the one waiting, and a review that
      returned or blocked the release instead of passing it. */
   publish_unavailable: { exit: 5, retry: "after-fix" }, nothing_to_publish: input, release_not_waiting: input,
+  // A release the server will not send to review (its deploy's `noReview`): after a jam's close an
+  // entered game's new build stays a private preview, and no retry or wait changes that (11 Dec 2026).
+  release_not_reviewed: { exit: 2, retry: "never" },
   release_returned: { exit: 1, retry: "after-fix" }, release_blocked: { exit: 1, retry: "never" },
   // opengame achievements retire: no id, or one the game does not have.
   achievement_required: input, achievement_not_found: input,

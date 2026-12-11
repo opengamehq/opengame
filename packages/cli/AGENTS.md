@@ -63,6 +63,10 @@ An error has `"type": "error"`, `"ok": false`, a `code`, a `message`, an `exitCo
 | 6 | The CLI is too old | Run `opengame upgrade --json`, then the npm command in `data.command`. |
 | 7 | OpenGame did not let this CLI in | Ask the creator to run `opengame login`, then run the command again. |
 
+Keep the CLI current: when `notices` has `cli_update_available`, tell the creator and run its `command`. An old CLI can misreport a command, and OpenGame refuses such a command from it with exit 6.
+
+Promise a release goes live only when the result does. `data.noReview` with `settled: true`, or the error `release_not_reviewed`, means it remains a private preview, as a new build of an entered game is after a jam closes. Tell the creator in the message's words.
+
 ## Sign in with the creator
 
 ```bash
@@ -206,6 +210,8 @@ OpenGame hosts static browser exports. The build needs `index.html` at the root 
 At runtime the game may call its own origin, `https://api.opengame.gg`, and any other `https:` or `wss:` host. Each call comes from the player's browser, so that host sees the player's IP address. Keep API keys on the creator's server, never in the bundle: players can read every file in it. The review sandbox has no internet, so the game must draw its first frame without its server.
 
 A game may keep a service worker on the game's address; a takedown removes it and a new version replaces it.
+
+OpenGame has no cloud saves. Keep progress in `localStorage` or IndexedDB on the game's origin, under a fixed key with no build ID or date in it, and write it as progress happens. New versions then load the same save. A private preview starts with empty storage each time it opens, so test saves on the published game: play, reload, play again. [Saves](https://docs.opengame.io/guides/saves) lists the cases where a browser loses them.
 
 The published game runs at `https://<label>.opengame.gg`, one origin per game, and `opengame deploy` returns it as `data.gameOrigin`. While an experiment runs, players load each version taking part from a `v-` origin instead. If the creator's servers check `Origin` (WebSocket) or send CORS headers (HTTP), they reject the game's requests until that exact origin is on their list, and online play fails with a closed socket, a 401 or 403 on the upgrade, or a CORS error in the console. Tell the creator to add it, and to add a version's `v-` origin before starting an experiment with it. Never suggest allowing `*.opengame.gg`, `null` or any pattern on `opengame.gg`, because other people's games are served there too and a pattern lets them call the creator's server. A private preview runs on a temporary `p-` origin, not the game's. That address is a private link, so keep it out of committed config and logs. [Games that talk to your own servers](https://docs.opengame.io/guides/packaging#games-that-talk-to-your-own-servers) has server examples.
 

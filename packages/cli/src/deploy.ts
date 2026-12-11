@@ -725,7 +725,9 @@ function absolute(api: Api, value: string): string {
 /** Findings first, as their own events, then the outcome. The last line is
  * always one `result` or one `error`, and the exit code says whose move it is. */
 async function report(op: Operation, command: string, api: Api, output: Output,
-  options: { resumable?: boolean; timingsMs?: Record<string, number>; timedOut?: boolean; title?: string; arrive?: boolean;
+  options: { resumable?: boolean;
+    /** The notice already said why this release does not go to review, so the result does not say it twice. */
+    noReviewSaid?: boolean; timingsMs?: Record<string, number>; timedOut?: boolean; title?: string; arrive?: boolean;
     /** What the deploy's manifest said it is, for the line under a ready preview. */
     kind?: Pick<GameManifest, "kind" | "basedOn">;
     /** `status` only: the game's standing submission, once the deploy is not the news. */
@@ -774,12 +776,14 @@ async function report(op: Operation, command: string, api: Api, output: Output,
       releaseId: op.releaseId, previewUrl: preview, url, deploymentUrl: deploymentLink, uploadUrl, gameOrigin: op.gameOrigin ?? null, next: review?.next ?? null, ...(op.progress ? { progress: op.progress } : {}), findings,
       ...(options.timingsMs ? { timingsMs: options.timingsMs } : {}), ...(op.metadata ? { metadata: op.metadata } : {}),
       ...(options.review !== undefined ? { submission: options.review, review } : {}),
+      // The server's word that this release will not go to review, so not live by itself.
+      ...(op.noReview ? { noReview: op.noReview } : {}),
       /* A release review returned or refused leads with that: the first line read "Private
          preview ready" over the return two lines down (launch E2E, B-19). The preview link
          stays, after it. */
       message: (stopped ? [review!.message, ...lines, preview ? `Its private preview is still at ${url}` : `Its deployment page says more: ${url}`, ...(deployedAs ? [`Deployed as ${deployedAs}.`] : []), ...originLine(op)]
         : [preview ? `Private preview ready. Play it at ${url}` : `Release ready, but the server sent no preview link. Open ${url} to see why.`, ...(deployedAs ? [`Deployed as ${deployedAs}.`] : []), ...originLine(op),
-        ...(review ? [review.message, ...lines] : [])]).filter((line): line is string => Boolean(line)).join("\n") } });
+        ...(review ? [review.message, ...lines] : []), ...(op.noReview && !review && !options.noReviewSaid ? [terminalText(op.noReview.message)] : [])]).filter((line): line is string => Boolean(line)).join("\n") } });
     return;
   }
   const stage = op.progress?.message ?? OPERATION_STATUS[op.state].message;
@@ -790,7 +794,7 @@ async function report(op: Operation, command: string, api: Api, output: Output,
   const next = op.state === "uploading" && options.resumable === false ? null : operationNext(op, findings);
   output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, done: false, gameId: op.gameId, publicId: op.publicId ?? null,
     releaseId: op.releaseId, previewUrl: null, url: deploymentLink, deploymentUrl: deploymentLink, uploadUrl, gameOrigin: op.gameOrigin ?? null, next, ...(op.progress ? { progress: op.progress } : {}), findings,
-    ...(options.timingsMs ? { timingsMs: options.timingsMs } : {}), ...(op.metadata ? { metadata: op.metadata } : {}),
+    ...(options.timingsMs ? { timingsMs: options.timingsMs } : {}), ...(op.metadata ? { metadata: op.metadata } : {}), ...(op.noReview ? { noReview: op.noReview } : {}),
     message: op.state === "uploading" ? `${options.resumable === false ? "An upload is pending in another checkout. Resume it there, or run opengame deploy here to upload this folder." : "Upload pending. Run opengame deploy to resume."}\n${deploymentLink}`
       : command === "deploy" ? [`Uploaded. The checks run on our side, so you can close this terminal.\n${stage}\nWatch them, and play the preview once it is ready, at ${deploymentLink}\nOr follow them here with opengame status --watch.`, ...originLine(op)].join("\n")
       : `${stage}\nFollow it at ${deploymentLink}, or with opengame status --watch.` } });
@@ -1064,7 +1068,16 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        is a notice and not a stop, said once, before review rather than at the details step
        after it. Older servers send nothing. */
     let jamSaid = false;
+    let reviewSaid = false;
     const sayJam = (op: Operation) => {
+      /* The server's own answer that this build will not go to review (a jam's close that holds
+         the game), said once, the moment any answer carries it: before that, the terminal had
+         nothing but "goes to review" while the deploy's page said the build stays a preview. */
+      if (!reviewSaid && op.noReview) {
+        reviewSaid = true;
+        // Settled is final; anything else passes by itself (the day's allowance, a pause), so it is a wait.
+        output.emit({ type: "notice", code: op.noReview.settled ? "release_not_reviewed" : "review_not_started", message: op.noReview.message });
+      }
       if (jamSaid || !op.jamNotice) return;
       jamSaid = true;
       output.emit({ type: "notice", code: "jam_not_entered", message: op.jamNotice.message });
@@ -1464,12 +1477,13 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        deploy that did not get to ready is reported as without the flag. */
     if (publishing && op.state === "ready" && op.gameId) {
       if (result.title) await output.arrive(result.title);
-      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id) });
-      output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null, releaseId: op.releaseId,
+      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id });
+      // `releaseId` is the published one's, which is this deploy's: publish names it, and reads it back.
+      output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null,
         deploymentUrl: deploymentUrl(api, op.id), ...published, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });
       return;
     }
-    await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
+    await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, noReviewSaid: reviewSaid, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
   } finally { await api.close(); }
 }
 
@@ -1484,6 +1498,8 @@ async function reviewContinues(api: Api, token: string, root: string, op: Operat
     if (!submitted) return;
     const current = await readSubmission(api, token, submitted);
     if (!current || current.releaseId === op.releaseId || !(["needs_certification", ...SUBMISSION_OPEN] as string[]).includes(current.state)) return;
+    // A build the server will never send to review replaces nothing, and its own notice says why.
+    if (op.noReview?.settled) return;
     /* Since the one flow (5 Nov 2026) a ready deploy goes to review by
        itself and replaces an older release still in review, so this says that rather than
        asking for a submit. One being published is the exception, and it is said too. */

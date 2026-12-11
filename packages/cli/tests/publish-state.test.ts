@@ -71,7 +71,7 @@ test("publish with an update in review names the update and the version still li
   assert.equal(run.code, 5, run.stdout + run.stderr);
   assert.equal(last.code, "review_pending");
   const message = String(last.message);
-  assert.match(message, /^SUB-1456: In review\./);
+  assert.match(message, /^SUB-1456, release 77777777: In review\./, "names the release it is about, not only the review");
   assert.match(message, /Version 1 stays live until then\./);
   assert.match(message, /goes live by itself/);
   assert.equal(last.next, "opengame status --watch");
@@ -292,4 +292,81 @@ test("help says nothing about certifying", async () => {
   const run = await spawnCli(["help", "--json"], { env: cleanEnv({ CI: "1" }) });
   assert.equal(run.code, 0, run.stdout + run.stderr);
   assert.doesNotMatch(run.stdout, /certif/i);
+});
+
+/* After a jam's close an entered game's new builds are never sent to review and stay private
+   previews. Until 11 Dec 2026 publish told their creator the update "goes to review within a
+   minute" and "goes live by itself"; the deploy's own read now says it will not, in the words
+   its page shows, and publish says that instead. */
+const frozen = { code: "jam_entry_judged", settled: true,
+  message: "Entries for Fixture jam closed on 19 December, 12:00 am PT, and the version of this game that was live then is the one that is judged. This build cannot replace it, in the jam or in the gallery. It stays a private preview you can keep playing." };
+const operationRead = (state: "checking" | "ready", releaseId: string | null, noReview?: unknown) => (url: string) =>
+  url.startsWith(`/api/v1/operations/${updateOperation}`) ? { operation: { ...operation(state, releaseId), ...(noReview ? { noReview } : {}) } } : undefined;
+
+test("an update the jam's close holds is said as a private preview, never as going live by itself", async () => {
+  for (const [state, releaseId] of [["checking", null], ["ready", update]] as const) {
+    const { run, last, posted } = await publish(() => game(operation(state, releaseId), submission("published")), operationRead(state, releaseId, frozen));
+    assert.equal(run.code, 2, run.stdout + run.stderr);
+    assert.equal(last.code, "release_not_reviewed", state);
+    assert.equal(last.retry, "never");
+    const message = String(last.message);
+    assert.match(message, state === "checking" ? /^Your newest deploy is still being checked, and it will not be sent to review when they pass\./
+      : /^Release 77777777 passed its checks, and it will not be sent to review\./);
+    assert.ok(message.includes(frozen.message), "the deploy page's own sentence");
+    assert.match(message, /Version 1 stays live\. Nothing was published\.$/);
+    assert.doesNotMatch(message, /goes live by itself|goes to review within a minute/);
+    assert.deepEqual(posted, []);
+  }
+});
+
+test("--wait does not wait on an update its checks cannot send to review", async () => {
+  const api = await fakeApi((req, res) => {
+    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("checking", null), submission("published")) });
+    const said = operationRead("checking", null, frozen)(req.url!);
+    if (said) return reply(res, 200, said);
+  });
+  const root = await linked(api.origin);
+  try {
+    const started = Date.now();
+    const run = await spawnCli(["publish", root.dir, "--wait", "--json"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: 60_000 });
+    assert.equal(run.code, 2, run.stdout + run.stderr);
+    assert.equal((events(run.stdout).at(-1) as Record<string, unknown>).code, "release_not_reviewed");
+    assert.ok(Date.now() - started < 30_000, "said at once, not after the checks");
+  } finally { await api.close(); await root.remove(); }
+});
+
+test("a reason that passes by itself is said as a wait, in the server's words", async () => {
+  const quota = { code: "submission_quota_exhausted", settled: false, message: "You have started ten reviews today. This build goes to review by itself then." };
+  const { run, last } = await publish(() => game(operation("ready", update), submission("published")), operationRead("ready", update, quota));
+  assert.equal(run.code, 5, run.stdout + run.stderr);
+  assert.equal(last.code, "review_pending");
+  assert.ok(String(last.message).includes(quota.message));
+  assert.doesNotMatch(String(last.message), /within a minute/);
+});
+
+test("publish's result names the release it acted on", async () => {
+  const { last } = await publish(() => game(operation("ready", firstRelease), submission("published")));
+  assert.equal((last.data as { releaseId: string }).releaseId, firstRelease);
+});
+
+/* Code review of this change: a reason that passes by itself (a pause, the day's allowance) is
+   followed under --wait, as before, and only a settled one stops it at once. */
+test("--wait follows a ready update past a reason that passes by itself", async () => {
+  const paused = { code: "submissions_paused", settled: false, message: "Reviews are briefly paused, so this build has not been sent yet." };
+  let reads = 0;
+  const api = await fakeApi((req, res) => {
+    if (req.url === `/api/v1/games/${gameId}`) {
+      reads += 1;
+      return reply(res, 200, { game: reads < 4 ? game(operation("ready", update), submission("published"))
+        : game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 2 }) });
+    }
+    const said = operationRead("ready", update, paused)(req.url!);
+    if (said) return reply(res, 200, said);
+  });
+  const root = await linked(api.origin);
+  try {
+    const run = await spawnCli(["publish", root.dir, "--wait", "--json"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: 60_000 });
+    assert.equal(run.code, 0, run.stdout + run.stderr);
+    assert.match((events(run.stdout).at(-1) as { data: { message: string } }).data.message, /^SUB-1456: published\. Version 2, release 77777777 is live\./);
+  } finally { await api.close(); await root.remove(); }
 });

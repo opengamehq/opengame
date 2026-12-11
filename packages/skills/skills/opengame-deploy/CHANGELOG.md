@@ -1,5 +1,13 @@
 # opengame-deploy changelog
 
+## 1.1.24
+
+Keep the CLI current when a `cli_update_available` notice says a newer one is out, and say a release goes live only when the result says so: `data.noReview` or `release_not_reviewed` means it stays a private preview. (11 Dec 2026)
+
+## 1.1.23
+
+Saves: keep progress in `localStorage` or IndexedDB under a fixed key so it carries over to each new version, and test it on the published game, since a private preview starts empty. (11 Dec 2026)
+
 ## 1.1.22
 
 Signing the creator in to approve `opengame login` takes Google or the code OpenGame emails. Sign-in shows no checkbox any more, so an existing account signs in from any browser, an automated or cloud one included; a new account is easiest to make with Google or a normal browser. (11 Dec 2026)

@@ -57,6 +57,13 @@ export const operationSummarySchema = z.object({
    * and its deploy page says why. Additive: absent when it enters the jam, when the marketplace
    * is the destination, and from older servers. */
   jamNotice: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600) }).optional(),
+  /** Why this deploy's release does not go to review, so cannot go live by itself, in the words
+   * its deploy page shows: a ready deploy the server did not send (a jam's close that holds the
+   * game, a QA game, the day's review allowance), or one still being checked that the jam's close
+   * already holds. `settled` is true when nothing changes it by itself. A CLI says this in place
+   * of "goes to review" and "goes live by itself". Additive: absent while the release goes to
+   * review, and from older servers. `.catch`, so a copy that cannot read it carries on without it. */
+  noReview: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600), settled: z.boolean() }).optional().catch(undefined),
 }).refine(value => value.state !== "ready" || Boolean(value.gameId && value.releaseId));
 export type OperationSummary = z.infer<typeof operationSummarySchema>;
 

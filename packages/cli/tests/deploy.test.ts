@@ -619,6 +619,47 @@ test("a deploy the jam cannot take is told why once at upload, and still uploads
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
 });
 
+/* After a jam's close an entered game's build never goes to review. The server says so in its
+   upload answers (noReview), and the deploy says it once, coded by whether it is final, and
+   returns it, where it used to say nothing and leave the agent to promise review. */
+test("a deploy the server will not send to review is told why once, coded by whether that is final", async () => {
+  for (const settled of [true, false]) {
+    const root = await mkdtemp(join(tmpdir(), "og-deploy-no-review-"));
+    const id = "11111111-1111-4111-8111-111111111111";
+    let origin = "", size = 0;
+    const noReview = { code: settled ? "jam_entry_judged" : "submissions_paused", settled,
+      message: settled ? "Entries for Fixture jam closed. This build cannot replace it. It stays a private preview you can keep playing." : "Reviews are briefly paused." };
+    const server = createServer(async (req, res) => {
+      if (replyBootstrap(req, res, token)) return;
+      if (req.url === "/storage") { for await (const chunk of req) void chunk; res.end(); return; }
+      res.setHeader("content-type", "application/json");
+      if (req.url === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+      if (req.url === `/api/v1/operations/${id}/upload` && req.method === "PUT") {
+        res.end(JSON.stringify({ operation: { id, state: "queued", gameId: null, releaseId: null, error: null, noReview } })); return;
+      }
+      let data = ""; for await (const chunk of req) data += chunk;
+      size = JSON.parse(data).byteSize;
+      res.end(JSON.stringify({ operation: { id, state: "uploading", gameId: null, releaseId: null, error: null, noReview },
+        upload: { url: `${origin}/storage`, headers: { "content-type": "application/zip", "content-length": String(size), "if-none-match": "*" } } }));
+    });
+    server.listen(0, "127.0.0.1"); await once(server, "listening");
+    origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const env = { ...process.env, OPENGAME_API_URL: origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" };
+    try {
+      await writeFile(join(root, "opengame.json"), JSON.stringify(manifest));
+      await writeFile(join(root, "index.html"), "<!doctype html><title>No review</title>");
+      const result = await run(process.execPath, [binary, "deploy", root, "--jsonl"], { env });
+      const events = result.stdout.trim().split("\n").map(line => JSON.parse(line));
+      const code = settled ? "release_not_reviewed" : "review_not_started";
+      const notices = events.filter(event => event.code === code);
+      assert.equal(notices.length, 1, "said once, though both answers carry it");
+      assert.equal(notices[0].message, noReview.message);
+      assert.equal(events.filter(event => event.code === (settled ? "review_not_started" : "release_not_reviewed")).length, 0);
+      assert.deepEqual(events.at(-1).data.noReview, noReview, "and the result carries it");
+    } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
+  }
+});
+
 test("--wait and --no-wait together are refused before anything is built", async () => {
   const root = await mkdtemp(join(tmpdir(), "og-deploy-flags-"));
   try {

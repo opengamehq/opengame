@@ -4280,6 +4280,29 @@
               "message"
             ],
             "additionalProperties": false
+          },
+          "noReview": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "settled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "settled"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -4669,6 +4692,30 @@
             ],
             "additionalProperties": false,
             "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+          },
+          "noReview": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "settled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "settled"
+            ],
+            "additionalProperties": false,
+            "description": "Why this release will not go to review, so cannot go live by itself, in the words its deploy page shows: for a ready deploy, the reason the server did not send it (a jam's close that holds the game, a QA game, the day's review allowance); for a deploy still being checked, a jam's close that already holds the game, when its build stays a private preview whatever its checks find. `settled` is true when nothing changes it by itself. Absent while the release goes to review, and from older servers."
           },
           "buildId": {
             "type": "string",
@@ -5503,6 +5550,29 @@
                     "required": [
                       "code",
                       "message"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "noReview": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[a-z_]{1,40}$"
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 600
+                      },
+                      "settled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                      "settled"
                     ],
                     "additionalProperties": false
                   }
@@ -11748,6 +11818,30 @@
                 ],
                 "additionalProperties": false,
                 "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+              },
+              "noReview": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{1,40}$"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "settled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message",
+                  "settled"
+                ],
+                "additionalProperties": false,
+                "description": "Why this release will not go to review, so cannot go live by itself, in the words its deploy page shows: for a ready deploy, the reason the server did not send it (a jam's close that holds the game, a QA game, the day's review allowance); for a deploy still being checked, a jam's close that already holds the game, when its build stays a private preview whatever its checks find. `settled` is true when nothing changes it by itself. Absent while the release goes to review, and from older servers."
               },
               "buildId": {
                 "type": "string",

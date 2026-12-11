@@ -28,6 +28,7 @@
     "gallery.text",
     "gallery.video",
     "gamePolicy",
+    "gameUpdates.bodyMax",
     "gameUpdates.cliNotesMax",
     "gameUpdates.titleMax",
     "handle.pattern",

@@ -57,6 +57,13 @@ export const operationSummarySchema = z.object({
    * and its deploy page says why. Additive: absent when it enters the jam, when the marketplace
    * is the destination, and from older servers. */
   jamNotice: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600) }).optional(),
+  /** Why this deploy's release does not go to review, so cannot go live by itself, in the words
+   * its deploy page shows: a ready deploy the server did not send (a jam's close that holds the
+   * game, a QA game, the day's review allowance), or one still being checked that the jam's close
+   * already holds. `settled` is true when nothing changes it by itself. A CLI says this in place
+   * of "goes to review" and "goes live by itself". Additive: absent while the release goes to
+   * review, and from older servers. `.catch`, so a copy that cannot read it carries on without it. */
+  noReview: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600), settled: z.boolean() }).optional().catch(undefined),
 }).refine(value => value.state !== "ready" || Boolean(value.gameId && value.releaseId));
 export type OperationSummary = z.infer<typeof operationSummarySchema>;
 
@@ -68,10 +75,14 @@ export const publicationSchema = z.object({
   url: z.url(),
   /** False while platform games are unlisted: playable by link, on no gallery. */
   listed: z.boolean(),
-  /** The version number players see for the live release (`shownGameVersion`), once it is
-   * published. Null while it is publishing, or when the number could not be read. Additive:
-   * older servers omit it, and `opengame publish` then names the release without one. */
+  /** The live version's internal number less the game's base (`shownGameVersion`), once it is
+   * published. Kept for CLIs before release numbers, which print it; it counts every deploy, so a
+   * newer CLI prints `release` instead. Null while publishing, or when it could not be read. */
   version: z.number().int().positive().nullable().optional(),
+  /** The live release's number as players read it, "1.2" (20261211171322_release_numbers_from_first_publish.sql),
+   * once it is published. Null while it is publishing, or when it could not be read. Additive:
+   * older servers omit it, and `opengame publish` then names the release without a number. */
+  release: z.string().regex(/^\d+\.\d+(\.\d+)?$/).nullable().optional(),
 });
 export type Publication = z.infer<typeof publicationSchema>;
 
@@ -213,6 +224,72 @@ export const gameRollbackSchema = z.object({
   /** The game's public address, which serves this release from players' next load. */
   url: z.string(),
 });
+
+/** A game's Updates tab, its dev log: what `opengame updates list` reads (GET) and `opengame
+ * updates post` writes (POST). */
+export function gameUpdatesApiPath(gameId: string): string {
+  return `/api/v1/games/${encodeURIComponent(gameId)}/updates`;
+}
+/** One entry on it: what `opengame updates edit` (PATCH) and `opengame updates delete` (DELETE)
+ * send, with the revision they read so a change made since is refused rather than overwritten. */
+export function gameUpdateApiPath(gameId: string, updateId: string, revision?: string): string {
+  return `${gameUpdatesApiPath(gameId)}/${encodeURIComponent(updateId)}${revision ? `?revision=${encodeURIComponent(revision)}` : ""}`;
+}
+
+/**
+ * One entry of `GET /api/v1/games/<id>/updates`, as its owner sees it: every row the Updates
+ * tab draws, and the rows it does not draw to a visitor (all of them while the game is not
+ * published, and versions its base retired), each marked by `shown`. `kind` is `release` for
+ * the entry a version got when it went live, and `post` for words its creator left between
+ * versions. `release` is the number the page prints beside it, as stored; `version` is the
+ * internal count that orders them and is never printed. Additive only, like every platform
+ * shape.
+ */
+const releaseNumberSchema = z.object({ major: z.number().int(), minor: z.number().int(), patch: z.number().int() });
+export const gameUpdateEntrySchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(["release", "post"]),
+  /** MAJOR.MINOR.PATCH as stored, or null for a post. */
+  release: releaseNumberSchema.nullable(),
+  /** What the page prints: "1.2", or "1.2.3" once it has a patch, or null. */
+  releaseName: z.string().nullable(),
+  /** The internal version number, or null for a post. */
+  version: z.number().int().nullable(),
+  /** The published version this entry is for, or null for a post. */
+  versionId: z.uuid().nullable(),
+  title: z.string().nullable(),
+  notes: z.string().nullable(),
+  /** When a version went live, or a post was posted. Nothing moves it. */
+  postedAt: z.string(),
+  /** When its words were last changed, or null. */
+  editedAt: z.string().nullable(),
+  /** Opaque. Send it back as `?revision=` on a PATCH or DELETE, and the server refuses with
+   * `update_changed_since_read` when the entry has changed since this read. */
+  revision: z.string().min(1),
+  /** Whether a visitor reads this entry on the game page now. */
+  shown: z.boolean(),
+  /** Pictures and videos on it, with whether each has passed its check. */
+  media: z.array(z.object({ id: z.uuid(), kind: z.enum(["image", "video"]), live: z.boolean() })),
+});
+export type GameUpdateEntry = z.infer<typeof gameUpdateEntrySchema>;
+/** How many entries one list carries, newest first, as many as the page's own read. A list cut
+ * there says `truncated`. The CLI sizes the answer it accepts from this and the notes' cap. */
+export const GAME_UPDATES_LIST_MAX = 200;
+export const gameUpdatesSchema = z.object({
+  gameId: z.uuid(),
+  publicId: z.string().min(1),
+  /** Whether the game is published, so its shown entries are on its page. */
+  published: z.boolean(),
+  /** The Updates tab on the game's page. */
+  url: z.string(),
+  updates: z.array(gameUpdateEntrySchema).max(GAME_UPDATES_LIST_MAX),
+  /** True when the game has more entries than the list carries; the oldest are left out. */
+  truncated: z.boolean(),
+});
+/** POST and PATCH: the entry saved. `announced` only when `notify` was asked. */
+export const gameUpdateSavedSchema = z.object({ id: z.uuid(), created: z.boolean(), announced: z.boolean().optional() });
+/** DELETE: a post goes (`deleted`); a version's entry stays and loses its words (`cleared`). */
+export const gameUpdateDeletedSchema = z.object({ outcome: z.enum(["deleted", "cleared"]) });
 
 /** Take a game off the gallery, or put it back: what `opengame unpublish` and `opengame
  * restore` send. The website's Unpublish and Put it back, through the same functions. */

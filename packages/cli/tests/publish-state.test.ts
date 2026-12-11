@@ -26,7 +26,7 @@ const submission = (state: Submission["state"], releaseId = firstRelease, ref = 
   certifyUrl: null, gameUrl: "http://127.0.0.1/g/paperboat1", queuePosition: state === "review" ? 0 : null, outcome: null,
   live: state === "published" ? { url: "http://127.0.0.1/g/paperboat1", listed: true } : null, replacedBy: null, replayed: false, existing: false, hold: null,
 });
-const live = { state: "published" as const, releaseId: firstRelease, url: "http://127.0.0.1/g/paperboat1", listed: true, version: 1 };
+const live = { state: "published" as const, releaseId: firstRelease, url: "http://127.0.0.1/g/paperboat1", listed: true, version: 3, release: "1.0" };
 const game = (latestOperation: CreatorGame["latestOperation"], review: Submission | null, publication: CreatorGame["publication"] = live): CreatorGame => ({
   id: gameId, publicId: "paperboat1", title: "Paper Boat Rapids", visibility: "published", latestOperation, publication, submission: review,
 });
@@ -59,7 +59,7 @@ test("publish during a queued update says the update is still being checked, nev
   const message = String(last.message);
   assert.doesNotMatch(message, /SUB-1455: published/, "the first version's result is not this update's");
   assert.match(message, /still being checked/);
-  assert.match(message, /Version 1 stays live until then\./);
+  assert.match(message, /Version 1\.0 stays live until then\./);
   // An update of a live game publishes by itself once it passes, so publish --wait is not the step.
   assert.match(message, /goes live by itself once it passes review/);
   assert.equal(last.next, "opengame status --watch");
@@ -71,8 +71,8 @@ test("publish with an update in review names the update and the version still li
   assert.equal(run.code, 5, run.stdout + run.stderr);
   assert.equal(last.code, "review_pending");
   const message = String(last.message);
-  assert.match(message, /^SUB-1456: In review\./);
-  assert.match(message, /Version 1 stays live until then\./);
+  assert.match(message, /^SUB-1456, release 77777777: In review\./, "names the release it is about, not only the review");
+  assert.match(message, /Version 1\.0 stays live until then\./);
   assert.match(message, /goes live by itself/);
   assert.equal(last.next, "opengame status --watch");
 });
@@ -80,10 +80,11 @@ test("publish with an update in review names the update and the version still li
 test("publish on a game already live with nothing newer says it is already live, with its version", async () => {
   const { run, last, posted } = await publish(() => game(operation("ready", firstRelease), submission("published")));
   assert.equal(run.code, 0, run.stdout + run.stderr);
-  const data = last.data as { message: string; version: number | null; already: boolean; done: boolean };
-  assert.equal(data.version, 1);
+  const data = last.data as { message: string; release: string | null; version: number | null; already: boolean; done: boolean };
+  assert.equal(data.release, "1.0");
+  assert.equal(data.version, 3, "the older count stays in --json for scripts that read it");
   assert.equal(data.already, true);
-  assert.match(data.message, /^SUB-1455: already live as version 1, release 44444444\. Nothing new to publish\./);
+  assert.match(data.message, /^SUB-1455: already live as version 1\.0, release 44444444\. Nothing new to publish\./, "the release number, never the older count");
   assert.deepEqual(posted, []);
 });
 
@@ -96,18 +97,20 @@ test("a first publish says which version went live", async () => {
       return undefined;
     });
   assert.equal(run.code, 0, run.stdout + run.stderr);
-  const data = last.data as { message: string; version: number | null; already: boolean };
+  const data = last.data as { message: string; release: string | null; already: boolean };
   assert.equal(posted.length, 1);
   assert.equal(data.already, false);
-  assert.equal(data.version, 1);
-  assert.match(data.message, /^SUB-1455: published\. Version 1, release 44444444 is live\./);
+  assert.equal(data.release, "1.0");
+  assert.match(data.message, /^SUB-1455: published\. Version 1\.0, release 44444444 is live\./);
 });
 
-test("a server that does not number versions still says which release is live", async () => {
-  const { run, last } = await publish(() => game(operation("ready", firstRelease), submission("published"), { ...live, version: undefined }));
+test("a server that does not number releases still says which release is live, and never prints its older count", async () => {
+  const older = await publish(() => game(operation("ready", firstRelease), submission("published"), { ...live, release: undefined }));
+  assert.match((older.last.data as { message: string }).message, /^SUB-1455: already live as release 44444444\./);
+  const { run, last } = await publish(() => game(operation("ready", firstRelease), submission("published"), { ...live, version: undefined, release: undefined }));
   assert.equal(run.code, 0, run.stdout + run.stderr);
-  const data = last.data as { message: string; version: number | null };
-  assert.equal(data.version, null);
+  const data = last.data as { message: string; release: string | null; version: number | null };
+  assert.equal(data.release, null);
   assert.match(data.message, /^SUB-1455: already live as release 44444444\./);
 });
 
@@ -119,7 +122,7 @@ test("a ready update not yet in review is said, with the version still live", as
   const { run, last, posted } = await publish(() => game(operation("ready", update), submission("published")));
   assert.equal(run.code, 5, run.stdout + run.stderr);
   assert.equal(last.code, "review_pending");
-  assert.match(String(last.message), /^Release 77777777 passed its checks and goes to review within a minute\. Version 1 stays live until then\./);
+  assert.match(String(last.message), /^Release 77777777 passed its checks and goes to review within a minute\. Version 1\.0 stays live until then\./);
   assert.deepEqual(posted, []);
 });
 
@@ -132,7 +135,7 @@ test("with --wait, a ready update not yet in review is followed until it is live
       reads += 1;
       // Its review arrives on a later read, already live, as an update that passes goes.
       return reply(res, 200, { game: reads < 4 ? game(operation("ready", update), submission("published"))
-        : game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 2 }) });
+        : game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 4, release: "1.1" }) });
     }
   });
   const root = await linked(api.origin);
@@ -142,7 +145,7 @@ test("with --wait, a ready update not yet in review is followed until it is live
     assert.equal(run.code, 0, run.stdout + run.stderr);
     const data = last.data as { message: string; version: number | null; already: boolean };
     assert.equal(data.already, false);
-    assert.match(data.message, /^SUB-1456: published\. Version 2, release 77777777 is live\./);
+    assert.match(data.message, /^SUB-1456: published\. Version 1\.1, release 77777777 is live\./);
   } finally { await api.close(); await root.remove(); }
 });
 
@@ -154,7 +157,7 @@ test("with --wait, an update followed through its checks to live is said as publ
     if (req.url === `/api/v1/games/${gameId}`) {
       reads += 1;
       return reply(res, 200, { game: reads < 2 ? game(operation("checking", update), submission("published"))
-        : game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 2 }) });
+        : game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 4, release: "1.1" }) });
     }
   });
   const root = await linked(api.origin);
@@ -164,7 +167,7 @@ test("with --wait, an update followed through its checks to live is said as publ
     assert.equal(run.code, 0, run.stdout + run.stderr);
     const data = last.data as { message: string; already: boolean };
     assert.equal(data.already, false);
-    assert.match(data.message, /^SUB-1456: published\. Version 2, release 77777777 is live\./);
+    assert.match(data.message, /^SUB-1456: published\. Version 1\.1, release 77777777 is live\./);
   } finally { await api.close(); await root.remove(); }
 });
 
@@ -179,7 +182,7 @@ test("an older release waiting on its creator is still the one published past a 
 test("a newest deploy that failed is said beside the version that is live", async () => {
   const { run, last } = await publish(() => game(operation("failed", update), submission("published")));
   assert.equal(run.code, 0, run.stdout + run.stderr);
-  assert.match((last.data as { message: string }).message, /already live as version 1.*Your newest deploy, release 77777777, did not pass its checks: run opengame status to read why\.$/);
+  assert.match((last.data as { message: string }).message, /already live as version 1\.0.*Your newest deploy, release 77777777, did not pass its checks: run opengame status to read why\.$/);
 });
 
 /* Greptile on opengamehq/opengame#27: an update of a live game publishes by itself once it
@@ -189,7 +192,7 @@ test("a newest deploy that failed is said beside the version that is live", asyn
    --release, as deploy --publish names its own release. */
 async function publishUpdate(details: (body: string) => { status: number; value: unknown }, flags: string[] = ["--banner-style", "classic"]) {
   const api = await fakeApi((req, res, body) => {
-    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 2 }) });
+    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 4, release: "1.1" }) });
     if (req.method === "PATCH" && req.url === `/api/v1/games/${gameId}/details`) { const answer = details(body); return reply(res, answer.status, answer.value); }
   });
   const root = await linked(api.origin);
@@ -205,7 +208,7 @@ test("a banner style for an update that went live by itself is saved through the
   const { run, last, seen } = await publishUpdate(() => ({ status: 200, value: savedDetails }));
   assert.equal(run.code, 0, run.stdout + run.stderr);
   assert.deepEqual(seen.map(({ method, url, body }) => [method, url, JSON.parse(body)]), [["PATCH", `/api/v1/games/${gameId}/details`, { bannerStyle: "classic" }]]);
-  assert.match((last.data as { message: string }).message, /^SUB-1456: published\. Version 2, release 77777777 is live\..* Its banner is being redrawn in the classic style, in a few minutes/);
+  assert.match((last.data as { message: string }).message, /^SUB-1456: published\. Version 1\.1, release 77777777 is live\..* Its banner is being redrawn in the classic style, in a few minutes/);
 });
 
 test("without --banner-style, an update that went live by itself saves no details", async () => {
@@ -218,7 +221,7 @@ test("a server that cannot save a banner style says the update is live and the s
   const { run, last } = await publishUpdate(() => ({ status: 400, value: { error: "invalid_request", message: "Send a title, a tagline, a description or the models, as text." } }));
   assert.equal(run.code, 5, run.stdout + run.stderr);
   assert.equal(last.code, "edit_unavailable");
-  assert.match(String(last.message), /^SUB-1456: published\. Version 2, release 77777777 is live\..* the style was not saved\. Choose it on the Details tab: http:\/\/127\.0\.0\.1:\d+\/settings\/games\/paperboat1$/);
+  assert.match(String(last.message), /^SUB-1456: published\. Version 1\.1, release 77777777 is live\..* the style was not saved\. Choose it on the Details tab: http:\/\/127\.0\.0\.1:\d+\/settings\/games\/paperboat1$/);
 });
 
 /* Greptile on opengamehq/opengame#27, second review: a publish can name another game than the
@@ -292,4 +295,102 @@ test("help says nothing about certifying", async () => {
   const run = await spawnCli(["help", "--json"], { env: cleanEnv({ CI: "1" }) });
   assert.equal(run.code, 0, run.stdout + run.stderr);
   assert.doesNotMatch(run.stdout, /certif/i);
+});
+
+/* After a jam's close an entered game's new builds are never sent to review and stay private
+   previews. Until 11 Dec 2026 publish told their creator the update "goes to review within a
+   minute" and "goes live by itself"; the deploy's own read now says it will not, in the words
+   its page shows, and publish says that instead. */
+const frozen = { code: "jam_entry_judged", settled: true,
+  message: "Entries for Fixture jam closed on 19 December, 12:00 am PT, and the version of this game that was live then is the one that is judged. This build cannot replace it, in the jam or in the gallery. It stays a private preview you can keep playing." };
+const operationRead = (state: "checking" | "ready", releaseId: string | null, noReview?: unknown) => (url: string) =>
+  url.startsWith(`/api/v1/operations/${updateOperation}`) ? { operation: { ...operation(state, releaseId), ...(noReview ? { noReview } : {}) } } : undefined;
+
+test("an update the jam's close holds is said as a private preview, never as going live by itself", async () => {
+  for (const [state, releaseId] of [["checking", null], ["ready", update]] as const) {
+    const { run, last, posted } = await publish(() => game(operation(state, releaseId), submission("published")), operationRead(state, releaseId, frozen));
+    assert.equal(run.code, 2, run.stdout + run.stderr);
+    assert.equal(last.code, "release_not_reviewed", state);
+    assert.equal(last.retry, "never");
+    const message = String(last.message);
+    assert.match(message, state === "checking" ? /^Your newest deploy is still being checked, and it will not be sent to review when they pass\./
+      : /^Release 77777777 passed its checks, and it will not be sent to review\./);
+    assert.ok(message.includes(frozen.message), "the deploy page's own sentence");
+    assert.match(message, /Version 1\.0 stays live\. Nothing was published\.$/);
+    assert.doesNotMatch(message, /goes live by itself|goes to review within a minute/);
+    assert.deepEqual(posted, []);
+  }
+});
+
+test("--wait does not wait on an update its checks cannot send to review", async () => {
+  const api = await fakeApi((req, res) => {
+    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("checking", null), submission("published")) });
+    const said = operationRead("checking", null, frozen)(req.url!);
+    if (said) return reply(res, 200, said);
+  });
+  const root = await linked(api.origin);
+  try {
+    const started = Date.now();
+    const run = await spawnCli(["publish", root.dir, "--wait", "--json"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: 60_000 });
+    assert.equal(run.code, 2, run.stdout + run.stderr);
+    assert.equal((events(run.stdout).at(-1) as Record<string, unknown>).code, "release_not_reviewed");
+    assert.ok(Date.now() - started < 30_000, "said at once, not after the checks");
+  } finally { await api.close(); await root.remove(); }
+});
+
+test("a reason that passes by itself is said as a wait, in the server's words", async () => {
+  const quota = { code: "submission_quota_exhausted", settled: false, message: "You have started ten reviews today. This build goes to review by itself then." };
+  const { run, last } = await publish(() => game(operation("ready", update), submission("published")), operationRead("ready", update, quota));
+  assert.equal(run.code, 5, run.stdout + run.stderr);
+  assert.equal(last.code, "review_pending");
+  assert.ok(String(last.message).includes(quota.message));
+  assert.doesNotMatch(String(last.message), /within a minute/);
+});
+
+test("publish's result names the release it acted on", async () => {
+  const { last } = await publish(() => game(operation("ready", firstRelease), submission("published")));
+  assert.equal((last.data as { releaseId: string }).releaseId, firstRelease);
+});
+
+/* Code review of this change: a reason that passes by itself (a pause, the day's allowance) is
+   followed under --wait, as before, and only a settled one stops it at once. */
+test("--wait follows a ready update past a reason that passes by itself", async () => {
+  const paused = { code: "submissions_paused", settled: false, message: "Reviews are briefly paused, so this build has not been sent yet." };
+  let reads = 0;
+  const api = await fakeApi((req, res) => {
+    if (req.url === `/api/v1/games/${gameId}`) {
+      reads += 1;
+      return reply(res, 200, { game: reads < 4 ? game(operation("ready", update), submission("published"))
+        : game(operation("ready", update), submission("published", update, "SUB-1456"), { ...live, releaseId: update, version: 4, release: "1.1" }) });
+    }
+    const said = operationRead("ready", update, paused)(req.url!);
+    if (said) return reply(res, 200, said);
+  });
+  const root = await linked(api.origin);
+  try {
+    const run = await spawnCli(["publish", root.dir, "--wait", "--json"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: 60_000 });
+    assert.equal(run.code, 0, run.stdout + run.stderr);
+    assert.match((events(run.stdout).at(-1) as { data: { message: string } }).data.message, /^SUB-1456: published\. Version 1\.1, release 77777777 is live\./);
+  } finally { await api.close(); await root.remove(); }
+});
+
+/* Greptile on opengamehq/opengame#136: a release named with --release had no deploy handed in,
+   so it never reached noReview and waited two minutes for a review that was not coming. When it
+   is the game's newest deploy, that deploy is asked. */
+test("publish --release of the newest deploy says at once when it will not be reviewed", async () => {
+  const api = await fakeApi((req, res) => {
+    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("ready", update), submission("published")) });
+    const said = operationRead("ready", update, frozen)(req.url!);
+    if (said) return reply(res, 200, said);
+  });
+  const root = await linked(api.origin);
+  try {
+    const started = Date.now();
+    const run = await spawnCli(["publish", root.dir, "--release", update, "--wait", "--json"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: 60_000 });
+    assert.equal(run.code, 2, run.stdout + run.stderr);
+    const last = events(run.stdout).at(-1) as Record<string, unknown>;
+    assert.equal(last.code, "release_not_reviewed");
+    assert.ok(String(last.message).includes(frozen.message));
+    assert.ok(Date.now() - started < 30_000, "not waited on");
+  } finally { await api.close(); await root.remove(); }
 });

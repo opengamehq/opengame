@@ -50,6 +50,8 @@ export const CLI_USAGE_COMMANDS = [
      so it has no name of its own; the rest each name the route family they reach. */
   "media", "media:spec", "media:add", "media:add-recording", "media:list", "media:order", "media:edit", "media:rm", "media:sync",
   "banner", "banner:set", "banner:style", "share-image", "share-image:set", "share-image:reset",
+  /* A game's Updates tab (11 Dec 2026). */
+  "updates", "updates:list", "updates:show", "updates:edit", "updates:post", "updates:delete",
 ] as const;
 
 /** The commands that run on the machine alone. They send no command name (see above). */
@@ -60,7 +62,8 @@ export const MCP_USAGE_TOOLS = ["opengame_stats"] as const;
 
 const KNOWN_COMMANDS = new Set<string>([...CLI_USAGE_COMMANDS, ...MCP_USAGE_TOOLS.map(tool => `mcp:${tool}`)]);
 const SUBCOMMANDS: Record<string, readonly string[]> = { jam: ["withdraw", "reenter"], achievements: ["retire"],
-  media: ["spec", "add", "add-recording", "list", "order", "edit", "rm", "sync"], banner: ["set", "style"], "share-image": ["set", "reset"] };
+  media: ["spec", "add", "add-recording", "list", "order", "edit", "rm", "sync"], banner: ["set", "style"], "share-image": ["set", "reset"],
+  updates: ["list", "show", "edit", "post", "delete"] };
 
 /** The name the CLI sends for a command line, or null for a command that sends none. Only a
  * subcommand from SUBCOMMANDS is appended; `achievements retire first-lap` is

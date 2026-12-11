@@ -63,6 +63,10 @@ An error has `"type": "error"`, `"ok": false`, a `code`, a `message`, an `exitCo
 | 6 | The CLI is too old | Run `opengame upgrade --json`, then the npm command in `data.command`. |
 | 7 | OpenGame did not let this CLI in | Ask the creator to run `opengame login`, then run the command again. |
 
+Keep the CLI current: when `notices` has `cli_update_available`, tell the creator and run its `command`. An old CLI can misreport a command, and OpenGame refuses such a command from it with exit 6.
+
+Promise a release goes live only when the result does. `data.noReview` with `settled: true`, or the error `release_not_reviewed`, means it remains a private preview, as a new build of an entered game is after a jam closes. Tell the creator in the message's words.
+
 ## Sign in with the creator
 
 ```bash
@@ -101,7 +105,7 @@ opengame init . --title "My game" --json
 opengame init . --title "Doom but blue" --kind mod --based-on "Doom" --json
 ```
 
-Do not ask the creator to write a description or pick a genre. When you know them, pass `--description` (40 characters or more), `--genre` and `--players`; when you do not, leave them out. Every field defaults to Auto: review writes the description and the genre from the game, and the creator accepts or changes them on the deploy's page, where they also enter the jam. A title or description you pass is offered back with its casing and grammar tidied, and `opengame publish --keep-words` keeps it as written. After the deploy you can set the description yourself with `opengame details --description "..." --json`. If the file already exists, `init` fills in only the fields it leaves blank; edit the file to change the rest.
+Do not ask the creator to write a description or pick a genre. When you know them, pass `--description` (40 characters or more), `--genre` and `--players`; when you do not, leave them out. Every field defaults to Auto: review writes the description and the genre from the game, and the creator accepts or changes them on the deploy's page, where they also enter the jam. A title or description you pass comes back tidied for casing and grammar; `opengame publish --keep-words` keeps it as written. Later, set the description with `opengame details --description "..." --json`. If the file already exists, `init` fills in only the fields it leaves blank; edit the file to change the rest.
 
 For a game that already exists on OpenGame, in a new checkout, link the folder first so the deploy does not create a second game:
 
@@ -117,7 +121,9 @@ opengame check . --build --json
 opengame deploy . --json
 ```
 
-When the deploy is a new version of a game that is already on OpenGame, tell its players what changed. Draft a short title and notes from the work you did, show them to the creator with the deploy, and pass them with `--update-title` and `--notes` (or `--notes-file`). Add `--minor` for new features smaller than a major, or `--patch` for fixes; without either, the version is a major one. Links are refused, and the words are checked before anything uploads. Nobody is asked for notes in `--json` mode, so leaving them out simply gives the version no notes; the creator can add them on the game's Updates tab later. [Update a live game](https://docs.opengame.io/guides/updating#tell-players-what-changed) has the details.
+When the deploy is a new version of a game already on OpenGame, tell its players what changed: draft a short title and notes from your work, show them to the creator with the deploy, and pass them with `--update-title` and `--notes` (or `--notes-file`). Links are refused, and the words are checked before anything uploads. In `--json` mode nobody is asked for notes; add them later with `opengame updates edit`. [Update a live game](https://docs.opengame.io/guides/updating#tell-players-what-changed) has the details.
+
+Major, minor or patch: `--patch` for fixes with no visible change; no flag for an ordinary update (a minor, the answer when unsure); `--major` only for a big new version players should notice. Versions are numbered from 1.0 when published; an unpublished deploy gets none.
 
 `deploy` runs the manifest's build command, checks the output and uploads it, up to 4 GiB zipped. It returns once the upload is in, with exit 0 and `data.done: false`, while the checks run on the server. Keep `.opengame/`: later commands resume and follow the same deploy from it. Use `--no-build` only when the creator says the export is already built and its build cannot run here, never to get past a failing build.
 
@@ -207,7 +213,9 @@ At runtime the game may call its own origin, `https://api.opengame.gg`, and any 
 
 A game may keep a service worker on the game's address; a takedown removes it and a new version replaces it.
 
-The published game runs at `https://<label>.opengame.gg`, one origin per game, and `opengame deploy` returns it as `data.gameOrigin`. While an experiment runs, players load each version taking part from a `v-` origin instead. If the creator's servers check `Origin` (WebSocket) or send CORS headers (HTTP), they reject the game's requests until that exact origin is on their list, and online play fails with a closed socket, a 401 or 403 on the upgrade, or a CORS error in the console. Tell the creator to add it, and to add a version's `v-` origin before starting an experiment with it. Never suggest allowing `*.opengame.gg`, `null` or any pattern on `opengame.gg`, because other people's games are served there too and a pattern lets them call the creator's server. A private preview runs on a temporary `p-` origin, not the game's. That address is a private link, so keep it out of committed config and logs. [Games that talk to your own servers](https://docs.opengame.io/guides/packaging#games-that-talk-to-your-own-servers) has server examples.
+OpenGame has no cloud saves. Keep progress in `localStorage` or IndexedDB on the game's origin, under a fixed key with no build ID or date in it, and write it as progress happens. New versions then load the same save. A private preview starts with empty storage each time it opens, so test saves on the published game: play, reload, play again. [Saves](https://docs.opengame.io/guides/saves) lists the cases where a browser loses them.
+
+The published game runs at `https://<label>.opengame.gg`, one origin per game, and `opengame deploy` returns it as `data.gameOrigin`. While an experiment runs, players load each version taking part from a `v-` origin instead. If the creator's servers check `Origin` (WebSocket) or send CORS headers (HTTP), they reject the game's requests until that exact origin is on their list, and online play fails with a closed socket, a 401 or 403 on the upgrade, or a CORS error in the console. Tell the creator to add it, and to add a version's `v-` origin before starting an experiment with it. Never suggest allowing `*.opengame.gg`, `null` or any pattern on `opengame.gg`, because other people's games are served there too and could then call the creator's server. A private preview runs on a temporary `p-` origin, not the game's: a private link to keep out of committed config and logs. [Games that talk to your own servers](https://docs.opengame.io/guides/packaging#games-that-talk-to-your-own-servers) has server examples.
 
 A game may not take payments, use crypto, make players create an account or give an email address, show ads, or carry ad pixels or session recording. [Packaging](https://docs.opengame.io/guides/packaging) has every rule and every check.
 
@@ -259,6 +267,7 @@ Play the private preview before you tell the creator the game works.
 | `opengame restore [dir] [options]` | Put a game you unpublished back on the gallery, serving the version it was on, as Put it back does on Your games. Refused for a game we took down, one with an open report or a hold, and one under a copyright notice. Needs a token with read or deploy, and submit; opengame login has all three. |
 | `opengame delete [dir] [options]` | Delete the linked game in one step, as its page does: it is unpublished and its jam entry withdrawn, freeing the slot. It can't be undone. You type its title to confirm. Refused under a legal hold or in a jam being scored. Only the opengame login token can do this, not a token made in settings. |
 | `opengame details [dir] [options]` | Print the linked game's title, tagline, description, the models it says it was made with and its banner style, as the website shows them, or change any of them, as the Details tab on its page does. A field you leave out stays as it is. On a published game players see the change at once. Printing needs a token with read or deploy, and saving needs submit too; opengame login has all three. |
+| `opengame updates <list\|show\|edit\|post\|delete> [args] [options]` | The linked game's Updates tab: list, show, edit, post or delete entries, by release (1.2) or id. |
 | `opengame achievements [retire <id>] [options]` | List the linked game's achievements, active and retired, or retire one. Players keep what they unlocked, and the game can no longer award a retired one. Retiring needs a token with deploy and submit; opengame login has them. |
 | `opengame games [options]` | List your games and their latest deploy. |
 | `opengame link [dir] [options]` | Connect this folder to an existing game. |

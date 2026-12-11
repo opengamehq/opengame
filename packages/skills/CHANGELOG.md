@@ -1,11 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.8.4
 
-- `opengame-deploy` 1.1.22: approving `opengame login` takes Google or the code OpenGame emails,
-  and opengame.io's sign-in shows no checkbox any more, so an existing account signs in from any
-  browser, an automated or cloud one included; a new account is easiest to make with Google or a
-  normal browser. `opengame-all-in-one` 1.0.29 carries it.
+- `opengame-cli` 1.9.6 and 1.9.7: read `notices`, where `cli_update_available` names a newer CLI
+  and the command that installs it; a deploy's `data.noReview` or `publish`'s
+  `release_not_reviewed` means the release stays a private preview; and `opengame updates` keeps
+  a game's Updates tab from the terminal (CLI 0.13.19).
+- `opengame-deploy` 1.1.22 to 1.1.26: approving `opengame login` takes Google or the code
+  OpenGame emails, from any browser; saves live in `localStorage` or IndexedDB under one fixed
+  key and are checked on the published game; say a release goes live only when the result does;
+  versions are minor unless `--major` or `--patch`, and a game's first published release is 1.0;
+  notes for an earlier version are added with `opengame updates edit` (CLI 0.13.19).
+- `opengame-sdk` 1.0.19: saves carry over to each new version under one fixed key, and a private
+  preview starts empty.
+- `opengame-all-in-one` 1.0.29 to 1.0.33 carry them.
 
 ## 1.8.3
 

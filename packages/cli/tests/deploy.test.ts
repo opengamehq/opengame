@@ -619,6 +619,47 @@ test("a deploy the jam cannot take is told why once at upload, and still uploads
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
 });
 
+/* After a jam's close an entered game's build never goes to review. The server says so in its
+   upload answers (noReview), and the deploy says it once, coded by whether it is final, and
+   returns it, where it used to say nothing and leave the agent to promise review. */
+test("a deploy the server will not send to review is told why once, coded by whether that is final", async () => {
+  for (const settled of [true, false]) {
+    const root = await mkdtemp(join(tmpdir(), "og-deploy-no-review-"));
+    const id = "11111111-1111-4111-8111-111111111111";
+    let origin = "", size = 0;
+    const noReview = { code: settled ? "jam_entry_judged" : "submissions_paused", settled,
+      message: settled ? "Entries for Fixture jam closed. This build cannot replace it. It stays a private preview you can keep playing." : "Reviews are briefly paused." };
+    const server = createServer(async (req, res) => {
+      if (replyBootstrap(req, res, token)) return;
+      if (req.url === "/storage") { for await (const chunk of req) void chunk; res.end(); return; }
+      res.setHeader("content-type", "application/json");
+      if (req.url === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+      if (req.url === `/api/v1/operations/${id}/upload` && req.method === "PUT") {
+        res.end(JSON.stringify({ operation: { id, state: "queued", gameId: null, releaseId: null, error: null, noReview } })); return;
+      }
+      let data = ""; for await (const chunk of req) data += chunk;
+      size = JSON.parse(data).byteSize;
+      res.end(JSON.stringify({ operation: { id, state: "uploading", gameId: null, releaseId: null, error: null, noReview },
+        upload: { url: `${origin}/storage`, headers: { "content-type": "application/zip", "content-length": String(size), "if-none-match": "*" } } }));
+    });
+    server.listen(0, "127.0.0.1"); await once(server, "listening");
+    origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const env = { ...process.env, OPENGAME_API_URL: origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" };
+    try {
+      await writeFile(join(root, "opengame.json"), JSON.stringify(manifest));
+      await writeFile(join(root, "index.html"), "<!doctype html><title>No review</title>");
+      const result = await run(process.execPath, [binary, "deploy", root, "--jsonl"], { env });
+      const events = result.stdout.trim().split("\n").map(line => JSON.parse(line));
+      const code = settled ? "release_not_reviewed" : "review_not_started";
+      const notices = events.filter(event => event.code === code);
+      assert.equal(notices.length, 1, "said once, though both answers carry it");
+      assert.equal(notices[0].message, noReview.message);
+      assert.equal(events.filter(event => event.code === (settled ? "review_not_started" : "release_not_reviewed")).length, 0);
+      assert.deepEqual(events.at(-1).data.noReview, noReview, "and the result carries it");
+    } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
+  }
+});
+
 test("--wait and --no-wait together are refused before anything is built", async () => {
   const root = await mkdtemp(join(tmpdir(), "og-deploy-flags-"));
   try {
@@ -634,7 +675,7 @@ test("--wait and --no-wait together are refused before anything is built", async
 /* `opengame deploy --notes` (6 Dec 2026): what changed in a version rides on the deploy's own
    request, which the database copies onto the version's update when it goes live. Read before
    anything is built, so a file that is missing or notes past the cap cost nothing. */
-test("--notes, --notes-file, --minor and --patch travel with the deploy, and notes past the cap are refused before a build", async () => {
+test("--notes, --notes-file, --major, --minor and --patch travel with the deploy, and notes past the cap are refused before a build", async () => {
   const root = await mkdtemp(join(tmpdir(), "og-deploy-notes-"));
   const requests: Record<string, unknown>[] = [];
   let count = 0;
@@ -662,16 +703,21 @@ test("--notes, --notes-file, --minor and --patch travel with the deploy, and not
     await writeFile(join(root, "index.html"), "<!doctype html><title>Three</title>");
     await run(process.execPath, [binary, "deploy", root, "--jsonl"], { env });
     assert.equal("notes" in requests[2]!, false, "an agent that says nothing sends nothing, and is not asked");
-    assert.equal("release" in requests[2]!, false, "and a deploy that says nothing is a major");
+    assert.equal("release" in requests[2]!, false, "and a deploy that says nothing leaves it to the server, which makes it a minor");
     await writeFile(join(root, "index.html"), "<!doctype html><title>Four</title>");
     await run(process.execPath, [binary, "deploy", root, "--jsonl", "--patch"], { env });
     assert.equal(requests[3]!.release, "patch");
     await writeFile(join(root, "index.html"), "<!doctype html><title>Five</title>");
     await run(process.execPath, [binary, "deploy", root, "--jsonl", "--minor"], { env });
     assert.equal(requests[4]!.release, "minor");
-    const kinds = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--minor", "--patch"], { env })
-      .then(() => null, (e: { code: number; stdout: string }) => e);
-    assert.equal(JSON.parse(kinds!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Six</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--major"], { env });
+    assert.equal(requests[5]!.release, "major", "a major is sent by name, since the server's default is a minor");
+    for (const pair of [["--minor", "--patch"], ["--major", "--minor"], ["--major", "--patch"]]) {
+      const kinds = await run(process.execPath, [binary, "deploy", root, "--jsonl", ...pair], { env })
+        .then(() => null, (e: { code: number; stdout: string }) => e);
+      assert.equal(JSON.parse(kinds!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags", pair.join(" "));
+    }
 
     const long = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "x".repeat(LIMITS.gameUpdates.cliNotesMax + 1)], { env })
       .then(() => null, (e: { code: number; stdout: string }) => e);
@@ -680,12 +726,12 @@ test("--notes, --notes-file, --minor and --patch travel with the deploy, and not
     const both = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "a", "--notes-file", join(root, "CHANGES.md")], { env })
       .then(() => null, (e: { code: number; stdout: string }) => e);
     assert.equal(JSON.parse(both!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
-    assert.equal(requests.length, 5, "no refused run reached the server");
+    assert.equal(requests.length, 6, "no refused run reached the server");
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
 });
 
-test("the terminal's major, minor or patch question takes m and p, and anything else is a major", () => {
-  for (const [said, kind] of [["", "major"], ["m", "minor"], [" Minor ", "minor"], ["p", "patch"], ["PATCH", "patch"], ["y", "major"], ["major", "major"]] as const) {
+test("the terminal's minor, patch or major question takes p and major, and anything else, Enter included, is a minor", () => {
+  for (const [said, kind] of [["", "minor"], ["m", "minor"], [" Minor ", "minor"], ["p", "patch"], ["PATCH", "patch"], ["y", "minor"], ["major", "major"], [" MAJOR ", "major"]] as const) {
     assert.equal(releaseAnswer(said), kind, JSON.stringify(said));
   }
 });

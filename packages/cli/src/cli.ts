@@ -8,7 +8,7 @@ import { applyNetworkDefaults } from "./network";
 import { AUTO_HELP } from "./auto";
 import { folderArgument, loadManifest, projectFor } from "./files";
 import { CLI_VERSION } from "./version";
-import { printUpdateNotice, startUpdateCheck } from "./update-notice";
+import { finishUpdateNotice, offerUpdateNotice, startUpdateCheck } from "./update-notice";
 import { setClientUsage } from "./http";
 import { skillsCommand } from "./skills";
 import { refreshSkills, setupCommand } from "./setup";
@@ -116,12 +116,13 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "notes", type: "string", description: "What changed in this version, shown on the game's Updates tab once it is live. Markdown works; links aren't allowed, and the notes are checked before anything uploads. A person at a terminal deploying a new version is asked for these; anyone else passes them here or not at all." },
     { name: "notes-file", type: "string", description: "Read --notes from a file, such as CHANGES.md." },
     { name: "update-title", type: "string", description: "A short headline for this version's update, such as \"Rebalanced pacing\", shown above its notes on the Updates tab." },
-    { name: "minor", type: "boolean", description: "Release this version as a minor one, numbered after the last (3.0, then 3.1), for new features that are smaller than a major. Without --minor or --patch every version is a major one (4.0). A person at a terminal deploying a new version is asked." },
-    { name: "patch", type: "boolean", description: "Release this version as a patch, numbered after the last (3.1, then 3.1.1), for fixes. A person at a terminal deploying a new version is asked." },
+    { name: "minor", type: "boolean", description: "Release this version as a minor update, numbered after the last published release (1.2, then 1.3): new content, levels, features or balance changes. This is the default: a deploy without --major or --patch is a minor. A game's first published release is 1.0 whatever the kind, and a deploy that is never published gets no number." },
+    { name: "patch", type: "boolean", description: "Release this version as a patch (1.2, then 1.2.1): fixes only, with nothing players would notice as new." },
+    { name: "major", type: "boolean", description: "Release this version as a major update (1.4, then 2.0): a big new version players should notice, such as a new mode, a rebuilt world or a sequel-sized change. A person at a terminal deploying a new version is asked which kind it is; anyone else passes a flag or gets a minor." },
     { name: "publish", type: "boolean", description: "Wait for the checks and review, then publish the release the moment review passes, first publish included, and print the address to share. Implies --wait. The details are the ones opengame publish would send without flags; the jam's track and models come from the flags below." },
     ...publishFlags("With --publish: "),
     stdin, json],
-    examples: ["opengame deploy .", "opengame deploy . --notes \"Faster waves and a calmer screen shake\"", "opengame deploy . --notes-file CHANGES.md", "opengame deploy . --patch --notes \"Fixed the save button\"", "opengame deploy . --dry-run", "opengame deploy . --no-build", "opengame deploy . --wait --json", "opengame deploy . --publish --json"] },
+    examples: ["opengame deploy .", "opengame deploy . --notes \"Faster waves and a calmer screen shake\"", "opengame deploy . --notes-file CHANGES.md", "opengame deploy . --patch --notes \"Fixed the save button\"", "opengame deploy . --major --update-title \"Season two\"", "opengame deploy . --dry-run", "opengame deploy . --no-build", "opengame deploy . --wait --json", "opengame deploy . --publish --json"] },
   publish: { args: "[dir]", description: "Publish the linked game's release that passed review, as Confirm and publish does on its deploy's page, then follow it until it is live and print the address to share. Each detail left out is what that page would have sent: the game's words and genre, and review's choice for anything the deploy left to Auto. An update of a game that is already live publishes with no command once it passes review, so this is for a first publish, or a release that waits for a detail only you can give, such as the jam's track. Needs a token with submit; opengame login has it.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "release", type: "string", description: "The release to publish, as releaseId from opengame status --json. Refused when it is not the game's newest review." },
@@ -229,6 +230,19 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "timeout", type: "string", description: `With --wait, stop waiting after this many seconds (at most ${LIMITS.platform.operations.watchTimeoutMs / 1000}) and exit ${EXIT.stillChecking}. Setting it implies --wait.` },
     stdin, json],
     examples: ["opengame share-image set card.png --wait", "opengame share-image reset"] },
+  updates: { args: "<list|show|edit|post|delete> [args]", description: "The linked game's Updates tab: list, show, edit, post or delete entries, by release (1.2) or id.", flags: [
+    { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game. list also takes it as an argument. Listing needs a token with read, and changing needs submit or media; opengame login has them." },
+    { name: "title", type: "string", description: `With edit or post: a short title for the entry, up to ${LIMITS.gameUpdates.titleMax} characters.` },
+    { name: "clear-title", type: "boolean", description: "With edit: remove the title." },
+    { name: "notes", type: "string", description: `With edit or post: the notes, up to ${LIMITS.gameUpdates.bodyMax} characters of Markdown. Links aren't allowed. With edit they replace the current notes.` },
+    { name: "notes-file", type: "string", description: "With edit or post: read --notes from a file, such as CHANGES.md." },
+    { name: "notify", type: "boolean", description: "With edit or post: tell your followers and friends, when the update is new and has enough to read. At most once a day for a game." },
+    { name: "yes", type: "boolean", description: "With delete: skip the confirmation. Required for agents and scripts." },
+    { name: "revision", type: "string", description: "With edit or delete: the revision show printed. edit and delete refuse an entry changed since that read, or since the last list or show on this machine, print the newer text and save nothing; run again to go ahead on it." },
+    { name: "force", type: "boolean", description: "With edit or delete: replace the entry as it is now, even if it changed after you read it. edit changes only the title or notes you pass; delete removes a post or clears a version's words." },
+    stdin, json],
+    examples: ["opengame updates list", "opengame updates list <game> --json", "opengame updates show 1.2", "opengame updates edit 1.2 --notes-file CHANGES.md",
+      'opengame updates post --title "Boss rush next week" --notes "Thanks for playing."', "opengame updates delete 3f6c2a1e --yes --json"] },
   achievements: { args: "[retire <id>]", description: "List the linked game's achievements, active and retired, or retire one. Players keep what they unlocked, and the game can no longer award a retired one. Retiring needs a token with deploy and submit; opengame login has them.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "yes", type: "boolean", description: "Retire without the question a person is asked. Required for agents and scripts." }, stdin, json],
@@ -319,9 +333,9 @@ const LOCAL_BEFORE_LAUNCH = new Set(["init", "check"]);
 const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 /** Commands that work on a game's folder, which they find from the one they are given (projectFor). */
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
-  "media", "banner", "share-image"]);
+  "media", "banner", "share-image", "updates"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
@@ -334,7 +348,7 @@ const ENV = [
   { name: "COLORTERM", description: "truecolor or 24bit draws the character in full color; anything else uses the 256-color palette." },
   { name: "COLORFGBG", description: "Read to tell a light terminal from a dark one, so the character's outline suits it. Most terminals are taken as dark." },
   { name: "OPENGAME_DEBUG", description: "Set to 1 to print the stack of an unexpected error to stderr." },
-  { name: "OPENGAME_UPDATE_NOTICE", description: "0 stops deploy and --version asking npm, once a day, whether a newer CLI is out, and printing the line that says so. CI, agents, pipes, --json and NO_UPDATE_NOTIFIER never ask." },
+  { name: "OPENGAME_UPDATE_NOTICE", description: "0 stops deploy, publish, status, submit and --version asking npm, once a day, whether a newer CLI is out, and saying so: a line on stderr, or a cli_update_available notice in JSON. NO_UPDATE_NOTIFIER does the same." },
   { name: "OPENGAME_SKILLS_AUTO", description: "0 stops this run updating the skills in your agents' folders, as CI does." },
   { name: "CLAUDE_CONFIG_DIR", description: "Claude Code's folder, for opengame setup. Defaults to ~/.claude." },
   { name: "CODEX_HOME", description: "Codex's folder, read to detect it. Defaults to ~/.codex." },
@@ -535,6 +549,7 @@ function parse(argv: string[]) {
 }
 
 let updateCheck: Promise<string | null> | null = null;
+const UPDATE_CHECKED: ReadonlySet<string> = new Set(["deploy", "publish", "status", "submit", "version"]);
 
 async function main() {
   const { command, flags, positional } = parse(process.argv.slice(2));
@@ -561,10 +576,13 @@ async function main() {
   /* Every command a person runs has a character in the corner while it works. Login opens
      its own, once the code is on screen. */
   if (output.style === "rich") output.begin(command !== "login");
-  /* "A newer CLI is out", after a deploy and --version (update-notice.ts): asked now, beside
-     the command, and printed once everything else has been. */
-  if (command === "deploy" || command === "version" || flags.version) updateCheck = startUpdateCheck({ json: output.json });
+  /* "A newer CLI is out" (update-notice.ts): asked now, beside the command, given to the JSON
+     result when it has arrived by then, and printed once everything else has been. The commands
+     that ship or say where a release stands, where an old CLI costs most, and --version. */
+  if (UPDATE_CHECKED.has(command) || flags.version) { updateCheck = startUpdateCheck(); offerUpdateNotice(updateCheck, output); }
   if (command === "version" || flags.version) {
+    // Waited on here rather than after, which costs the same, so --json carries the answer.
+    await updateCheck;
     output.emit({ type: "result", command: "version", data: { version: CLI_VERSION, message: `opengame ${CLI_VERSION}` } }); return;
   }
   if (!Object.hasOwn(commands, command)) throw unknownCommand(command);
@@ -621,6 +639,7 @@ async function main() {
   if (command === "jam") { await (await import("./jam-entry")).jamEntryCommand(positional[0], root, flags, output); return; }
   if (command === "details") { await (await import("./edits")).detailsCommand(root, flags, output); return; }
   if (command === "media") { await (await import("./media")).mediaCommand(positional[0], positional.slice(1), root, flags, output); return; }
+  if (command === "updates") { await (await import("./updates")).updatesCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "banner") { await (await import("./banner")).bannerCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "share-image") { await (await import("./share-image")).shareImageCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "handle") { await (await import("./edits")).handleCommand(positional[0], flags, output); return; }
@@ -696,4 +715,4 @@ main().catch((error: unknown) => {
     ...(safe.retry ? { retry: safe.retry } : {}), ...(safe.retryAfterSeconds !== undefined ? { retryAfterSeconds: safe.retryAfterSeconds } : {}),
     ...(safe.next ? { next: safe.next } : {}), ...(safe.finding ? { finding: safe.finding } : {}), ...safe.details });
   process.exitCode = safe.exitCode;
-}).finally(async () => { await output.settled(); output.finish(); await printUpdateNotice(updateCheck); });
+}).finally(async () => { await output.settled(); output.finish(); await finishUpdateNotice(updateCheck, output); });

@@ -1,5 +1,13 @@
 # opengame-cli changelog
 
+## 1.9.7
+
+`opengame updates` reads and keeps a game's Updates tab: list the entries with their ids and release numbers, show one, edit a title or notes, leave a post, or delete one. An edit or delete of an entry that changed since your last read is refused with the newer text (`update_changed_since_read`); `--force` replaces it. Needs CLI 0.13.19. (11 Dec 2026)
+
+## 1.9.6
+
+Read `notices`: `cli_update_available` names a newer CLI and the command that installs it. A deploy's `data.noReview`, or `publish`'s `release_not_reviewed`, means the release stays a private preview, so never say it goes live. (11 Dec 2026)
+
 ## 1.9.5
 
 `opengame jam sponsors` (CLI 0.13.14) changes a standing jam entry's sponsor tracks without a new release; leaving a track needs `--yes`. (1 Dec 2026)

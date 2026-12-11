@@ -15,7 +15,7 @@ export function reportFor(window: AnalyticsWindowRange): AnalyticsReport {
   const comparisonFrom = new Date(Date.parse(window.start) - days * 86_400_000).toISOString().slice(0, 10);
   return {
     apiVersion: LIMITS.platform.apiVersion, gameId, from: window.from, to: window.to, timezone: "UTC",
-    minPlayers: LIMITS.platform.sdk.analyticsGroupMin, filters: {},
+    minPlayers: 0, filters: {},
     window: { kind: window.kind, period: window.period, start: window.start, end: window.end },
     summary: { plays: 27, players: 15, playtimeSeconds: 900, averagePlaytimeSeconds: 60, returningPlayers: null, likes: 6, livePlayers: null, peakPlayers: 7 },
     comparison: { from: comparisonFrom, to: comparisonTo, eligible: false,

@@ -247,7 +247,7 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "yes", type: "boolean", description: "Retire without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame achievements", "opengame achievements retire first-lap --yes --json"] },
-  stats: { args: "[game|dir]", description: "Read analytics for a game you own, or this folder's linked game, for one complete ISO week, Monday to Sunday in UTC. Average playtime is total playtime divided by distinct players in the week.", flags: [
+  stats: { args: "[game|dir]", description: "Read analytics for a game you own, or this folder's linked game, for one complete ISO week, Monday to Sunday in UTC, without your own plays. Average playtime is total playtime divided by distinct players in the week.", flags: [
     { name: "game", type: "string", description: "Game ID or public ID from opengame games. Defaults to the linked game." },
     { name: "window", type: "string", values: [...ANALYTICS_WINDOW_KINDS], default: "week", description: `Always week. A week is readable ${LIMITS.analytics.windowSettleHours} hours after it ends on Sunday at midnight UTC. Any other window is refused.` },
     { name: "period", type: "string", description: "Which ISO week, such as 2026-W43. Defaults to the newest complete week." },

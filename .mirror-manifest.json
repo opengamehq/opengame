@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "3695496245bbe39704c4c8c9f28aba2d5604862b"
+    "commit": "3eaeec9d269cff5017f38f16826f920011785132"
   },
-  "digest": "3592330f25bfea720639c45ab16007db2ce48db47123330cb0f42879533f47aa",
+  "digest": "2d4881a116b1501183b22dfe036947036c29741aa7c1818795e9ff2fa83987ec",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -177,8 +177,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1743342,
-      "sha256": "70c5f724a2733461612f3f7daafd56705bb893ab34497ea7461fe13628c90389",
+      "bytes": 1745832,
+      "sha256": "6ced2d27dfe62a18348c203db5946301b1d526672e5744f7d965d6126ce358f1",
       "executable": false
     },
     {
@@ -213,8 +213,8 @@
     },
     {
       "path": "packages/cli/AGENTS.md",
-      "bytes": 30971,
-      "sha256": "0bebfa0f13f281af2c1d03130a300b80abb81bba01b032b8c84bd82e643076cc",
+      "bytes": 30995,
+      "sha256": "6d60bf206333b66b3f36f1eda42046be431e25977b58d24714a21580bbb95bf0",
       "executable": false
     },
     {
@@ -225,8 +225,8 @@
     },
     {
       "path": "packages/cli/README.md",
-      "bytes": 15127,
-      "sha256": "628b73d0f9bae0a6acc2a61d5a15cfbaa26beb32a0a6d790bdd45a0a10ec4de8",
+      "bytes": 15151,
+      "sha256": "e41df69eaa900e7f3e38848928f19028060ceeaea665ec7c4dfd39d17788f22f",
       "executable": false
     },
     {
@@ -327,8 +327,8 @@
     },
     {
       "path": "packages/cli/src/cli.ts",
-      "bytes": 85090,
-      "sha256": "609e18c6de776cbf25e6b8e799011e45ea901640f576110904e071487a0679be",
+      "bytes": 85114,
+      "sha256": "f9124f41936385907d9a8f03bcffb17ae5d13bdc5b853cbbd22a28deba31b0fa",
       "executable": false
     },
     {
@@ -597,8 +597,8 @@
     },
     {
       "path": "packages/cli/src/stats.ts",
-      "bytes": 17466,
-      "sha256": "c4ea56c9521a4aa5721de226d46e13ad2455aab60e19086fd088bf9b661646a2",
+      "bytes": 17580,
+      "sha256": "01d59ddf7fc4e488b69963a0fe4af61c6c5ef0a0ffe49f95010fa4151be51194",
       "executable": false
     },
     {
@@ -741,8 +741,8 @@
     },
     {
       "path": "packages/cli/tests/analytics-fixture.ts",
-      "bytes": 3195,
-      "sha256": "f0d22998044bac22ba9aa0b661ced6d6cf26f0650ba504bcd658818eb8ca13f5",
+      "bytes": 3159,
+      "sha256": "8fa4b2c494d50cbeb91069cdc5ca1f382adddb3c900b42398156f5b9f30c384c",
       "executable": false
     },
     {
@@ -2115,8 +2115,8 @@
     },
     {
       "path": "packages/cli/tests/stats.test.ts",
-      "bytes": 15036,
-      "sha256": "a4b60812e40e2cf11dd2be3328689b70d93b4f987b3096eb969756ee8aa1fb10",
+      "bytes": 16026,
+      "sha256": "21bcb19116b45c26df92b9bea229f920d412ec2951df358e8f9f0f833b8a223f",
       "executable": false
     },
     {
@@ -2619,8 +2619,8 @@
     },
     {
       "path": "packages/protocol/src/analytics.ts",
-      "bytes": 35215,
-      "sha256": "821a60aca466e8a4986084dc0ff6cfc50d5e237003af14230fd40910aa2fa4e8",
+      "bytes": 35302,
+      "sha256": "3cea7e1b5867f76c958c7f5e9c2f0e3302705fe8a8d266ac53ccc9f7528116d8",
       "executable": false
     },
     {
@@ -3219,20 +3219,20 @@
     },
     {
       "path": "packages/shared/limits.browser.json",
-      "bytes": 54512,
-      "sha256": "72e8de6ff2800b0c8ccb105aa4b972f2c113f2c214d696b6ed632a9f5764bbb1",
+      "bytes": 54482,
+      "sha256": "abb90793119bb67302bae39db08bc320bb601970881c97803ab0c40161c4afde",
       "executable": false
     },
     {
       "path": "packages/shared/limits.json",
-      "bytes": 74222,
-      "sha256": "234f3ca90070e87542b4dd3c7a604c81b2099791719356723a044e8610ee430e",
+      "bytes": 74192,
+      "sha256": "1b2a43e808d423d2d05b2479e2caa4abb75b922621da333a90a23f4778ac8bbc",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
-      "bytes": 74222,
-      "sha256": "234f3ca90070e87542b4dd3c7a604c81b2099791719356723a044e8610ee430e",
+      "bytes": 74192,
+      "sha256": "1b2a43e808d423d2d05b2479e2caa4abb75b922621da333a90a23f4778ac8bbc",
       "executable": false
     },
     {

@@ -157,9 +157,12 @@ export function windowRefusal(window: AnalyticsWindowRange, now = new Date()): s
 export const ANALYTICS_FILTERS_REMOVED = "Filters were removed to protect player privacy. Use the breakdown rows in the weekly report instead.";
 /** What the stats route says to a CLI or analytics MCP older than
  * analytics.reportsMinimumCliVersion. Old versions print a refusal's message as it
- * is, so this sentence is the whole of what somebody holding an old tarball reads:
- * why it stopped working, and the exact command that fixes it. */
-export const ANALYTICS_CLI_OUTDATED = "Analytics reports now cover one week, and filters were removed to protect player privacy, so this version cannot read them. Update the OpenGame CLI to 0.3.1 or newer and the analytics MCP to 0.2.0 or newer, then run the same command.";
+ * is, so this sentence is the whole of what somebody holding an old CLI reads: why it
+ * stopped working, and what fixes it. The version is written out because this module reads
+ * the browser limits, which do not carry the minimum; platform-stats.test.ts holds the two
+ * together. Since 11 Dec 2026 a report can carry a group of fewer than five players, which
+ * every CLI before 0.13.19 refuses to read. */
+export const ANALYTICS_CLI_OUTDATED = "Analytics reports now show every count, however small, and this version cannot read them. Update the OpenGame CLI to 0.13.19 or newer, then run the same command.";
 /** Thrown for any filter parameter. Routes answer it as 400 filters_removed. A
  * filter is refused rather than ignored, because a script that asked for one
  * country and quietly received every country would report the wrong numbers. */
@@ -285,8 +288,8 @@ const metric = number.nullable();
 const summary = z.object({ plays: metric, players: metric, playtimeSeconds: metric, averagePlaytimeSeconds: metric,
   returningPlayers: metric, likes: metric, livePlayers: metric, peakPlayers: metric });
 /* `withheld` on a breakdown row and the "withheld" coverage status are what the five-player
-   floor writes. OpenGame is removing that floor (11 Dec 2026); both stay so a report kept or
-   saved under it still parses. */
+   floor wrote until 11 Dec 2026, when the floor went. Nothing produces either now;
+   both stay so a report kept or saved before then still parses. */
 const breakdown = z.object({ value: z.string(), label: z.string(), plays: metric, players: metric, playtimeSeconds: metric, withheld: z.boolean() });
 const signalCoverage = z.object({ status: z.enum(["observed", "partial", "unavailable", "withheld"]),
   eligiblePlayers: metric, measuredPlayers: metric, reason: z.string(), provenance: z.enum(["sdk", "host", "game_reported"]) }).strict();
@@ -309,9 +312,8 @@ const benchmark = z.object({ status: z.enum(["available", "insufficient", "unava
 // row is not strict for the same reason, and stripping still keeps anything else out.
 const sourceRow = z.object({ source: z.string(), players: metric, averagePlaytimeSeconds: metric });
 /* The smallest group of players a report shows. It was the five-player floor, and a literal
-   5, until 11 Dec 2026, when OpenGame began removing the floor: a report made with the floor
-   says 5 and one made without it says 0. A CLI that refused anything but 5, or any count under
-   it, could not read the second kind, so the field now reads any count and decides nothing. */
+   5, until 11 Dec 2026; every report made since says 0, and one kept or saved before then
+   still says 5, so the field reads any count of players and decides nothing. */
 const minPlayers = z.number().int().nonnegative();
 export const analyticsInsightsSchema = z.object({
   from: date, to: date, timezone, updatedAt: instant, minPlayers,
@@ -381,8 +383,8 @@ function reportSchema(fresh: boolean) {
   if (report.comparison.from > report.comparison.to || (report.window ? report.comparison.to > report.from : report.comparison.to >= report.from)) issue(["comparison"], "The comparison must precede this range.");
   if(report.window && Date.parse(report.window.start)>=Date.parse(report.window.end)) issue(["window"],"The interval must have positive duration.");
   // A count of players is a whole number, however small. Until 11 Dec 2026 this also refused
-  // any count under the floor, and nested counts closer than it, so a reader could not take a
-  // report that carries a small group; now only the shape is checked.
+  // any count under the floor, and nested counts closer than it, so a report could not carry
+  // a small group; with no floor, only the shape is checked.
   const count = (value: number|null, path:(string|number)[]) => {
     if (value !== null && !Number.isInteger(value)) issue(path, "Player counts are whole numbers.");
   };

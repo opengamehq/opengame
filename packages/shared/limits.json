@@ -2571,7 +2571,6 @@
       "scoreAroundRadius": 10,
       "scoreReadOffsetMax": 10000,
       "scoreCacheSeconds": 30,
-      "analyticsGroupMin": 5,
       "eventsRequestBytesMax": 65536,
       "unreliableBufferBytesMax": 65536,
       "disconnectBufferBytesMax": 1048576,

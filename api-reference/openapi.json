@@ -47,7 +47,7 @@
     },
     {
       "name": "Analytics",
-      "description": "A creator's reports for one game: saved snapshots, exports, webhooks and an incremental drain. Groups smaller than the privacy minimum are withheld everywhere."
+      "description": "A creator's reports for one game: saved snapshots, exports, webhooks and an incremental drain. Every count is shown, however small."
     },
     {
       "name": "Audience",
@@ -10357,7 +10357,7 @@
           "freshness"
         ],
         "additionalProperties": false,
-        "description": "The Stats report for one complete ISO week. `window` names it: its `kind` (always `week`), its `period` such as `2026-W43` and its half-open UTC `start` and `end`. `from` and `to` are its Monday and Sunday, `timezone` is always UTC, and `comparison` is the week before. No count describes fewer than 5 players: such a count is null and such a breakdown row is `withheld`. `events` are the game's claims, and an event count is null when its players are withheld. `freshness` says what the figures cover and what is unavailable. A report saved before 22 Oct 2026, read back through a snapshot, export or drain, may lack `window` and carry another timezone. The first report for each week and filter set is kept and served on every later read."
+        "description": "The Stats report for one complete ISO week. `window` names it: its `kind` (always `week`), its `period` such as `2026-W43` and its half-open UTC `start` and `end`. `from` and `to` are its Monday and Sunday, `timezone` is always UTC, and `comparison` is the week before. Every count is shown, however small: `minPlayers` is 0, and `withheld` on a breakdown row is always false, both kept for clients that read them. A null count is one that was not measured, never a hidden one. `events` are the game's claims. `freshness` says what the figures cover and what is unavailable. A report saved before 22 Oct 2026, read back through a snapshot, export or drain, may lack `window` and carry another timezone. The first report for each week and filter set is kept and served on every later read."
       },
       "AnalyticsInsights": {
         "type": "object",
@@ -11071,7 +11071,7 @@
           "games",
           "leaderboards"
         ],
-        "description": "Your own play history, from measured, signed-in play. A total is null when there is no measured play to count. `currentStreak` is null when no run of days reaches yesterday or today (31 December for a past `year`). `percentile` and `rarity` are null when the board or the achievement's group has fewer than 5 players.",
+        "description": "Your own play history, from measured, signed-in play. A total is null when there is no measured play to count. `currentStreak` is null when no run of days reaches yesterday or today (31 December for a past `year`). `percentile` and `rarity` are null when the board or the game has no other players to compare with.",
         "properties": {
           "year": {
             "type": "integer"
@@ -11271,7 +11271,7 @@
                   ],
                   "minimum": 0,
                   "maximum": 100,
-                  "description": "The share of the board ranked below you, from 0 to 100. Null when the board has fewer than 5 players."
+                  "description": "The share of the board ranked below you, from 0 to 100. Null when nobody else is on the board."
                 }
               }
             }
@@ -11321,7 +11321,7 @@
             ],
             "minimum": 0,
             "maximum": 1,
-            "description": "The share of this game's players who unlocked it, from 0 to 1. Null when too few players to show."
+            "description": "The share of this game's players who unlocked it, from 0 to 1. Null when the game has no measured players."
           },
           "coverageSince": {
             "type": "string",
@@ -28222,7 +28222,7 @@
           }
         ],
         "summary": "Read daily plays and the game's own events",
-        "description": "The Stats report for one complete ISO week, which `opengame stats` reads, with the older `plays` rows beside it. Plays, players, playtime and returning players come from the platform's own counter; `events` are the game's claims. No figure describes fewer than 5 players: such a day is absent and such a count is null. Requires the `read` scope; a game-pinned token reads only its game. Any active creator can call this.",
+        "description": "The Stats report for one complete ISO week, which `opengame stats` reads, with the older `plays` rows beside it. Plays, players, playtime and returning players come from the platform's own counter, and leave out the game owner's own plays; `events` are the game's claims. A play is a press of Play, and the week's plays add up, week by week, to the game page's all-time count: [What counts as a play](/guides/plays). Every figure is shown, however small. Requires the `read` scope; a game-pinned token reads only its game. Any active creator can call this.",
         "parameters": [
           {
             "name": "id",
@@ -30663,7 +30663,7 @@
                   "from": "2026-10-12",
                   "to": "2026-10-18",
                   "timezone": "UTC",
-                  "minPlayers": 5,
+                  "minPlayers": 0,
                   "filters": {},
                   "summary": {
                     "plays": 1284,
@@ -30700,49 +30700,49 @@
                     {
                       "day": "2026-10-12",
                       "plays": 142,
-                      "players": null,
+                      "players": 61,
                       "playtimeSeconds": 22700,
                       "partial": false
                     },
                     {
                       "day": "2026-10-13",
                       "plays": 168,
-                      "players": null,
+                      "players": 72,
                       "playtimeSeconds": 26900,
                       "partial": false
                     },
                     {
                       "day": "2026-10-14",
                       "plays": 155,
-                      "players": null,
+                      "players": 66,
                       "playtimeSeconds": 24800,
                       "partial": false
                     },
                     {
                       "day": "2026-10-15",
                       "plays": 171,
-                      "players": null,
+                      "players": 75,
                       "playtimeSeconds": 27400,
                       "partial": false
                     },
                     {
                       "day": "2026-10-16",
                       "plays": 189,
-                      "players": null,
+                      "players": 80,
                       "playtimeSeconds": 30300,
                       "partial": false
                     },
                     {
                       "day": "2026-10-17",
                       "plays": 247,
-                      "players": null,
+                      "players": 104,
                       "playtimeSeconds": 39500,
                       "partial": false
                     },
                     {
                       "day": "2026-10-18",
                       "plays": 212,
-                      "players": null,
+                      "players": 93,
                       "playtimeSeconds": 34000,
                       "partial": false
                     }
@@ -30818,6 +30818,14 @@
                         "withheld": false
                       },
                       {
+                        "value": "CA",
+                        "label": "CA",
+                        "plays": 214,
+                        "players": 70,
+                        "playtimeSeconds": 34500,
+                        "withheld": false
+                      },
+                      {
                         "value": "DE",
                         "label": "DE",
                         "plays": 162,
@@ -30826,12 +30834,20 @@
                         "withheld": false
                       },
                       {
-                        "value": "withheld",
-                        "label": "Other / withheld",
-                        "plays": null,
-                        "players": null,
-                        "playtimeSeconds": null,
-                        "withheld": true
+                        "value": "FR",
+                        "label": "FR",
+                        "plays": 170,
+                        "players": 55,
+                        "playtimeSeconds": 26400,
+                        "withheld": false
+                      },
+                      {
+                        "value": "AU",
+                        "label": "AU",
+                        "plays": 3,
+                        "players": 2,
+                        "playtimeSeconds": 400,
+                        "withheld": false
                       }
                     ],
                     "device": [
@@ -30942,7 +30958,7 @@
                     "to": "2026-10-18",
                     "timezone": "UTC",
                     "updatedAt": "2026-10-19T06:00:00Z",
-                    "minPlayers": 5,
+                    "minPlayers": 0,
                     "discovery": [
                       {
                         "surface": "gallery",
@@ -31160,7 +31176,7 @@
             }
           },
           "426": {
-            "description": "`analytics_cli_outdated`: the `X-OpenGame-CLI-Version` header names a CLI older than 0.3.0, which cannot read week reports. Update the CLI. A request without the header is not refused.",
+            "description": "`analytics_cli_outdated`: the `X-OpenGame-CLI-Version` header names a CLI older than 0.13.19, which cannot read week reports. Update the CLI. A request without the header is not refused.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31168,7 +31184,7 @@
                 },
                 "example": {
                   "error": "analytics_cli_outdated",
-                  "message": "Analytics reports now cover one week, and filters were removed to protect player privacy, so this version cannot read them. Update the OpenGame CLI to 0.3.1 or newer and the analytics MCP to 0.2.0 or newer, then run the same command.",
+                  "message": "Analytics reports now show every count, however small, and this version cannot read them. Update the OpenGame CLI to 0.13.19 or newer, then run the same command.",
                   "retry": "after-fix"
                 }
               }
@@ -31317,7 +31333,7 @@
                   "from": "2026-10-12",
                   "to": "2026-10-18",
                   "timezone": "UTC",
-                  "minPlayers": 5,
+                  "minPlayers": 0,
                   "filters": {},
                   "summary": {
                     "plays": 1284,
@@ -31354,49 +31370,49 @@
                     {
                       "day": "2026-10-12",
                       "plays": 142,
-                      "players": null,
+                      "players": 61,
                       "playtimeSeconds": 22700,
                       "partial": false
                     },
                     {
                       "day": "2026-10-13",
                       "plays": 168,
-                      "players": null,
+                      "players": 72,
                       "playtimeSeconds": 26900,
                       "partial": false
                     },
                     {
                       "day": "2026-10-14",
                       "plays": 155,
-                      "players": null,
+                      "players": 66,
                       "playtimeSeconds": 24800,
                       "partial": false
                     },
                     {
                       "day": "2026-10-15",
                       "plays": 171,
-                      "players": null,
+                      "players": 75,
                       "playtimeSeconds": 27400,
                       "partial": false
                     },
                     {
                       "day": "2026-10-16",
                       "plays": 189,
-                      "players": null,
+                      "players": 80,
                       "playtimeSeconds": 30300,
                       "partial": false
                     },
                     {
                       "day": "2026-10-17",
                       "plays": 247,
-                      "players": null,
+                      "players": 104,
                       "playtimeSeconds": 39500,
                       "partial": false
                     },
                     {
                       "day": "2026-10-18",
                       "plays": 212,
-                      "players": null,
+                      "players": 93,
                       "playtimeSeconds": 34000,
                       "partial": false
                     }
@@ -31472,6 +31488,14 @@
                         "withheld": false
                       },
                       {
+                        "value": "CA",
+                        "label": "CA",
+                        "plays": 214,
+                        "players": 70,
+                        "playtimeSeconds": 34500,
+                        "withheld": false
+                      },
+                      {
                         "value": "DE",
                         "label": "DE",
                         "plays": 162,
@@ -31480,12 +31504,20 @@
                         "withheld": false
                       },
                       {
-                        "value": "withheld",
-                        "label": "Other / withheld",
-                        "plays": null,
-                        "players": null,
-                        "playtimeSeconds": null,
-                        "withheld": true
+                        "value": "FR",
+                        "label": "FR",
+                        "plays": 170,
+                        "players": 55,
+                        "playtimeSeconds": 26400,
+                        "withheld": false
+                      },
+                      {
+                        "value": "AU",
+                        "label": "AU",
+                        "plays": 3,
+                        "players": 2,
+                        "playtimeSeconds": 400,
+                        "withheld": false
                       }
                     ],
                     "device": [
@@ -31596,7 +31628,7 @@
                     "to": "2026-10-18",
                     "timezone": "UTC",
                     "updatedAt": "2026-10-19T06:00:00Z",
-                    "minPlayers": 5,
+                    "minPlayers": 0,
                     "discovery": [
                       {
                         "surface": "gallery",
@@ -31749,7 +31781,7 @@
             }
           },
           "426": {
-            "description": "`analytics_cli_outdated`: the `X-OpenGame-CLI-Version` header names a CLI older than 0.3.0, which cannot read week reports. Update the CLI. A request without the header is not refused.",
+            "description": "`analytics_cli_outdated`: the `X-OpenGame-CLI-Version` header names a CLI older than 0.13.19, which cannot read week reports. Update the CLI. A request without the header is not refused.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31757,7 +31789,7 @@
                 },
                 "example": {
                   "error": "analytics_cli_outdated",
-                  "message": "Analytics reports now cover one week, and filters were removed to protect player privacy, so this version cannot read them. Update the OpenGame CLI to 0.3.1 or newer and the analytics MCP to 0.2.0 or newer, then run the same command.",
+                  "message": "Analytics reports now show every count, however small, and this version cannot read them. Update the OpenGame CLI to 0.13.19 or newer, then run the same command.",
                   "retry": "after-fix"
                 }
               }
@@ -31836,7 +31868,7 @@
           }
         ],
         "summary": "Download the Stats report as CSV",
-        "description": "The same report as `/stats/report`, one row per figure, with the week, timezone and days on every row. The file is named `analytics-week-<period>.csv`, such as `analytics-week-2026-W43.csv`. Withheld figures are empty cells. Cells that a spreadsheet would run as a formula are prefixed with an apostrophe. Requires the `read` scope; a game-pinned token reads only its game.",
+        "description": "The same report as `/stats/report`, one row per figure, with the week, timezone and days on every row. The file is named `analytics-week-<period>.csv`, such as `analytics-week-2026-W43.csv`. Unavailable figures are empty cells. Cells that a spreadsheet would run as a formula are prefixed with an apostrophe. Requires the `read` scope; a game-pinned token reads only its game.",
         "parameters": [
           {
             "name": "id",
@@ -31908,7 +31940,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "\"section\",\"label\",\"plays\",\"players\",\"playtimeSeconds\",\"value\",\"window\",\"period\",\"timezone\",\"from\",\"to\"\r\n\"summary\",\"total\",\"1284\",\"412\",\"205600\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.start\",\"\",\"\",\"\",\"2026-10-12T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.end\",\"\",\"\",\"\",\"2026-10-19T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.build\",\"\",\"\",\"\",\"v2\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.session\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"499\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"returningPlayers\",\"\",\"\",\"\",\"97\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"likes\",\"\",\"\",\"\",\"38\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"peakPlayers\",\"\",\"\",\"\",\"14\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"plays\",\"\",\"\",\"\",\"1103\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"players\",\"\",\"\",\"\",\"371\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"playtimeSeconds\",\"\",\"\",\"\",\"171200\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"461\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"returningPlayers\",\"\",\"\",\"\",\"82\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"likes\",\"\",\"\",\"\",\"29\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"peakPlayers\",\"\",\"\",\"\",\"12\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:plays\",\"\",\"\",\"\",\"1284\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP50Ms\",\"\",\"\",\"\",\"1840\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP90Ms\",\"\",\"\",\"\",\"4210\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:errorsPer100Plays\",\"\",\"\",\"\",\"0.86\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:fpsP50\",\"\",\"\",\"\",\"60\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-12\",\"142\",\"\",\"22700\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-13\",\"168\",\"\",\"26900\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n"
+                "example": "\"section\",\"label\",\"plays\",\"players\",\"playtimeSeconds\",\"value\",\"window\",\"period\",\"timezone\",\"from\",\"to\"\r\n\"summary\",\"total\",\"1284\",\"412\",\"205600\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.start\",\"\",\"\",\"\",\"2026-10-12T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.end\",\"\",\"\",\"\",\"2026-10-19T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.build\",\"\",\"\",\"\",\"v2\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.session\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"499\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"returningPlayers\",\"\",\"\",\"\",\"97\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"likes\",\"\",\"\",\"\",\"38\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"peakPlayers\",\"\",\"\",\"\",\"14\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"plays\",\"\",\"\",\"\",\"1103\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"players\",\"\",\"\",\"\",\"371\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"playtimeSeconds\",\"\",\"\",\"\",\"171200\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"461\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"returningPlayers\",\"\",\"\",\"\",\"82\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"likes\",\"\",\"\",\"\",\"29\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"peakPlayers\",\"\",\"\",\"\",\"12\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:plays\",\"\",\"\",\"\",\"1284\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP50Ms\",\"\",\"\",\"\",\"1840\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP90Ms\",\"\",\"\",\"\",\"4210\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:errorsPer100Plays\",\"\",\"\",\"\",\"0.86\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:fpsP50\",\"\",\"\",\"\",\"60\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-12\",\"142\",\"61\",\"22700\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-13\",\"168\",\"72\",\"26900\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n"
               }
             }
           },
@@ -31971,7 +32003,7 @@
             }
           },
           "426": {
-            "description": "`analytics_cli_outdated`: the `X-OpenGame-CLI-Version` header names a CLI older than 0.3.0, which cannot read week reports. Update the CLI. A request without the header is not refused.",
+            "description": "`analytics_cli_outdated`: the `X-OpenGame-CLI-Version` header names a CLI older than 0.13.19, which cannot read week reports. Update the CLI. A request without the header is not refused.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31979,7 +32011,7 @@
                 },
                 "example": {
                   "error": "analytics_cli_outdated",
-                  "message": "Analytics reports now cover one week, and filters were removed to protect player privacy, so this version cannot read them. Update the OpenGame CLI to 0.3.1 or newer and the analytics MCP to 0.2.0 or newer, then run the same command.",
+                  "message": "Analytics reports now show every count, however small, and this version cannot read them. Update the OpenGame CLI to 0.13.19 or newer, then run the same command.",
                   "retry": "after-fix"
                 }
               }
@@ -32149,22 +32181,12 @@
                       "description": "Likes given this week; null when they could not be read."
                     },
                     "livePlayers": {
-                      "description": "Players in the game now; `few` below 5, zero included; null when it could not be read.",
-                      "oneOf": [
-                        {
-                          "type": "integer",
-                          "minimum": 5
-                        },
-                        {
-                          "type": "string",
-                          "enum": [
-                            "few"
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "Players in the game now, however few; null when it could not be read."
                     },
                     "playedBefore": {
                       "type": "boolean",
@@ -32199,7 +32221,7 @@
                   ],
                   "plays": 196,
                   "likes": 6,
-                  "livePlayers": "few",
+                  "livePlayers": 3,
                   "playedBefore": false,
                   "updatedAt": "2026-12-03T13:52:00.000Z"
                 }
@@ -32323,7 +32345,7 @@
           }
         ],
         "summary": "Read discovery, source quality and diagnostics",
-        "description": "Requires the `read` scope; a game-pinned token reads only its game. The `insights` of the week's report, as they were kept with it: the same figures every later read of the week answers with, and none while the report's own figures are withheld. Needs retained event detail, which is kept 90 days, when the week is first read: otherwise the panels are empty and `unavailable` says why. Benchmarks against your other games need a browser session. Diagnostics show the build with the most plays and its largest duration group; `drill`, which chose another, is refused as `filters_removed`.",
+        "description": "Requires the `read` scope; a game-pinned token reads only its game. The `insights` of the week's report, as they were kept with it: the same figures every later read of the week answers with, and none while the report's own figures are not ready. Needs retained event detail, which is kept 90 days, when the week is first read: otherwise the panels are empty and `unavailable` says why. Benchmarks against your other games need a browser session. Diagnostics show the build with the most plays and its largest duration group; `drill`, which chose another, is refused as `filters_removed`.",
         "parameters": [
           {
             "name": "id",
@@ -32392,7 +32414,7 @@
                   "to": "2026-10-18",
                   "timezone": "UTC",
                   "updatedAt": "2026-10-19T06:00:00Z",
-                  "minPlayers": 5,
+                  "minPlayers": 0,
                   "discovery": [
                     {
                       "surface": "gallery",
@@ -34971,7 +34993,7 @@
         "operationId": "readPublicActivity",
         "security": [],
         "summary": "Read last week's activity for your published games",
-        "description": "No sign-in and no parameters. Covers the last complete ISO week, 7 days from Monday 00:00 UTC, frozen the first time it is read, for every published game listed in the gallery. A game with at least one and fewer than 5 players shows null figures. Games are ordered by a quality score built only from figures that are shown, then by public ID. Only the 200 carries `Access-Control-Allow-Origin: *`; errors carry no CORS header, so a page on another site sees only a failed request.",
+        "description": "No sign-in and no parameters. Covers the last complete ISO week, 7 days from Monday 00:00 UTC, frozen the first time it is read, for every published game listed in the gallery. Every figure is shown, however few players it covers; `minPlayers` is 0. Games are ordered by a quality score built only from figures that are shown, then by public ID. Only the 200 carries `Access-Control-Allow-Origin: *`; errors carry no CORS header, so a page on another site sees only a failed request.",
         "responses": {
           "200": {
             "description": "The weekly report.",
@@ -35177,7 +35199,7 @@
                   "asOf": "2026-10-19T00:00:00+00:00",
                   "publishedAt": "2026-10-19T00:04:51.318204+00:00",
                   "timezone": "UTC",
-                  "minPlayers": 5,
+                  "minPlayers": 0,
                   "playsToday": null,
                   "publications": {
                     "asOf": "2026-10-21T15:10:07.902415+00:00",
@@ -36233,7 +36255,7 @@
                       "from": "2026-10-12",
                       "to": "2026-10-18",
                       "timezone": "UTC",
-                      "minPlayers": 5,
+                      "minPlayers": 0,
                       "filters": {},
                       "summary": {
                         "plays": 1284,
@@ -36270,49 +36292,49 @@
                         {
                           "day": "2026-10-12",
                           "plays": 142,
-                          "players": null,
+                          "players": 61,
                           "playtimeSeconds": 22700,
                           "partial": false
                         },
                         {
                           "day": "2026-10-13",
                           "plays": 168,
-                          "players": null,
+                          "players": 72,
                           "playtimeSeconds": 26900,
                           "partial": false
                         },
                         {
                           "day": "2026-10-14",
                           "plays": 155,
-                          "players": null,
+                          "players": 66,
                           "playtimeSeconds": 24800,
                           "partial": false
                         },
                         {
                           "day": "2026-10-15",
                           "plays": 171,
-                          "players": null,
+                          "players": 75,
                           "playtimeSeconds": 27400,
                           "partial": false
                         },
                         {
                           "day": "2026-10-16",
                           "plays": 189,
-                          "players": null,
+                          "players": 80,
                           "playtimeSeconds": 30300,
                           "partial": false
                         },
                         {
                           "day": "2026-10-17",
                           "plays": 247,
-                          "players": null,
+                          "players": 104,
                           "playtimeSeconds": 39500,
                           "partial": false
                         },
                         {
                           "day": "2026-10-18",
                           "plays": 212,
-                          "players": null,
+                          "players": 93,
                           "playtimeSeconds": 34000,
                           "partial": false
                         }
@@ -36388,6 +36410,14 @@
                             "withheld": false
                           },
                           {
+                            "value": "CA",
+                            "label": "CA",
+                            "plays": 214,
+                            "players": 70,
+                            "playtimeSeconds": 34500,
+                            "withheld": false
+                          },
+                          {
                             "value": "DE",
                             "label": "DE",
                             "plays": 162,
@@ -36396,12 +36426,20 @@
                             "withheld": false
                           },
                           {
-                            "value": "withheld",
-                            "label": "Other / withheld",
-                            "plays": null,
-                            "players": null,
-                            "playtimeSeconds": null,
-                            "withheld": true
+                            "value": "FR",
+                            "label": "FR",
+                            "plays": 170,
+                            "players": 55,
+                            "playtimeSeconds": 26400,
+                            "withheld": false
+                          },
+                          {
+                            "value": "AU",
+                            "label": "AU",
+                            "plays": 3,
+                            "players": 2,
+                            "playtimeSeconds": 400,
+                            "withheld": false
                           }
                         ],
                         "device": [
@@ -36512,7 +36550,7 @@
                         "to": "2026-10-18",
                         "timezone": "UTC",
                         "updatedAt": "2026-10-19T06:00:00Z",
-                        "minPlayers": 5,
+                        "minPlayers": 0,
                         "discovery": [
                           {
                             "surface": "gallery",
@@ -37042,7 +37080,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "\"section\",\"label\",\"plays\",\"players\",\"playtimeSeconds\",\"value\",\"window\",\"period\",\"timezone\",\"from\",\"to\"\r\n\"summary\",\"total\",\"1284\",\"412\",\"205600\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.start\",\"\",\"\",\"\",\"2026-10-12T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.end\",\"\",\"\",\"\",\"2026-10-19T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.build\",\"\",\"\",\"\",\"v2\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.session\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"499\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"returningPlayers\",\"\",\"\",\"\",\"97\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"likes\",\"\",\"\",\"\",\"38\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"peakPlayers\",\"\",\"\",\"\",\"14\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"plays\",\"\",\"\",\"\",\"1103\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"players\",\"\",\"\",\"\",\"371\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"playtimeSeconds\",\"\",\"\",\"\",\"171200\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"461\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"returningPlayers\",\"\",\"\",\"\",\"82\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"likes\",\"\",\"\",\"\",\"29\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"peakPlayers\",\"\",\"\",\"\",\"12\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:plays\",\"\",\"\",\"\",\"1284\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP50Ms\",\"\",\"\",\"\",\"1840\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP90Ms\",\"\",\"\",\"\",\"4210\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:errorsPer100Plays\",\"\",\"\",\"\",\"0.86\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:fpsP50\",\"\",\"\",\"\",\"60\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-12\",\"142\",\"\",\"22700\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-13\",\"168\",\"\",\"26900\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n"
+                "example": "\"section\",\"label\",\"plays\",\"players\",\"playtimeSeconds\",\"value\",\"window\",\"period\",\"timezone\",\"from\",\"to\"\r\n\"summary\",\"total\",\"1284\",\"412\",\"205600\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.start\",\"\",\"\",\"\",\"2026-10-12T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"window.end\",\"\",\"\",\"\",\"2026-10-19T00:00:00Z\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.build\",\"\",\"\",\"\",\"v2\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"selection\",\"diagnostics.session\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"499\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"returningPlayers\",\"\",\"\",\"\",\"97\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"likes\",\"\",\"\",\"\",\"38\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"summary\",\"peakPlayers\",\"\",\"\",\"\",\"14\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"plays\",\"\",\"\",\"\",\"1103\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"players\",\"\",\"\",\"\",\"371\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"playtimeSeconds\",\"\",\"\",\"\",\"171200\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"averagePlaytimeSeconds\",\"\",\"\",\"\",\"461\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"returningPlayers\",\"\",\"\",\"\",\"82\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"likes\",\"\",\"\",\"\",\"29\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"livePlayers\",\"\",\"\",\"\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"comparison\",\"peakPlayers\",\"\",\"\",\"\",\"12\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:plays\",\"\",\"\",\"\",\"1284\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP50Ms\",\"\",\"\",\"\",\"1840\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:readyP90Ms\",\"\",\"\",\"\",\"4210\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:errorsPer100Plays\",\"\",\"\",\"\",\"0.86\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"performance\",\"0d7e3b58-6a21-4f9c-b4e2-93c1a8f05d17:fpsP50\",\"\",\"\",\"\",\"60\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-12\",\"142\",\"61\",\"22700\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n\"daily\",\"2026-10-13\",\"168\",\"72\",\"26900\",\"\",\"week\",\"2026-W42\",\"UTC\",\"2026-10-12\",\"2026-10-18\"\r\n"
               },
               "application/json": {
                 "schema": {
@@ -37085,7 +37123,7 @@
                     "from": "2026-10-12",
                     "to": "2026-10-18",
                     "timezone": "UTC",
-                    "minPlayers": 5,
+                    "minPlayers": 0,
                     "filters": {},
                     "summary": {
                       "plays": 1284,
@@ -37122,49 +37160,49 @@
                       {
                         "day": "2026-10-12",
                         "plays": 142,
-                        "players": null,
+                        "players": 61,
                         "playtimeSeconds": 22700,
                         "partial": false
                       },
                       {
                         "day": "2026-10-13",
                         "plays": 168,
-                        "players": null,
+                        "players": 72,
                         "playtimeSeconds": 26900,
                         "partial": false
                       },
                       {
                         "day": "2026-10-14",
                         "plays": 155,
-                        "players": null,
+                        "players": 66,
                         "playtimeSeconds": 24800,
                         "partial": false
                       },
                       {
                         "day": "2026-10-15",
                         "plays": 171,
-                        "players": null,
+                        "players": 75,
                         "playtimeSeconds": 27400,
                         "partial": false
                       },
                       {
                         "day": "2026-10-16",
                         "plays": 189,
-                        "players": null,
+                        "players": 80,
                         "playtimeSeconds": 30300,
                         "partial": false
                       },
                       {
                         "day": "2026-10-17",
                         "plays": 247,
-                        "players": null,
+                        "players": 104,
                         "playtimeSeconds": 39500,
                         "partial": false
                       },
                       {
                         "day": "2026-10-18",
                         "plays": 212,
-                        "players": null,
+                        "players": 93,
                         "playtimeSeconds": 34000,
                         "partial": false
                       }
@@ -37240,6 +37278,14 @@
                           "withheld": false
                         },
                         {
+                          "value": "CA",
+                          "label": "CA",
+                          "plays": 214,
+                          "players": 70,
+                          "playtimeSeconds": 34500,
+                          "withheld": false
+                        },
+                        {
                           "value": "DE",
                           "label": "DE",
                           "plays": 162,
@@ -37248,12 +37294,20 @@
                           "withheld": false
                         },
                         {
-                          "value": "withheld",
-                          "label": "Other / withheld",
-                          "plays": null,
-                          "players": null,
-                          "playtimeSeconds": null,
-                          "withheld": true
+                          "value": "FR",
+                          "label": "FR",
+                          "plays": 170,
+                          "players": 55,
+                          "playtimeSeconds": 26400,
+                          "withheld": false
+                        },
+                        {
+                          "value": "AU",
+                          "label": "AU",
+                          "plays": 3,
+                          "players": 2,
+                          "playtimeSeconds": 400,
+                          "withheld": false
                         }
                       ],
                       "device": [
@@ -37364,7 +37418,7 @@
                       "to": "2026-10-18",
                       "timezone": "UTC",
                       "updatedAt": "2026-10-19T06:00:00Z",
-                      "minPlayers": 5,
+                      "minPlayers": 0,
                       "discovery": [
                         {
                           "surface": "gallery",
@@ -38897,7 +38951,7 @@
                         "from": "2026-10-12",
                         "to": "2026-10-18",
                         "timezone": "UTC",
-                        "minPlayers": 5,
+                        "minPlayers": 0,
                         "filters": {},
                         "summary": {
                           "plays": 1284,
@@ -38934,49 +38988,49 @@
                           {
                             "day": "2026-10-12",
                             "plays": 142,
-                            "players": null,
+                            "players": 61,
                             "playtimeSeconds": 22700,
                             "partial": false
                           },
                           {
                             "day": "2026-10-13",
                             "plays": 168,
-                            "players": null,
+                            "players": 72,
                             "playtimeSeconds": 26900,
                             "partial": false
                           },
                           {
                             "day": "2026-10-14",
                             "plays": 155,
-                            "players": null,
+                            "players": 66,
                             "playtimeSeconds": 24800,
                             "partial": false
                           },
                           {
                             "day": "2026-10-15",
                             "plays": 171,
-                            "players": null,
+                            "players": 75,
                             "playtimeSeconds": 27400,
                             "partial": false
                           },
                           {
                             "day": "2026-10-16",
                             "plays": 189,
-                            "players": null,
+                            "players": 80,
                             "playtimeSeconds": 30300,
                             "partial": false
                           },
                           {
                             "day": "2026-10-17",
                             "plays": 247,
-                            "players": null,
+                            "players": 104,
                             "playtimeSeconds": 39500,
                             "partial": false
                           },
                           {
                             "day": "2026-10-18",
                             "plays": 212,
-                            "players": null,
+                            "players": 93,
                             "playtimeSeconds": 34000,
                             "partial": false
                           }
@@ -39052,6 +39106,14 @@
                               "withheld": false
                             },
                             {
+                              "value": "CA",
+                              "label": "CA",
+                              "plays": 214,
+                              "players": 70,
+                              "playtimeSeconds": 34500,
+                              "withheld": false
+                            },
+                            {
                               "value": "DE",
                               "label": "DE",
                               "plays": 162,
@@ -39060,12 +39122,20 @@
                               "withheld": false
                             },
                             {
-                              "value": "withheld",
-                              "label": "Other / withheld",
-                              "plays": null,
-                              "players": null,
-                              "playtimeSeconds": null,
-                              "withheld": true
+                              "value": "FR",
+                              "label": "FR",
+                              "plays": 170,
+                              "players": 55,
+                              "playtimeSeconds": 26400,
+                              "withheld": false
+                            },
+                            {
+                              "value": "AU",
+                              "label": "AU",
+                              "plays": 3,
+                              "players": 2,
+                              "playtimeSeconds": 400,
+                              "withheld": false
                             }
                           ],
                           "device": [
@@ -39176,7 +39246,7 @@
                           "to": "2026-10-18",
                           "timezone": "UTC",
                           "updatedAt": "2026-10-19T06:00:00Z",
-                          "minPlayers": 5,
+                          "minPlayers": 0,
                           "discovery": [
                             {
                               "surface": "gallery",
@@ -40556,7 +40626,7 @@
           }
         ],
         "summary": "Count signed-in players across all your games",
-        "description": "Requires the `read` scope on an account-wide token or a browser session; a game-pinned token is refused. Reads the same complete UTC weeks as game stats, and filters are refused as `filters_removed`. Counts only signed-in players whose play was measured, and none smaller than 5. A week's totals are frozen the first time they are released, so every later read of it answers the same.",
+        "description": "Requires the `read` scope on an account-wide token or a browser session; a game-pinned token is refused. Reads the same complete UTC weeks as game stats, and filters are refused as `filters_removed`. Counts only signed-in players whose play was measured, however few. A week's totals are frozen the first time they are released, so every later read of it answers the same.",
         "parameters": [
           {
             "name": "window",
@@ -40699,21 +40769,21 @@
                         "integer",
                         "null"
                       ],
-                      "description": "Signed-in players with measured play in the range. Null when fewer than 5, including none."
+                      "description": "Signed-in players with measured play in the range. Null until the week is released."
                     },
                     "returningPlayers": {
                       "type": [
                         "integer",
                         "null"
                       ],
-                      "description": "Players who played on more than one day in the range. Null when it, or the players who came on one day only, is a group too small to show."
+                      "description": "Players who played on more than one day in the range. Null when `players` is."
                     },
                     "multipleGamePlayers": {
                       "type": [
                         "integer",
                         "null"
                       ],
-                      "description": "Players who played more than one of your games in the range. Null on the same rule."
+                      "description": "Players who played more than one of your games in the range. Null when `players` is."
                     },
                     "visibleMs": {
                       "type": [
@@ -40768,7 +40838,7 @@
                   "overlapReleasedAt": "2026-10-19T06:00:00Z",
                   "players": 164,
                   "returningPlayers": 41,
-                  "multipleGamePlayers": null,
+                  "multipleGamePlayers": 0,
                   "visibleMs": 81904000,
                   "overlap": [
                     {

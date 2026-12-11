@@ -1785,8 +1785,7 @@
       "externalLinkConfirmationMs": 30000,
       "rateWindowMs": 60000,
       "lobbyRequestTimeoutMs": 10000,
-      "scoreReadOffsetMax": 10000,
-      "analyticsGroupMin": 5
+      "scoreReadOffsetMax": 10000
     },
     "deployProgress": {
       "minimumSamples": 3,

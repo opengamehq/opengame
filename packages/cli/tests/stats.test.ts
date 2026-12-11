@@ -166,8 +166,18 @@ test("stats help is discoverable and documents windows, the funnel and owner acc
   assert.ok(catalog.commands.stats);
 });
 
-test("readable stats name partial data and withheld values without inventing zeroes", () => {
+test("readable stats name partial data and unavailable values without inventing zeroes", () => {
   const text = analyticsText(report);
+  // No floor since 11 Dec 2026: the footer says every count is shown, and a week of one
+  // player is a report the CLI reads rather than refuses.
+  assert.match(text, /^Every count is shown, however small\. Unavailable values are not zero\.$/m);
+  // The owner's plays are left out everywhere, and the footer says where the definition is.
+  assert.match(text, /^Plays are presses of Play by anybody but you\. What counts as a play: https:\/\/docs\.opengame\.io\/guides\/plays$/m);
+  assert.doesNotMatch(text, /withheld/i);
+  const one = { ...report, summary: { ...report.summary, plays: 2, players: 1, peakPlayers: 1 },
+    daily: [{ ...report.daily[0], plays: 2, players: 1 }], breakdowns: { ...report.breakdowns, country: [{ ...report.breakdowns.country[0], plays: 2, players: 1 }] } };
+  assert.equal(analyticsReportSchema.safeParse(one).success, true);
+  assert.match(analyticsText(one), /Plays: 2  Players: 1/);
   assert.match(text, /Returning players: Unavailable/);
   assert.match(text, /provisional data/);
   assert.match(text, /game-reported/);
@@ -205,7 +215,7 @@ test("a report with no floor and a group of two parses, and says every count is 
   const parsed = analyticsReportSchema.safeParse(small);
   assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
   assert.match(analyticsText(parsed.data!), /Every count is shown, however small\. Unavailable values are not zero\./);
-  assert.match(analyticsText(report), /Cells below 5 players are withheld/);
+  assert.match(analyticsText({ ...report, minPlayers: 5 }), /Cells below 5 players are withheld/, "a report kept with the floor still says so");
 });
 test("source quality names players and playtime in the week, with no seven-day return", () => {
   const insights = { from: report.from, to: report.to, timezone: "UTC", updatedAt: "2026-10-20T06:00:00.000Z", minPlayers: 5, discovery: [],

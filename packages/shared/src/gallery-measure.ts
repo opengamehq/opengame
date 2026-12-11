@@ -49,13 +49,18 @@ const ascii = (b: Uint8Array, at: number, text: string) => [...text].every((char
 /**
  * The format the first bytes say, or "" when they say nothing we know. Names come back in
  * the spec's own vocabulary (gallery.ts FORMAT_NAME), including the ones it refuses (gif,
- * heic, mkv, avi), so the refusal can say "This is a GIF file" rather than "unknown".
+ * heic, mkv, avi, and animated AVIF, WebP and PNG), so the refusal can say "This is a GIF
+ * file" rather than "unknown".
  */
 export function sniffFormat(head: Uint8Array): string {
-  if (head.length >= 8 && head[0] === 0x89 && ascii(head, 1, "PNG")) return "png";
+  if (head.length >= 8 && head[0] === 0x89 && ascii(head, 1, "PNG")) return pngAnimated(head) ? "apng" : "png";
   if (head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "jpeg";
   if (head.length >= 6 && ascii(head, 0, "GIF8")) return "gif";
-  if (head.length >= 12 && ascii(head, 0, "RIFF")) return ascii(head, 8, "WEBP") ? "webp" : ascii(head, 8, "AVI ") ? "avi" : "";
+  if (head.length >= 12 && ascii(head, 0, "RIFF")) {
+    /* VP8X's flags byte carries the animation bit (0x02). */
+    if (ascii(head, 8, "WEBP")) return head.length >= 21 && ascii(head, 12, "VP8X") && (head[20]! & 0x02) ? "webp_animated" : "webp";
+    return ascii(head, 8, "AVI ") ? "avi" : "";
+  }
   if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) {
     /* DocType sits in the EBML header, a few dozen bytes in. */
     const header = head.subarray(0, Math.min(head.length, 64));
@@ -67,7 +72,9 @@ export function sniffFormat(head: Uint8Array): string {
     /* The major brand, then the compatible brands after the minor version. */
     const brands = [8, ...Array.from({ length: Math.max(0, Math.floor((size - 16) / 4)) }, (_, i) => 16 + i * 4)]
       .filter(at => at + 4 <= size).map(at => String.fromCharCode(head[at]!, head[at + 1]!, head[at + 2]!, head[at + 3]!));
-    if (brands[0] === "avif" || brands[0] === "avis") return "avif";
+    /* An image sequence: the review takes stills and refuses one, so it is stopped here, before the upload. */
+    if (brands.includes("avis")) return "avif_animated";
+    if (brands[0] === "avif") return "avif";
     if (["heic", "heix", "hevc", "heim", "heis"].includes(brands[0]!)) return "heic";
     if (brands[0] === "mif1" || brands[0] === "msf1") return brands.includes("avif") ? "avif" : "heic";
     return brands[0] === "qt  " ? "mov" : "mp4";
@@ -75,6 +82,17 @@ export function sniffFormat(head: Uint8Array): string {
   /* Ancient QuickTime starts with `moov`, `mdat` or `free`; video.ts accepts those too. */
   if (head.length >= 8 && ["moov", "mdat", "free", "wide"].some(box => ascii(head, 4, box))) return "mov";
   return "";
+}
+
+/** An APNG has an `acTL` chunk before its first `IDAT`. */
+function pngAnimated(head: Uint8Array): boolean {
+  for (let at = 8; at + 8 <= head.length;) {
+    const length = ((head[at]! << 24) | (head[at + 1]! << 16) | (head[at + 2]! << 8) | head[at + 3]!) >>> 0;
+    if (ascii(head, at + 4, "acTL")) return true;
+    if (ascii(head, at + 4, "IDAT") || ascii(head, at + 4, "IEND")) return false;
+    at += 12 + length;
+  }
+  return false;
 }
 
 /** Which slot a format would fill in the gallery when nobody said: videos are videos, the rest images. */

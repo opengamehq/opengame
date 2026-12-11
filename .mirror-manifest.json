@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "a3160ac3bef0333479da963645768b95ae70e757"
+    "commit": "ba1a813d00e911bd2a415b94129de792e6db816e"
   },
-  "digest": "2a2e492a7ef537b39e6641ef672671a6d23caecaf8f61c635da0f4dbd7992c0a",
+  "digest": "0add1c9d58b42cdcaa94b2dec35c3e34a51a9bfcf55c8a892d310fa78e0a4661",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -177,8 +177,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1718756,
-      "sha256": "3a4ef831f4d5c59a95e194449b257019e02f424424db983271dfcacf2d0b70e4",
+      "bytes": 1718949,
+      "sha256": "8438bbe86e99ebab6836ac905a79e66c1e49381152c32d4550fa7e2d39c0cfe6",
       "executable": false
     },
     {
@@ -195,8 +195,8 @@
     },
     {
       "path": "infra/worker/src/game-audio.ts",
-      "bytes": 411978,
-      "sha256": "ebc7a3bf21491fd84b59417f7164b48c6fe19a1088e89d174daabdcde2be6613",
+      "bytes": 413777,
+      "sha256": "24fec170bf20753a65de5cf77ac0e93eafcab7d4d43716cb035ea39d7c39519f",
       "executable": false
     },
     {
@@ -1809,8 +1809,8 @@
     },
     {
       "path": "packages/cli/tests/jam-entry.test.ts",
-      "bytes": 11630,
-      "sha256": "6fc49c438ed81b993e85e0a6db4467abfb851060c27c572452c38a7caa1203a8",
+      "bytes": 11824,
+      "sha256": "ed40838204a4ef317780e677827f7d0de61e5f34ae62a0304f62b67cc2c4f857",
       "executable": false
     },
     {
@@ -1863,8 +1863,8 @@
     },
     {
       "path": "packages/cli/tests/media.test.ts",
-      "bytes": 31428,
-      "sha256": "eefb4f8a1d2301d82c5265f0b39e1e2ae54dff98e7a421ac4fb5d8a381d443cd",
+      "bytes": 33289,
+      "sha256": "05c7bc4166bccbd9dd61a4e41003302aee2ab4cde53ba32d88c44ee94c6050d8",
       "executable": false
     },
     {
@@ -2595,8 +2595,8 @@
     },
     {
       "path": "packages/protocol/src/errors.ts",
-      "bytes": 69321,
-      "sha256": "52b186200c7680727b62c6cdaa90e427440532fb8f094732a02f128d68a7fa6b",
+      "bytes": 69477,
+      "sha256": "37355ed4e437b5033cc512bf2674274d06882ba3a8dc00488f26662eec4a7e23",
       "executable": false
     },
     {
@@ -3285,14 +3285,14 @@
     },
     {
       "path": "packages/shared/src/gallery-measure.ts",
-      "bytes": 5902,
-      "sha256": "b3a237b8c215019b3b288f9be6c248a1b8fa9401839e4af7d3ad4e4f3af804cb",
+      "bytes": 6726,
+      "sha256": "16294a060d8d81ee8c98c41eac06265309ed48ef381efd149fae5758119535a2",
       "executable": false
     },
     {
       "path": "packages/shared/src/gallery.ts",
-      "bytes": 16197,
-      "sha256": "a4d3ea41c6d6aad491f4cf6eed7c73ccca4c670fd03b21ddda8b3f76a33615e6",
+      "bytes": 16720,
+      "sha256": "b2d5493c551c6d85a6bae0dc5d71ba64b40a9cda0dc6d5028e033ef984011a72",
       "executable": false
     },
     {

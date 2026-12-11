@@ -217,6 +217,7 @@
               "withdraw_live",
               "reenter_closed",
               "jam_entry_taken",
+              "jam_entry_review_open",
               "jam_entry_held",
               "handle_unavailable",
               "handle_unchanged",
@@ -26319,7 +26320,7 @@
             }
           },
           "409": {
-            "description": "`withdraw_closed`: the jam has stopped taking entries, so its entries stay as they are. `withdraw_live`: the game is live as this entry, and while the jam runs a live game keeps its place for an account that may not publish outside the jam, so unpublish it first and then withdraw. Nothing changed. `reenter_closed`, `at_entry_limit`, `jam_entry_taken`, `kind_not_in_jam` and `team_not_in_jam` are re-entry's, and are not sent here.",
+            "description": "`withdraw_closed`: the jam has stopped taking entries, so its entries stay as they are. `withdraw_live`: the game is live as this entry, and while the jam runs a live game keeps its place for an account that may not publish outside the jam, so unpublish it first and then withdraw. Nothing changed. `reenter_closed`, `at_entry_limit`, `jam_entry_taken`, `jam_entry_review_open`, `kind_not_in_jam` and `team_not_in_jam` are re-entry's, and are not sent here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26484,7 +26485,7 @@
             }
           },
           "409": {
-            "description": "`reenter_closed`: the jam is not taking entries right now. `at_entry_limit`: all of this account's entries are standing. `jam_entry_taken`: a later entry of this game is standing. `kind_not_in_jam`: the game is now a decomp or a mod. `team_not_in_jam`: team and admin accounts never enter a jam. Nothing changed. `withdraw_closed` and `withdraw_live` are withdrawal's, and are not sent here.",
+            "description": "`reenter_closed`: the jam is not taking entries right now. `at_entry_limit`: all of this account's entries are standing. `jam_entry_taken`: a later entry of this game is standing. `jam_entry_review_open`: another deployment is already in review, so this entry's review cannot reopen. `kind_not_in_jam`: the game is now a decomp or a mod. `team_not_in_jam`: team and admin accounts never enter a jam. Nothing changed. `withdraw_closed` and `withdraw_live` are withdrawal's, and are not sent here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26724,7 +26725,7 @@
             }
           },
           "409": {
-            "description": "`invalid_jam_answers`: a track the body names is not one this jam takes, or is missing what it asks for: a model from its maker in the game's Made with list, the email of the account used at the sponsor (a whole address), or for Meshy's track a link to a post on X. The message names the track. Also sent when the body leaves out a track the entry holds without `leave: true`, naming it. `jam_closed`: the jam has stopped taking entries, so the entry stays in the tracks it was judged in. Nothing changed. `withdraw_closed`, `withdraw_live`, `reenter_closed`, `at_entry_limit`, `jam_entry_taken` and `kind_not_in_jam` are withdrawal's and re-entry's, and are not sent here.",
+            "description": "`invalid_jam_answers`: a track the body names is not one this jam takes, or is missing what it asks for: a model from its maker in the game's Made with list, the email of the account used at the sponsor (a whole address), or for Meshy's track a link to a post on X. The message names the track. Also sent when the body leaves out a track the entry holds without `leave: true`, naming it. `jam_closed`: the jam has stopped taking entries, so the entry stays in the tracks it was judged in. Nothing changed. `withdraw_closed`, `withdraw_live`, `reenter_closed`, `at_entry_limit`, `jam_entry_taken`, `jam_entry_review_open` and `kind_not_in_jam` are withdrawal's and re-entry's, and are not sent here.",
             "content": {
               "application/json": {
                 "schema": {

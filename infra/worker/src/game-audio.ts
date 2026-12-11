@@ -3602,7 +3602,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         const still = makeCanvas();
         still.width = Math.max(1, Math.round(rect.width * session.scale));
         still.height = Math.max(1, Math.round(rect.height * session.scale));
-        still.getContext('2d').drawImage(el instanceof HTMLVideoElement ? el : pickSource(session, item, performance.now(), false).src, 0, 0, still.width, still.height);
+        // A video from a VideoFrame of it, as drawMedia does, so no still leaves its picture in
+        // the browser's image cache.
+        const frame = el instanceof HTMLVideoElement ? plainFrameOf(el) : null;
+        try {
+          still.getContext('2d').drawImage(frame || (el instanceof HTMLVideoElement ? el : pickSource(session, item, performance.now(), false).src), 0, 0, still.width, still.height);
+        } finally { if (frame) frame.close(); }
         stills.set(el, still);
       } catch { /* Not drawable now; left out of this drawing. */ }
     }
@@ -3865,7 +3870,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const held = session.heldVideos || (session.heldVideos = new WeakMap());
     let hold = held.get(el);
     if (!hold) {
-      hold = { frame: null, src: '', drawn: 0, broken: false };
+      // broken: the file a VideoFrame could not be made of, or null.
+      hold = { frame: null, src: '', drawn: 0, broken: null };
       held.set(el, hold);
       (session.videoHolds || (session.videoHolds = [])).push(hold);
       (session.holds || (session.holds = [])).push(hold);
@@ -3879,17 +3885,38 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const drawn = session.videoDrawn = (session.videoDrawn || 0) + 1;
     for (const hold of session.videoHolds || []) if (hold.frame && hold.drawn < drawn - 1) { try { hold.frame.close(); } catch { /* Closed. */ } hold.frame = null; }
   };
+  //
+  // AND THE PICTURE IS DRAWN FROM THAT FRAME (10 Dec 2026). A video drawn into a canvas straight
+  // from the element leaves each of its pictures in the browser's image cache, a whole decoded
+  // picture apiece, until the cache is full: with a 1280x720 video playing under a game, replay
+  // on held 128 of them, 450 MB of the tab, beside 7 MB with it off (measured headless on an
+  // NVIDIA card, in 4 of 6 runs and every run whose game played a video). Drawn from a
+  // VideoFrame of the element, which is made here anyway, nothing goes into that cache, and the
+  // picture drawn is the same pixel for pixel. A video the frame cannot be made of (one from
+  // another origin without CORS) is drawn from the element, as before, until it is given another
+  // file. So is a turned or flipped video (a phone's portrait clip): its VideoFrame gives the
+  // turned size but is drawn unturned, where the element is drawn as the player sees it.
+  const turnedFrame = (frame) => !!(frame.rotation || frame.flip);
+  const plainFrameOf = (el) => {
+    if (typeof VideoFrame !== 'function') return null;
+    let frame = null;
+    try { frame = new VideoFrame(el); } catch { return null; }
+    if (!turnedFrame(frame)) return frame;
+    frame.close();
+    return null;
+  };
   const keepVideo = (session, el) => {
-    if (typeof VideoFrame !== 'function') return;
+    if (typeof VideoFrame !== 'function') return null;
     const hold = videoHoldOf(session, el);
-    if (hold.broken) return;
+    if (hold.broken === el.currentSrc) return null;
     try {
       const kept = new VideoFrame(el);
       if (hold.frame) hold.frame.close();
       hold.frame = kept;
       hold.src = el.currentSrc;
       hold.drawn = session.videoDrawn || 0;
-    } catch { hold.broken = true; /* Left out while it seeks, as before. */ }
+      return kept;
+    } catch { hold.broken = el.currentSrc; return null; /* Left out while it seeks, as before. */ }
   };
   const seekingPicture = (session, el) => {
     const hold = session.heldVideos && session.heldVideos.get(el);
@@ -3902,7 +3929,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const video = el instanceof HTMLVideoElement;
     const kept = video && el.readyState < 2 ? seekingPicture(session, el) : null;
     if (video && el.readyState < 2 && !kept) return false;
-    const picked = kept ? { src: kept, w: kept.displayWidth, h: kept.displayHeight } : video ? { src: el, w: el.videoWidth, h: el.videoHeight } : pickSource(session, item, now, false);
+    const fresh = !kept && video ? keepVideo(session, el) : null;
+    const frame = kept || (fresh && !turnedFrame(fresh) ? fresh : null);
+    const picked = frame ? { src: frame, w: frame.displayWidth, h: frame.displayHeight } : video ? { src: el, w: el.videoWidth, h: el.videoHeight } : pickSource(session, item, now, false);
     const src = picked.src;
     const sw = picked.w;
     const sh = picked.h;
@@ -3935,7 +3964,6 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       context.globalCompositeOperation = 'source-over';
       context.filter = 'none';
     }
-    if (video && !kept) keepVideo(session, el);
     return true;
   };
   // Whether the browser lets a picture holding this source leave the document.

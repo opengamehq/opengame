@@ -498,6 +498,7 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   withdraw_closed: say({ exit: 2, retry: "never" }, "Nothing changed. That jam has stopped taking entries, so its entries stay as they are. Write to team@opengame.io if you need this one out.", 409),
   reenter_closed: say({ exit: 2, retry: "later" }, "Nothing changed. That jam is not taking entries right now, so the entry stays withdrawn. Run this again once it opens; after it closes, write to team@opengame.io.", 409),
   jam_entry_taken: say({ exit: 2, retry: "never" }, "A later entry of this game is already standing in the jam, so this one stays withdrawn.", 409),
+  jam_entry_review_open: say({ exit: 2, retry: "after-fix" }, "Another deployment of this game is already in review, so this entry stays withdrawn.", 409),
   jam_entry_held: say({ exit: 3, retry: "never" }, "Nothing changed. This account cannot enter the jam right now, so the entry stays withdrawn. Write to team@opengame.io if you think that is wrong.", 403),
   // A cron route refusing the private setup's clock because this process is not the
   // internal one (lib/platform/internal-clock.ts). Only the bridge ever reads it; a row

@@ -103,6 +103,7 @@ test("the server's refusal is printed in its words, with the shared table's exit
     for (const [status, body, code, exit] of [
       [409, { error: "at_entry_limit", message: "You already have the most entries this jam takes. Withdraw one on your jam entries page before entering another game.", retry: "after-fix" }, "at_entry_limit", 2],
       [409, { error: "reenter_closed", message: "Nothing changed. That jam is not taking entries, so the entry stays withdrawn. Write to team@opengame.io if you need it back in.", retry: "never" }, "reenter_closed", 2],
+      [409, { error: "jam_entry_review_open", message: "Another deployment of this game is already in review, so this entry stays withdrawn.", retry: "after-fix" }, "jam_entry_review_open", 2],
       [404, { error: "jam_entry_not_found", message: "This game has no withdrawn jam entry to put back.", retry: "never" }, "jam_entry_not_found", 2],
       [403, { error: "jam_entry_held", message: "Nothing changed. This account cannot enter the jam right now, so the entry stays withdrawn. Write to team@opengame.io if you think that is wrong.", retry: "never" }, "jam_entry_held", 3],
     ] as const) {

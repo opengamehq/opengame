@@ -144,7 +144,13 @@ const FORMAT_NAME: Record<string, string> = {
   gif: "GIF",
   heic: "HEIC",
   avi: "AVI",
+  avif_animated: "animated AVIF",
+  webp_animated: "animated WebP",
+  apng: "animated PNG",
 };
+
+/** Formats that are a refused animation of an accepted still format. */
+const ANIMATED = new Set(["avif_animated", "webp_animated", "apng"]);
 
 /** "PNG, JPEG, WebP or AVIF". */
 export function formatList(formats: readonly string[]): string {
@@ -219,6 +225,12 @@ export function galleryProblem(
 
   switch (code) {
     case "media.format": {
+      if (facts.format && ANIMATED.has(facts.format)) {
+        return say(
+          `This is an ${FORMAT_NAME[facts.format]} file. ${noun} need to be a still image: ${formatList(slotFormats(slot))}.`,
+          "Export one frame as a still image and add it again.",
+        );
+      }
       const found = facts.format ? FORMAT_NAME[facts.format] ?? facts.format.toUpperCase() : null;
       return say(
         `${found ? `This is ${/^[AEFHILMNORSX]/.test(found) ? "an" : "a"} ${found} file. ` : "We could not tell what kind of file this is. "}${noun} can be ${formatList(slotFormats(slot))}.`,

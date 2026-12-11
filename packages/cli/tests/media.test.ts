@@ -53,6 +53,26 @@ test("a WebM gives its frame rate from DefaultDuration, a QuickTime brand reads 
   assert.equal(sniffFormat(new Uint8Array(32)), "");
 });
 
+test("an animated AVIF, WebP or PNG reads as animated, so the review's still-image refusal is said before the upload", () => {
+  const chars = (text: string) => [...text].map(char => char.charCodeAt(0));
+  const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const le32 = (n: number) => be32(n).reverse();
+  const zeros = (n: number) => new Array<number>(n).fill(0);
+  const box = (type: string, body: number[]) => [...be32(8 + body.length), ...chars(type), ...body];
+  /* Pillow's animated AVIF: major brand avis. A still has avif, or mif1 with avif among its brands. */
+  assert.equal(sniffFormat(Uint8Array.from(box("ftyp", [...chars("avis"), 0, 0, 0, 0, ...chars("avifavismsf1iso8mif1miaf")]))), "avif_animated");
+  assert.equal(sniffFormat(Uint8Array.from(box("ftyp", [...chars("msf1"), 0, 0, 0, 0, ...chars("avismsf1")]))), "avif_animated");
+  assert.equal(sniffFormat(Uint8Array.from(box("ftyp", [...chars("avif"), 0, 0, 0, 0, ...chars("avifmif1miaf")]))), "avif");
+  assert.equal(sniffFormat(Uint8Array.from(box("ftyp", [...chars("mif1"), 0, 0, 0, 0, ...chars("mif1avif")]))), "avif");
+  const vp8x = (flags: number) => Uint8Array.from([...chars("RIFF"), 0, 0, 0, 0, ...chars("WEBPVP8X"), ...le32(10), flags, ...zeros(9)]);
+  assert.equal(sniffFormat(vp8x(0x02)), "webp_animated");
+  assert.equal(sniffFormat(vp8x(0x10)), "webp");
+  const ihdr = [0x89, ...chars("PNG"), 0x0d, 0x0a, 0x1a, 0x0a, ...be32(13), ...chars("IHDR"), ...be32(1920), ...be32(1080), 8, 6, 0, 0, 0, ...zeros(4)];
+  assert.equal(sniffFormat(Uint8Array.from([...ihdr, ...be32(8), ...chars("acTL"), ...be32(3), ...zeros(4), ...zeros(4)])), "apng");
+  assert.equal(sniffFormat(Uint8Array.from([...ihdr, ...be32(0), ...chars("IDAT"), ...zeros(4), ...be32(8), ...chars("acTL")])), "png");
+  assert.equal(sniffFormat(png(1920, 1080)), "png");
+});
+
 /* ------------------------------------------------------------------ the stand-in */
 
 type Verdict = "live" | "refused" | "checking" | "unavailable";

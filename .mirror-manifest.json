@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "097ee4b00a740a3425132565ff3c6204bf817106"
+    "commit": "6810cbed386c5e7f8546799cf06404e7f464d255"
   },
-  "digest": "648b8638bd27f6ef69402a7fef40924121d5076c16ccdedf77d1a788cc5a9ce3",
+  "digest": "5e562eb4576156d8d553d88a96d984e13b20d2ee66d752cdbb6a2ac2caf656ce",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -177,8 +177,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1769757,
-      "sha256": "5f9b6c60c25cb5c2d7c60abd91deb57a9208faa1e5cb35d977b56d335d2b1c73",
+      "bytes": 1769782,
+      "sha256": "85c0f38636e287318cf4b35b01afda551bedf610be8bb75ea90db22dc3b26cf8",
       "executable": false
     },
     {
@@ -3387,8 +3387,8 @@
     },
     {
       "path": "packages/shared/src/gallery.ts",
-      "bytes": 16720,
-      "sha256": "b2d5493c551c6d85a6bae0dc5d71ba64b40a9cda0dc6d5028e033ef984011a72",
+      "bytes": 17168,
+      "sha256": "a3f5dd3f3ea60f0744ccdbf6fd3125a4f1c6abc050bdb79a0020d31bc48d0137",
       "executable": false
     },
     {

@@ -269,7 +269,7 @@ export function galleryProblem(
       );
     case "media.fps":
       return say(
-        `This video plays at ${Math.round(facts.fps ?? 0)} fps. Gallery videos need ${v.fpsMin} to ${v.fpsMax} fps.`,
+        `This video plays at ${Math.round(facts.fps ?? 0)} fps. Gallery videos need ${v.fpsMin} fps or more.`,
         `Export at ${v.fpsMin} fps or more and add it again.`,
       );
     case "media.unreadable":
@@ -374,7 +374,12 @@ export function checkMedia(slot: GallerySlot, facts: MediaFacts): GalleryProblem
     if (facts.durationMs > v.secondsMax * 1000 + 499) return galleryProblem("media.too_long", slot, facts);
     if (facts.durationMs < v.secondsMin * 1000 - 499) return galleryProblem("media.too_short", slot, facts);
     /* 23.976 is 24 to everybody who exports it; 59.94 is 60. */
-    if (facts.fps < v.fpsMin - 0.1 || facts.fps > v.fpsMax + 0.1) return galleryProblem("media.fps", slot, facts);
+    /* A floor and no ceiling: `fpsMax` is the most the gallery plays, and the review encodes a
+       faster source down to it (video_review.output_fps). Until 12 Dec 2026 it was also a
+       refusal, so a 60 fps OpenGame recording, whose variable timestamps average a hair over 60
+       (OG Warfare's "Jungle and Hijacked" measured 60.28), was refused as damaged when its
+       creator featured it, from a review that would have written it at 60 anyway. */
+    if (facts.fps < v.fpsMin - 0.1) return galleryProblem("media.fps", slot, facts);
   }
   return null;
 }
@@ -385,7 +390,7 @@ export function specLine(slot: GallerySlot): string {
   const i = GALLERY.image;
   switch (slot) {
     case "video":
-      return `16:9, ${px(v.minWidth, v.minHeight)} or more, ${v.fpsMin} to ${v.fpsMax} fps, ${v.secondsMin} to ${v.secondsMax} seconds. ${formatList(v.containers)}, up to ${megabytes(v.bytesMax)}.`;
+      return `16:9, ${px(v.minWidth, v.minHeight)} or more, ${v.fpsMin} fps or more (played at up to ${v.fpsMax}), ${v.secondsMin} to ${v.secondsMax} seconds. ${formatList(v.containers)}, up to ${megabytes(v.bytesMax)}.`;
     case "image":
       return `16:9, ${px(i.minWidth, i.minHeight)} to ${px(i.maxWidth, i.maxHeight)}. ${formatList(i.formats)}, up to ${megabytes(i.bytesMax)}.`;
     case "banner": {

@@ -30,6 +30,7 @@ import { CLI_VERSION, olderThan } from "./version";
 import type { PackagingReceipt } from "./packaging-receipt";
 import { showAllowance } from "./allowance";
 import { syncAchievements } from "./achievements";
+import { linkFromManifest, manifestRelated } from "./related";
 import { filesFromArchive, uploadMissingFiles } from "./incremental";
 import { uploadArchiveParts, type ArchiveSource } from "./archive-parts";
 import { descriptorReaderAvailable, safeReadFile } from "./safe-fs";
@@ -951,6 +952,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
   if (command === "deploy" && kinds.length > 1) throw new CliError("conflicting_flags", `A version is one of major, minor or patch, not ${kinds.map(kind => `--${kind}`).join(" and ")}. Pass one of them.`, 2);
   let release: "major" | "minor" | "patch" | undefined = command !== "deploy" ? undefined : kinds[0];
   const api = new Api();
+  /* opengame.json's related games, linked beside the deploy's checks (below), and waited for
+     before the deploy says anything final, so no request outlives the command. */
+  let linking: Promise<void> | null = null;
   try {
     if (command === "deploy") {
       const initialized = await ensureDeployManifest(root, flags, output);
@@ -1012,6 +1016,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           const watched = flags.watch ? await watch(api, token, latest, output, ours, timeout) : { op: latest, timedOut: false };
           // This checkout's own deploy: save its achievements if the deploy that made it could not.
           if (ours) await syncAchievements(api, token, root, watched.op, state.deploy!.request.manifest.achievements, output);
+          // And link the related games its opengame.json lists, which a plain first deploy could not:
+          // OpenGame names a new game only once its checks start (review of #2868).
+          if (ours) await linkPending(api, token, root, watched.op, output);
           const review = watched.op.state === "ready" ? await follow(true) : game.submission;
           await report(watched.op, command, api, output, { resumable: false, timedOut: watched.timedOut, title: game.title, arrive: latest.state !== "ready",
             ...(game.submission !== undefined ? { review } : {}) });
@@ -1031,6 +1038,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       if (flags.watch) await output.face();
       const watched = flags.watch ? await watch(api, token, op, output, persist, timeout) : { op, timedOut: false };
       await syncAchievements(api, token, root, watched.op, state.deploy.request.manifest.achievements, output);
+      await linkPending(api, token, root, watched.op, output);
       // The arrival plays once, when this command saw the preview become ready.
       await report(watched.op, command, api, output, { timedOut: watched.timedOut, title: state.deploy.request.manifest.title, kind: state.deploy.request.manifest, arrive: op.state !== "ready" });
       return;
@@ -1065,6 +1073,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        replace the saved deploy in that time; a round resumes only the deploy this run started
        (Greptile on opengamehq/opengame#20), and stops when that is gone. */
     let ownKey: string | undefined;
+    /* The related list of the opengame.json this run packed, which the request never carries
+       (withoutCover); null when this run resumed a saved deploy and packed nothing. */
+    let fileRelated: string[] | undefined | null = null;
     const upload = (restarted: boolean, pinned?: string) => withProject(root, api.origin, async (state, save) => {
       // Keep the exact checked bytes for this attempt. The disk copy remains
       // necessary for another process to resume, but re-reading and hashing it
@@ -1148,6 +1159,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       }
       if (!resume) {
         const { manifest, archive } = prepared!;
+        fileRelated = manifest.related;
         await timed("cache", () => cacheArchive(root, archive.sha256, archive, archive.packaging));
         freshArchive = { file: join(root, ".opengame", `${archive.sha256}.zip`), byteSize: archive.byteSize, sha256: archive.sha256, blocks: archive.blocks };
         /* An archive that goes in one PUT, or by the file transport, is small, and is kept
@@ -1431,6 +1443,13 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     }
     let op = result.op;
     let timedOut = false;
+    /* A new game is linked to the games opengame.json lists once its id is known, before anything
+       is live: the first upload of OG Warfare links it to OG Snipes, and each shows on the other's
+       page once both are live. Only for a game not live with no links yet, and never a reason
+       to fail the deploy (linkFromManifest). Started here and waited for after the checks, so
+       its two requests cost a deploy no time. */
+    const wantedRelated = fileRelated !== null ? fileRelated : await manifestRelated(root).catch(() => undefined);
+    if (wantedRelated && op.gameId) linking = linkFromManifest(api, token, op.gameId, wantedRelated, output);
     /* Returning here is the default, since 28 Oct 2026. The checks run on our side whether or
        not a terminal waits, and with uploads up to 500 MB the scan alone ran past the five
        minute watch, so a plain deploy held the session for that long and then exited 5 with
@@ -1441,6 +1460,15 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       if (!output.json) output.emit({ type: "notice", code: "deployment_follow", message: `Follow along at ${deploymentUrl(api, op.id)}` });
       ({ op, timedOut } = await timed("watch", () => watch(api, token, op, output, persist, timeout)));
       if (!output.json) output.emit({ type: "progress", stage: "deployment", message: terminalDeploymentChecklist({ state: op.state, stage: op.progress?.code, checks: op.checks }) });
+    }
+    /* A server that names the game only once the checks start gives the id here instead. */
+    if (!linking && wantedRelated && op.gameId) linking = linkFromManifest(api, token, op.gameId, wantedRelated, output);
+    await linking;
+    /* A new game has no id until its checks start, which a plain deploy does not wait for, so the
+       file's list is linked by the next opengame status or publish from this folder (review of
+       #2868: a plain first deploy used to drop it without a word). */
+    if (wantedRelated?.length && !op.gameId) {
+      output.emit({ type: "notice", code: "related_pending", message: "The related games in opengame.json are linked once OpenGame has named this game. Run opengame status in this folder in a minute, or deploy with --wait." });
     }
     if (op.state !== "failed" && op.state !== "expired") await reviewContinues(api, token, root, op, output);
     await syncAchievements(api, token, root, op, result.achievements, output);
@@ -1462,7 +1490,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       return;
     }
     await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, noReviewSaid: reviewSaid, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
-  } finally { await api.close(); }
+  } finally { await linking?.catch(() => {}); await api.close(); }
 }
 
 /** A new release does not replace one already submitted. Say so when this folder has a
@@ -1539,4 +1567,16 @@ function reviewSummary(review: Submission, newest: string | null) {
   return { state: review.state, label: RELEASE_STATUS[submissionStatus(review)].label, done: !open, next,
     ...(review.certifyUrl && (review.state === "needs_certification" || review.state === "awaiting_details" || open) ? { url: review.certifyUrl } : {}),
     ...(review.hold ? { hold: review.hold } : {}), message };
+}
+
+/**
+ * The related games opengame.json lists, linked for this checkout's own deploy once OpenGame has
+ * named its game (`linkFromManifest`, under the deploy's rule: a game not live with no links yet).
+ * `opengame status` calls it, since a plain first deploy returns before the game has an id. A
+ * folder whose file lists none, or a deploy still unnamed, costs nothing.
+ */
+async function linkPending(api: Api, token: string, root: string, op: Operation, output: Output): Promise<void> {
+  if (!op.gameId) return;
+  const wanted = await manifestRelated(root).catch(() => undefined);
+  if (wanted?.length) await linkFromManifest(api, token, op.gameId, wanted, output);
 }

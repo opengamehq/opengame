@@ -135,6 +135,7 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "subgenre", type: "string", description: "A subgenre slug under that genre, or none." },
     { name: "controller", type: "string", values: ["yes", "no"], description: "Whether the game supports a gamepad." },
     ...playersFlags("Without it, what opengame.json said, or review's reading when it left players to Auto. "),
+    { name: "related", type: "string", description: `Your other games to show on this game's page under Related games, separated by commas, each by its slug, public id or address, as in --related og-snipes,og-shotguns. Up to ${LIMITS.catalogue.relatedGamesMax}. Without it, the related list in opengame.json when this folder's game is published; without that, the game's links stay as they are.` },
     ...publishFlags(""), stdin, json],
     examples: ["opengame publish", "opengame publish --wait --json", "opengame publish --description \"Race the rain to the river before the rising water closes every road home.\" --genre racing-sports --json",
       "opengame publish --track rpg --models claude,fal --sponsor fal --sponsor-email fal=you@example.com --json"] },
@@ -186,6 +187,11 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "clear-models", type: "boolean", description: "Empty the Made with list. Not for a jam entry, which needs at least one." },
     bannerStyleFlag("How the game's banner is drawn. On a published game the banner is redrawn in the new style in a few minutes, and the current one stays until then. "), stdin, json],
     examples: ["opengame details", "opengame details --title \"Tide runner\" --tagline \"Race the rain to the river.\" --json", "opengame details --models gemini,claude-code --json", "opengame details --banner-style classic --json"] },
+  related: { args: "[add|remove|set|clear] [game...]", description: `The linked game's related games, each shown on the other's page: list them, or add, remove, set or clear them, up to ${LIMITS.catalogue.relatedGamesMax}, by slug, public id or address. --sync applies related from opengame.json. Changing them needs submit.`, flags: [
+    { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
+    { name: "sync", type: "boolean", description: "Make the website's related games match the related list in opengame.json. With no list in the file, nothing changes." },
+    { name: "yes", type: "boolean", description: "Clear a live game's related games without the question a person is asked. Required for agents and scripts." }, stdin, json],
+    examples: ["opengame related", "opengame related add og-snipes --json", "opengame related remove og-snipes", "opengame related set og-snipes og-shotguns --json", "opengame related --sync --json", "opengame related clear --yes --json"] },
   handle: { args: "<name>", description: "Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings.", flags: [
     { name: "yes", type: "boolean", description: "Rename without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame handle stormcaller", "opengame handle stormcaller --yes --json"] },
@@ -333,9 +339,9 @@ const LOCAL_BEFORE_LAUNCH = new Set(["init", "check"]);
 const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 /** Commands that work on a game's folder, which they find from the one they are given (projectFor). */
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
-  "media", "banner", "share-image", "updates"]);
+  "media", "banner", "share-image", "updates", "related"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
@@ -642,6 +648,7 @@ async function main() {
   if (command === "updates") { await (await import("./updates")).updatesCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "banner") { await (await import("./banner")).bannerCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "share-image") { await (await import("./share-image")).shareImageCommand(positional[0], positional.slice(1), root, flags, output); return; }
+  if (command === "related") { await (await import("./related")).relatedCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "handle") { await (await import("./edits")).handleCommand(positional[0], flags, output); return; }
   if (command === "unpublish" || command === "restore") { await (await import("./take-down")).takeDownCommand(command, root, flags, output); return; }
   if (command === "releases" || command === "rollback") { await (await import("./releases")).releasesCommand(command, root, command === "rollback" ? positional[0] : undefined, flags, output); return; }

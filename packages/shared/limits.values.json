@@ -24,7 +24,8 @@
   },
   "catalogue": {
     "searchTagsMax": 12,
-    "searchTagCharsMax": 60
+    "searchTagCharsMax": 60,
+    "relatedGamesMax": 8
   },
   "viewports": [
     {
@@ -2528,9 +2529,9 @@
     "sdk": {
       "handshakeTimeoutMs": 4000,
       "handshakeRetryMs": 500,
-      "coreGzipBytesMax": 17160,
+      "coreGzipBytesMax": 17580,
       "bridgeGzipBytesMax": 71680,
-      "adapterGzipBytesMax": 18390,
+      "adapterGzipBytesMax": 18810,
       "avatarGzipBytesMax": 3072,
       "radioGzipBytesMax": 8192,
       "radio": {

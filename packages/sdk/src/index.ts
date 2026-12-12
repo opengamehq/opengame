@@ -33,7 +33,11 @@ declare const __SDK_CONFIG__: {
   version: string; handshakeTimeoutMs: number; sessionPendingTimeoutMs: number; eventBatchMs: number; eventsPerMinute: number;
   eventNameMax: number; eventBytesMax: number; eventKeys: readonly string[]; eventsApiOrigin: string;
 };
-export type Capability = 'identity' | 'leaderboards' | 'analytics' | 'external-links' | 'avatar';
+export type Capability = 'identity' | 'leaderboards' | 'analytics' | 'external-links' | 'avatar' | 'related-games';
+/** One of the games this game's creator linked it to on OpenGame, as `og.related()` lists it.
+ * `coverUrl` is an image to draw, or null. There is no page address: `og.openRelated(publicId)`
+ * asks OpenGame to take the player there. */
+export type RelatedGame = Readonly<{ publicId: string; title: string; tagline: string | null; coverUrl: string | null }>;
 /** Current connection state and services available to this game. Check
  * `capabilities` before using a service; previews can have fewer services. */
 export type Environment = Readonly<{ embedded: boolean; connected: boolean; preview: boolean; sdkVersion: string; capabilities: readonly Capability[] }>;
@@ -48,7 +52,7 @@ export type Player = Readonly<{ id: string | null; handle: string | null; ogNumb
 export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string; reason?: string };
 type Listener<T> = (value: T) => void;
 const hostedParents = __SDK_CONFIG__.parentOrigins;
-const capabilityNames = new Set<Capability>(['identity', 'leaderboards', 'analytics', 'external-links', 'avatar']);
+const capabilityNames = new Set<Capability>(['identity', 'leaderboards', 'analytics', 'external-links', 'avatar', 'related-games']);
 const emptyPlayer: Player = Object.freeze({ id: null, handle: null, ogNumber: null, signedIn: false });
 const loopback = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 /** Local identities. The guest has no handle, as a hosted guest has none. */
@@ -113,6 +117,21 @@ function readPlayer(value: unknown, allowAvatar = false): Player | null {
     !(p.ogNumber === null || (Number.isSafeInteger(p.ogNumber) && Number(p.ogNumber) > 0))) return null;
   const avatar = allowAvatar && p.signedIn ? readAvatar(p.avatar, p.character) : null;
   return Object.freeze({ id: p.id, handle: p.handle as string | null, ogNumber: p.ogNumber as number | null, signedIn: p.signedIn, ...(avatar ? { avatar } : {}) });
+}
+/** A game's public id, as the page's `/g/<id>` address carries it. */
+const publicIdPattern = /^[a-z0-9]{6,16}$/;
+/* The page is trusted by now (origin and source), and its list is still read field by field,
+   so a page from another version can never hand a game something the type does not promise. */
+function readRelated(value: unknown): readonly RelatedGame[] | null {
+  if (!Array.isArray(value)) return null;
+  const games: RelatedGame[] = [];
+  for (const game of value) {
+    const { publicId, title, tagline, coverUrl } = game ?? {};
+    if (typeof publicId !== 'string' || !publicIdPattern.test(publicId) || typeof title !== 'string' || !(tagline === null || typeof tagline === 'string') ||
+      !(coverUrl === null || typeof coverUrl === 'string' && /^https?:\/\//.test(coverUrl))) return null;
+    games.push(Object.freeze({ publicId, title, tagline, coverUrl }));
+  }
+  return Object.freeze(games);
 }
 
 let greeted = false;
@@ -308,6 +327,51 @@ class Client {
       if (!sent.ok) finish(sent);
     });
   }
+
+  /** The games this game's creator linked it to, as its OpenGame game page lists them:
+   * published and listed ones only, in the page's order. Waits for `init`. An empty list in
+   * the local mock; `unavailable` anywhere the page does not offer them (the embed player,
+   * previews, review), so check `capabilities` for `related-games` before showing an offer. */
+  async related(): Promise<Result<readonly RelatedGame[]>> {
+    await this.init();
+    if (this.localMode) return { ok: true, value: Object.freeze([]) };
+    const reply = await this.ask({ type: 'related' });
+    if (!reply.ok) return reply;
+    const games = readRelated(reply.value);
+    return games ? { ok: true, value: games } : { ok: false, error: 'invalid_response' };
+  }
+  /** Ask OpenGame to take the player to one of `related()`'s games, by its `publicId`. Call
+   * directly from a click or key handler. The page names the game in its own dialog, and the
+   * player chooses Go or Keep playing there, as for `openLink`. The page goes only to a game on
+   * its own list, and resolves `ok` just before it leaves this one, so save first; Keep playing
+   * resolves `cancelled`. */
+  openRelated(publicId: string): Promise<Result> {
+    return this.ask({ type: 'open-related', publicId }, typeof publicId !== 'string' || !publicIdPattern.test(publicId) ? 'invalid_request'
+      : this.win?.navigator.userActivation?.isActive ? '' : 'gesture_required', __SDK_CONFIG__.externalLinkConfirmationMs + __SDK_CONFIG__.handshakeRetryMs)
+      .then(reply => reply.ok ? { ok: true, value: undefined } : reply);
+  }
+  /* One question to the page about its related games, answered on a port of its own as
+     open-link's is, so no other window's message can stand in for the reply. */
+  private readonly asks = new Set<(result: Result<unknown>) => void>();
+  private ask(message: Record<string, unknown>, refusal = '', wait = __SDK_CONFIG__.handshakeTimeoutMs): Promise<Result<unknown>> {
+    if (this.disposed) return Promise.resolve({ ok: false, error: 'disposed' });
+    if (!this.capabilities.includes('related-games') || !this.parentOrigin) return Promise.resolve({ ok: false, error: 'unavailable' });
+    if (refusal) return Promise.resolve({ ok: false, error: refusal });
+    return new Promise(resolve => {
+      const { port1, port2 } = new MessageChannel();
+      const finish = (result: Result<unknown>) => { clearTimeout(timer); port1.close(); this.asks.delete(finish); resolve(result); };
+      // Opening one waits on the player's answer in the page's dialog, as openLink's does.
+      const timer = setTimeout(() => finish({ ok: false, error: 'timeout' }), wait);
+      this.asks.add(finish);
+      port1.onmessage = ({ data }) => {
+        if (data?.og === 1 && data.type === message.type && typeof data.ok === 'boolean')
+          finish(data.ok ? { ok: true, value: data.games } : { ok: false, error: typeof data.error === 'string' ? data.error : 'invalid_response' });
+      };
+      const sent = this.send(message, [port2]);
+      if (!sent.ok) finish(sent);
+    });
+  }
+  private endAsks(error: string) { for (const finish of this.asks) finish({ ok: false, error }); }
 
   /** @internal Human waiting under the warm poster has no network deadline. */
   waitForPlay(signal?: AbortSignal): Promise<Result> {
@@ -520,6 +584,7 @@ class Client {
         : JSON.stringify(['token', data.token, preview]);
       // Capability removal first, so a pending request reports why it ended.
       if (!available.includes('external-links')) this.cancelLink?.('unavailable');
+      if (!available.includes('related-games')) this.endAsks('unavailable');
       if (this.localMode || account !== this.account) {
         this.cancelLink?.('session_changed');
         this.finishPlayWaiters({ ok: false, error: 'session_changed' });
@@ -714,6 +779,7 @@ class Client {
   dispose(): void {
     if (this.disposed) return;
     this.cancelLink?.('disposed');
+    this.endAsks('disposed');
     this.finishPlayWaiters({ ok: false, error: 'disposed' });
     this.flush(); this.events = []; this.disposed = true; this.sessionGeneration++; this.sessionToken = null; this.boards.cancel("disposed"); this.finish(); clearInterval(this.batchTimer); clearInterval(this.readyRetry); clearTimeout(this.readyDeadline);
     this.win?.removeEventListener('message', this.receive);

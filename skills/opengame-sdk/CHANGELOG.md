@@ -1,5 +1,9 @@
 # opengame-sdk changelog
 
+## 1.0.20
+
+`og.related()` and `og.openRelated(publicId)`: the creator's other games they linked under Related games, and a way to take the player to one after the page asks. (11 Dec 2026)
+
 ## 1.0.19
 
 Saves: progress lives in `localStorage` or IndexedDB on the game's origin and carries over to each new version under one fixed key. A private preview starts empty, so check saves on the published game. (11 Dec 2026)

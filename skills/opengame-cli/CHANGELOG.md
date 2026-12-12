@@ -1,5 +1,9 @@
 # opengame-cli changelog
 
+## 1.9.8
+
+`opengame related` links a game to the person's other games, shown on each other's pages under Related games; `related` in opengame.json is linked by a new game's first deploy or by `opengame related --sync`. (11 Dec 2026)
+
 ## 1.9.7
 
 `opengame updates` reads and keeps a game's Updates tab: list the entries with their ids and release numbers, show one, edit a title or notes, leave a post, or delete one. An edit or delete of an entry that changed since your last read is refused with the newer text (`update_changed_since_read`); `--force` replaces it. Needs CLI 0.13.19. (11 Dec 2026)

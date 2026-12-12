@@ -10,6 +10,7 @@ import { activeToken } from "./credentials";
 import { withProject } from "./project";
 import { readGame, refuseRemoved } from "./games";
 import { CliError, Output } from "./output";
+import { readRelated, sameRelated } from "./related";
 
 async function readLocal(path: string): Promise<string | null> {
   let file;
@@ -51,7 +52,11 @@ export async function pullCommand(root: string, flags: Record<string, string | b
       let local: Record<string, unknown>;
       try { local = previous === null ? {} : JSON.parse(previous); if (!local || typeof local !== "object" || Array.isArray(local)) throw new Error(); }
       catch { throw new CliError("manifest_invalid", "opengame.json is not a JSON object. Fix it before pulling."); }
-      const parsed = gameMetadataSnapshotSchema.safeParse(await api.json(`/api/v1/games/${state.gameId}/metadata`, { token }));
+      /* The game's related games come down beside its words, as slugs. A server before the route,
+         or a token that cannot read them, leaves the file's list as it was. */
+      const [snapshotRaw, related] = await Promise.all([api.json(`/api/v1/games/${state.gameId}/metadata`, { token }),
+        readRelated(api, token, state.gameId).catch(() => null)]);
+      const parsed = gameMetadataSnapshotSchema.safeParse(snapshotRaw);
       if (!parsed.success || parsed.data.gameId !== state.gameId) throw new CliError("invalid_response", "The website metadata could not be read. Try again.", 5);
       const snapshot = parsed.data;
       if (Object.keys(snapshot.compatibility).length) throw new CliError("metadata_conversion_required", "This game's current settings cannot be represented in opengame.json. Review your local settings and use deploy --metadata=local to convert them.");
@@ -64,7 +69,7 @@ export async function pullCommand(root: string, flags: Record<string, string | b
          playersSchema): set aside while the two are checked as one manifest, then written back
          as `players` when the website says how the game is played, and kept as it was when the
          website says nothing of it. */
-      const { players: localPlayers, ...rest } = local;
+      const { players: localPlayers, related: localRelated, ...rest } = local;
       const merged = manifestSchema.safeParse({ ...Object.fromEntries(Object.entries(rest).filter(([key]) => !METADATA_FIELDS.includes(key as typeof METADATA_FIELDS[number]))), ...metadata });
       if (!merged.success) {
         /* A multiplayer game whose player count opengame.json cannot hold (none recorded, or
@@ -82,8 +87,16 @@ export async function pullCommand(root: string, flags: Record<string, string | b
         throw new CliError("manifest_invalid", "The website metadata and local build settings do not form a valid manifest. Check build, sdk and controls in opengame.json, then pull again.");
       }
       const { multiplayer, ...pulled } = merged.data;
-      const next: Omit<GameManifest, "multiplayer"> & { players?: unknown } = multiplayer ? { ...pulled, players: multiplayerToPlayers(multiplayer) }
+      const next: Omit<GameManifest, "multiplayer" | "related"> & { players?: unknown; related?: unknown } = multiplayer ? { ...pulled, players: multiplayerToPlayers(multiplayer) }
         : localPlayers !== undefined ? { ...pulled, players: localPlayers } : pulled;
+      /* `related` becomes the slugs of the games the website links. A file that already names
+         them, by any of their names, is left exactly as it was. A website with no links leaves the
+         file's list too: it is what the first deploy links, and a token that could not link it
+         then (deploy only) is no reason to lose it; opengame related --sync applies it. */
+      const fileRelated = Array.isArray(localRelated) && localRelated.every(name => typeof name === "string") ? localRelated as string[] : null;
+      const known = related ? [...related.related, ...(related.choices ?? [])] : [];
+      if (related?.related.length && !(fileRelated && sameRelated(related.related, known, fileRelated))) next.related = related.related.map(game => game.slug || game.publicId);
+      else if (localRelated !== undefined) next.related = localRelated;
       /* Nothing about a cover comes down any more. Until 30 Oct 2026 this downloaded the
          website's cover into opengame-assets/ and wrote its path into the file; OpenGame
          now makes the cover after approval, so there is nothing of the creator's to bring
@@ -93,7 +106,7 @@ export async function pullCommand(root: string, flags: Record<string, string | b
       // The file's players as the website would say them, whichever word the file used.
       const wasPlayers = localPlayers !== undefined ? playersSchema.safeParse(localPlayers).data ?? localPlayers
         : manifestSchema.shape.multiplayer.safeParse(local.multiplayer).data ? multiplayerToPlayers(manifestSchema.shape.multiplayer.parse(local.multiplayer)!) : undefined;
-      const changes = [...METADATA_FIELDS.filter(key => key !== "multiplayer"), "players" as const]
+      const changes = [...METADATA_FIELDS.filter(key => key !== "multiplayer"), "players" as const, "related" as const]
         .filter(key => JSON.stringify(key === "players" ? wasPlayers : local[key]) !== JSON.stringify((next as Record<string, unknown>)[key]));
       if (previous !== null && changes.length) await atomicWrite(join(base, ".opengame", "manifest-before-pull.json"), previous);
       // The file is first: an interrupted state write leaves an older revision,

@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.34
+
+Carries `opengame-cli` 1.9.8, `opengame-deploy` 1.1.27 and `opengame-sdk` 1.0.20: `opengame related`, `related` in opengame.json, and `og.related()`. (11 Dec 2026)
+
 ## 1.0.33
 
 Carries `opengame-cli` 1.9.7 and `opengame-deploy` 1.1.26: `opengame updates` keeps a game's Updates tab from the terminal, and refuses an edit of an entry that changed since your last read. (11 Dec 2026)

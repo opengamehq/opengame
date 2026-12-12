@@ -15,6 +15,7 @@
     "analytics.windowSettleHours",
     "analytics.windowsFromDay",
     "bundle",
+    "catalogue.relatedGamesMax",
     "catalogue.searchTagCharsMax",
     "catalogue.searchTagsMax",
     "checks",

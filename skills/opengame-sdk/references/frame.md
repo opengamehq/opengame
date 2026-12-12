@@ -105,3 +105,21 @@ creditsButton.addEventListener('click', async () => {
 Call it directly from the click or key handler, or it answers `gesture_required`. A
 host on OpenGame's list of refused services answers `invalid_request`, as a malformed
 address does. `window.open` and links with a target do nothing in the frame.
+
+## Your other games
+
+On its own page a game can offer the creator's other games they linked under Related games,
+and take the player to one. The page answers from its own list, and only for a game on it:
+
+```js
+const related = await og.related()
+if (related.ok) showMoreGames(related.value)    // { publicId, title, tagline, coverUrl }[]
+moreButton.addEventListener('click', async () => {
+  const opened = await og.openRelated(related.value[0].publicId)
+  if (!opened.ok && opened.error !== 'cancelled') showMessage(opened.reason ?? opened.error)
+})
+```
+
+Both answer `unavailable` anywhere but the game's page on opengame.io (and an empty list
+under `opengame dev`). `openRelated` asks the page, which shows "Go to <title>?" and moves
+only on the player's own press there, so call it from a click or key handler.

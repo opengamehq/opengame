@@ -68,7 +68,7 @@ same build still plays.
 | `await og.init(options?)` | Handshakes with the page. Resolves within the shared timeout embedded, at once standalone. Calling it twice returns the same promise. |
 | `og.ready()` | The first playable frame. Idempotent. Time to playable is measured from it. |
 | `og.env` | `{ embedded, connected, preview, sdkVersion, capabilities }`. `preview` is a private release. |
-| `og.capabilities` | What the page offers this game: some of `identity`, `leaderboards`, `analytics`, `external-links`, `avatar`. Check before showing a feature. |
+| `og.capabilities` | What the page offers this game: some of `identity`, `leaderboards`, `analytics`, `external-links`, `avatar`, `related-games`. Check before showing a feature. |
 | `og.onPause(fn)` | `true` while the tab is hidden or the page has rested the game. |
 | `og.audio.onHostMute(fn)`, `og.audio.muted` | The page's mute button, and silence before Play. |
 | `og.fullscreen.request()`, `.onChange(fn)`, `.active` | Ask the page for fullscreen, from a player gesture. Keep a pause menu that does not depend on Escape. |
@@ -277,6 +277,30 @@ The promise resolves after confirmation, cancellation or a fixed deadline. It al
 with an error when the page changes account, withdraws the capability or the client is
 disposed. The capability is available only in a parent that renders this confirmation;
 standalone local mode does not simulate browser navigation.
+
+## Related games
+
+A creator can link their games to each other on OpenGame, and each game's page lists the
+others under Related games. A game can offer them too. Check for `related-games` in
+`og.capabilities`: only a game's own page on opengame.io offers it, so the embed player,
+a private preview and review answer `unavailable`.
+
+```js
+const related = await og.related();
+if (related.ok) for (const game of related.value) {
+  addOffer(game.title, game.tagline, game.coverUrl, () => og.openRelated(game.publicId));
+}
+```
+
+`og.related()` lists the games the page shows, published and listed ones only, each as
+`{ publicId, title, tagline, coverUrl }`; `tagline` and `coverUrl` can be `null`. It waits
+for `init`, and in the local mock it returns an empty list. `og.openRelated(publicId)`
+asks the page to open that game's page in this tab. Call it directly from a click or key
+handler. As with a link, the OpenGame page names the game in its own dialog, and the player
+chooses **Go** or **Keep playing** there; Keep playing resolves with `cancelled`. The page
+opens only a game on its own list, and refuses any other id with `invalid_request`, and a
+second request while its dialog is open with `busy`. It resolves just before the player
+leaves, so save progress first.
 
 ## Invite links
 

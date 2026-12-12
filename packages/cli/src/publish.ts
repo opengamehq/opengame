@@ -10,6 +10,7 @@ import { CliError, Output, terminalText } from "./output";
 import { noReviewOf } from "./operation";
 import { emitReview, followReview, reviewLine } from "./submit";
 import { playersFlags } from "./auto";
+import { manifestRelated, publishFromManifest, saveRelatedNames } from "./related";
 
 type Flags = Record<string, string | boolean>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,6 +25,9 @@ export interface PublishAnswers {
   players?: { mode: "single" } | { mode: "private" | "online"; min: number; max: number };
   /** How the game's house banner is drawn (22 Nov 2026). */
   bannerStyle?: BannerStyleChoice;
+  /** The creator's other games to link it to (8 Dec 2026), each by slug, public id or address:
+   * the whole set, as `opengame related set` sends it. Absent leaves the links as they are. */
+  related?: string[];
   jam?: { track: string; models: string[]; sponsors: string[]; sponsorEmails: Record<string, string>;
     /** A link to a post on X for each sponsor track that asks for one (Meshy's, 26 Nov 2026). */
     sponsorPosts: Record<string, string> } | null;
@@ -59,6 +63,12 @@ export function publishAnswers(flags: Flags): PublishAnswers {
   const players = playersFlags(flags);
   if (players !== undefined && players !== "auto") answers.players = players;
   if (flags["banner-style"] !== undefined) answers.bannerStyle = bannerStyleFlag(flags["banner-style"]);
+  if (flags.related !== undefined) {
+    const related = [...new Set(list(flags.related))];
+    if (!related.length) throw new CliError("invalid_flag", "Name your other games with --related, separated by commas, as in --related og-snipes,og-shotguns.", EXIT.input);
+    if (related.length > LIMITS.catalogue.relatedGamesMax) throw new CliError("invalid_related", `A game can be linked to up to ${LIMITS.catalogue.relatedGamesMax} related games. Name fewer with --related.`, EXIT.input);
+    answers.related = related;
+  }
   const jamFlags = ["track", "models", "sponsor", "sponsor-email", "sponsor-post"].filter(name => flags[name] !== undefined);
   if (flags["no-jam"] && jamFlags.length) throw new CliError("conflicting_flags", `Use --no-jam to publish to the gallery, or ${jamFlags.map(f => `--${f}`).join(", ")} to enter the jam, not both.`, EXIT.input);
   if (flags["no-jam"]) answers.jam = null;
@@ -133,7 +143,14 @@ export async function publishCommand(root: string, flags: Flags, output: Output)
     const requested = typeof flags.game === "string" ? flags.game : undefined;
     const id = requested ?? await linkedGameId(api, token, root);
     if (!id) throw new CliError("not_linked", "Run this in a linked folder, or name the game with opengame publish --game <id>.", EXIT.input);
-    const result = await publishGame(api, token, id, { release, answers, wait: Boolean(flags.wait), output });
+    /* Without --related, the folder's own game publishes with the list its opengame.json gives,
+       under the deploy's rule (publishFromManifest): only for a game that is not live and has no
+       links yet, so links the creator set on the Details tab are never put back by a publish.
+       Never for a game named with --game: the folder's file is about another game then. */
+    const wanted = answers.related === undefined && !requested ? await manifestRelated(root) : undefined;
+    const fromFile = wanted ? await publishFromManifest(api, token, id, wanted, output) : undefined;
+    if (fromFile) answers.related = fromFile;
+    const result = await publishGame(api, token, id, { release, answers, wait: Boolean(flags.wait), output, ...(fromFile ? { relatedFromFile: true } : {}) });
     output.emit({ type: "result", command: "publish", data: result });
   } finally { await api.close(); }
 }
@@ -221,10 +238,13 @@ function namedLine(review: Submission): string {
  * said as such (or followed, with `wait`), and never answered with the review before it.
  */
 export async function publishGame(api: Api, token: string, gameId: string, options: { release: string | null; answers: PublishAnswers; wait: boolean; output: Output; page?: string;
+  /** `answers.related` came from opengame.json, not a flag: an older server's refusal of it is a notice, not a stop. */
+  relatedFromFile?: boolean;
   /** The deploy that made `release`, when the caller has it (deploy --publish), so a release the
    *  server will not send to review is said at once rather than waited on for two minutes. */
   operationId?: string }): Promise<Published> {
-  const { answers, wait, output } = options;
+  let { answers } = options;
+  const { wait, output } = options;
   let { release, page, operationId } = options;
   const named = release !== null;
   const reviewDeadline = Date.now() + LIMITS.platform.review.decisionDeadlineSeconds * 2000;
@@ -327,12 +347,29 @@ export async function publishGame(api: Api, token: string, gameId: string, optio
   if (current.state === "awaiting_details") {
     answered = true;
     let raw: Record<string, unknown>;
-    try { raw = await api.json(`/api/v1/submissions/${encodeURIComponent(current.id)}/publish`, { token, body: answers }); }
-    catch (error) {
-      if (error instanceof ApiError && (error.status === 404 && error.code !== "submission_not_found" || error.code === "api_unavailable")) {
-        throw new CliError("publish_unavailable", `This OpenGame server cannot publish from the CLI yet. Confirm the details on the deploy's page: ${current.certifyUrl ?? current.gameUrl}`, 5, { retry: "after-fix" });
+    const send = async (body: PublishAnswers) => {
+      try { return await api.json(`/api/v1/submissions/${encodeURIComponent(current.id)}/publish`, { token, body }); }
+      catch (error) {
+        if (error instanceof ApiError && (error.status === 404 && error.code !== "submission_not_found" || error.code === "api_unavailable")) {
+          throw new CliError("publish_unavailable", `This OpenGame server cannot publish from the CLI yet. Confirm the details on the deploy's page: ${current.certifyUrl ?? current.gameUrl}`, 5, { retry: "after-fix" });
+        }
+        throw error;
       }
-      throw error;
+    };
+    try { raw = await send(answers); }
+    catch (error) {
+      if (!answers.related || !refusesRelated(error)) throw error;
+      const page = `${api.origin}/settings/games/${encodeURIComponent(current.gamePublicId)}`;
+      /* A server from before 8 Dec 2026 refuses the whole body for a field it does not know, and
+         publishes nothing. A list named with --related is the creator's ask, so it stops; one
+         read from opengame.json is sent again without it, and said. */
+      if (!options.relatedFromFile) {
+        throw new CliError("edit_unavailable", `This OpenGame server cannot link related games when publishing, so nothing was published. Publish without --related, then link them on the Details tab: ${page}`, 5, { retry: "after-fix" });
+      }
+      const { related: _related, ...rest } = answers;
+      answers = rest;
+      output.emit({ type: "notice", code: "related_not_linked", message: `This OpenGame server cannot link the related games in opengame.json when publishing, so they are not linked yet. Link them on the Details tab: ${page}` });
+      raw = await send(answers);
     }
     current = parse(raw.submission, api.origin);
   }
@@ -348,7 +385,32 @@ export async function publishGame(api: Api, token: string, gameId: string, optio
      details --banner-style` does, and only once the release is going live, so a release that
      is returned or blocked leaves the style as it was. */
   if (answers.bannerStyle && !answered) result.message += await saveBannerStyle(api, token, gameId, current.gamePublicId, answers.bannerStyle, result.message);
+  /* The same for --related: a release with no details step never carried it, so it is saved as
+     `opengame related set` saves it, once the release is going live. A list read from
+     opengame.json is not: on a game already live, the website's links stand until --sync. */
+  if (answers.related && !answered && !options.relatedFromFile && (current.state === "published" || current.state === "publishing")) {
+    result.message += await linkAfterPublish(api, token, gameId, answers.related);
+  }
   return result;
+}
+
+/** Links `related` after a publish that had no details step to carry them, and says what the
+ * game is related to now. The release is live either way, so a refusal is said beside it. */
+async function linkAfterPublish(api: Api, token: string, gameId: string, related: string[]): Promise<string> {
+  try {
+    const saved = await saveRelatedNames(api, token, gameId, related);
+    return saved.related.length ? ` Related games: ${saved.related.map(game => terminalText(game.title)).join(", ")}.` : "";
+  } catch (error) {
+    const why = error instanceof CliError ? ` ${error.message}` : "";
+    return ` The related games were not linked.${why} Run opengame related set ${related.join(" ")} --game ${gameId} to link them.`;
+  }
+}
+
+/** A server from before 8 Dec 2026 answers a publish body with `related` in it as one it cannot
+ * read, in this sentence (lib/platform/owner-publish.ts). Nothing was published. */
+function refusesRelated(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 400 && error.code === "invalid_request"
+    && typeof error.data.message === "string" && error.data.message.startsWith("The details could not be read.");
 }
 
 export const BANNER_STYLE_NAMES: Record<BannerStyleChoice, string> = { directed: "Directed", classic: "Classic" };

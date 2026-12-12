@@ -461,6 +461,84 @@ test('external link confirmation expires and capability removal cancels it', { t
   assert.equal((await revoked).error, 'unavailable'); h.og.dispose();
 });
 
+test('related games: unavailable without the capability, read on a port of their own, and checked field by field', { timeout: limits.platform.sdk.lobbyRequestTimeoutMs * 2 }, async () => {
+  const h = harness(); h.og.init();
+  h.send({ type: 'session', token: 'test-only', capabilities: ['external-links'] });
+  assert.equal((await h.og.related()).error, 'unavailable');
+  assert.equal((await h.og.openRelated('snipes0001')).error, 'unavailable');
+  assert.equal(h.messages.some(message => message.data.type === 'related' || message.data.type === 'open-related'), false);
+  h.send({ type: 'session', token: 'test-only', capabilities: ['related-games'] });
+  assert.ok(h.og.env.capabilities.includes('related-games'));
+
+  const games = [{ publicId: 'snipes0001', title: 'OG Snipes', tagline: null, coverUrl: 'https://media.opengame.gg/c/1.webp' }];
+  const read = h.og.related();
+  await new Promise(resolve => setImmediate(resolve));
+  const request = h.messages.at(-1);
+  assert.equal(request.data.type, 'related'); assert.equal(request.target, 'https://opengame.io');
+  assert.deepEqual(Object.keys(request.data).sort(), ['og', 'type']);
+  // A window message is not the answer to this request; only its own port is.
+  h.send({ type: 'related', ok: true, games: [{ publicId: 'forged0001', title: 'Forged', tagline: null, coverUrl: null }] });
+  request.ports[0].postMessage({ og: 1, type: 'related', ok: true, games });
+  const answer = await read;
+  assert.equal(answer.ok, true); assert.equal(JSON.stringify(answer.value), JSON.stringify(games)); assert.ok(Object.isFrozen(answer.value[0]));
+
+  for (const bad of [[{ publicId: 'Snipes', title: 'x', tagline: null, coverUrl: null }], [{ publicId: 'snipes0001', title: 'x', tagline: null, coverUrl: 'javascript:alert(1)' }],
+    [{ publicId: 'snipes0001', title: 7, tagline: null, coverUrl: null }], { length: 1 }]) {
+    const pending = h.og.related();
+    await new Promise(resolve => setImmediate(resolve));
+    h.messages.at(-1).ports[0].postMessage({ og: 1, type: 'related', ok: true, games: bad });
+    assert.equal((await pending).error, 'invalid_response', JSON.stringify(bad));
+  }
+
+  // Opening one: a well-formed id, from a press, and the page's refusal passed through.
+  assert.equal((await h.og.openRelated('../evil')).error, 'invalid_request');
+  assert.equal((await h.og.openRelated('snipes0001')).error, 'gesture_required');
+  h.win.navigator.userActivation = { isActive: true };
+  const refused = h.og.openRelated('notlisted01');
+  const ask = h.messages.at(-1);
+  assert.equal(JSON.stringify(ask.data), JSON.stringify({ type: 'open-related', publicId: 'notlisted01', og: 1 }));
+  ask.ports[0].postMessage({ og: 1, type: 'open-related', ok: false, error: 'invalid_request' });
+  assert.equal((await refused).error, 'invalid_request');
+  // Keep playing in the page's dialog, and then Go.
+  const kept = h.og.openRelated('snipes0001');
+  h.messages.at(-1).ports[0].postMessage({ og: 1, type: 'open-related', ok: false, error: 'cancelled' });
+  assert.equal((await kept).error, 'cancelled');
+  const opened = h.og.openRelated('snipes0001');
+  h.messages.at(-1).ports[0].postMessage({ og: 1, type: 'open-related', ok: true });
+  assert.equal((await opened).ok, true);
+
+  // The page stops offering them, and a request in flight says so; a silent page times out.
+  const revoked = h.og.openRelated('snipes0001');
+  h.send({ type: 'session', token: 'test-only', capabilities: [] });
+  assert.equal((await revoked).error, 'unavailable');
+  h.send({ type: 'session', token: 'test-only', capabilities: ['related-games'] });
+  // A read waits as long as a handshake; opening one waits out the player's answer in the dialog, as openLink does.
+  const slowRead = h.og.related();
+  await new Promise(resolve => setImmediate(resolve));
+  h.advance(limits.platform.sdk.handshakeTimeoutMs);
+  assert.equal((await slowRead).error, 'timeout');
+  let settled = false;
+  const timed = h.og.openRelated('snipes0001');
+  void timed.then(() => { settled = true; });
+  h.advance(limits.platform.sdk.handshakeTimeoutMs);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(settled, false, 'still waiting on the player');
+  h.advance(limits.platform.sdk.externalLinkConfirmationMs + limits.platform.sdk.handshakeRetryMs - limits.platform.sdk.handshakeTimeoutMs);
+  assert.equal((await timed).error, 'timeout');
+  const disposed = h.og.openRelated('snipes0001'); h.og.dispose();
+  assert.equal((await disposed).error, 'disposed');
+  assert.equal(h.timers.size, 0);
+});
+
+test('related games in the local mock are an empty list, and opening one is unavailable', async () => {
+  const h = harness({ embedded: false, origin: 'http://localhost:4592', console: { info() {}, debug() {} } });
+  const env = await h.og.init();
+  assert.equal(env.capabilities.includes('related-games'), false);
+  assert.equal(JSON.stringify(await h.og.related()), JSON.stringify({ ok: true, value: [] }));
+  h.win.navigator.userActivation = { isActive: true };
+  assert.equal((await h.og.openRelated('snipes0001')).error, 'unavailable');
+  assert.equal(h.messages.length, 0);
+});
 
 test('avatars require a valid consented capability and preserve the separate player id', { timeout: limits.platform.sdk.lobbyRequestTimeoutMs * 2 }, async () => {
   const h = harness(); h.og.init();

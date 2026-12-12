@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.27
+
+opengame.json takes `related`: the person's other games to show on this one's page, linked by a new game's first deploy, never with a build. (8 Dec 2026)
+
 ## 1.1.26
 
 A version deployed without notes gets them later with `opengame updates edit`, and `opengame updates` keeps the rest of the Updates tab. Needs CLI 0.13.19. (11 Dec 2026)

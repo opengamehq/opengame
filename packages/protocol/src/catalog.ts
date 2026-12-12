@@ -368,6 +368,81 @@ export const gameDetailsSchema = z.object({
   url: z.string(),
 });
 
+/**
+ * RELATED GAMES (8 Dec 2026): the creator's own games a game is linked to, each shown on the
+ * other's page in a Related games row above More from @handle. A link is a pair and shows on both
+ * pages. `GET` reads the game's links and the account's games it may link; `PUT` replaces the
+ * whole set, and an empty list removes every link. What `opengame related` sends, and the Details
+ * tab's Related games through the same function.
+ */
+export function gameRelatedApiPath(gameId: string): string {
+  return `/api/v1/games/${encodeURIComponent(gameId)}/related`;
+}
+/**
+ * A related game as a creator wrote it, reduced to what the account's games are matched on: a game
+ * id, a public id or a slug, in lower case. `https://opengame.io/@fate/og-snipes` is `og-snipes`,
+ * `/g/2evji5t7xw` is `2evji5t7xw`, and `@fate/og-snipes` is `og-snipes`. Anything else is matched as
+ * written. One function for the server, which resolves names with it, and the CLI, which matches a
+ * name to the games the server listed, so `opengame related remove` finds the link the server would.
+ * A malformed escape in an address is matched as written rather than thrown.
+ */
+export function relatedIdentifier(name: string): string {
+  const trimmed = name.trim();
+  const path = (() => {
+    try { return new URL(trimmed).pathname; } catch { return trimmed.startsWith("/") ? trimmed : null; }
+  })();
+  if (path) {
+    const parts = path.split("/").filter(Boolean).map(part => { try { return decodeURIComponent(part); } catch { return part; } });
+    if (parts[0] === "g" && parts[1]) return parts[1].toLowerCase();
+    if (parts[0]?.startsWith("@") && parts[1]) return parts[1].toLowerCase();
+  }
+  return trimmed.replace(/^@[^/]+\//, "").toLowerCase();
+}
+/** The handle an address or `@handle/slug` names, in lower case, or null for a bare slug, public id
+ * or game id (and `/g/<id>`, which names no creator). The server refuses a name whose handle is not
+ * the account's, rather than reading it as the account's own game of the same slug. */
+export function relatedHandle(name: string): string | null {
+  const trimmed = name.trim();
+  let path = trimmed;
+  try { path = new URL(trimmed).pathname; } catch { /* not an address */ }
+  const first = path.replace(/^\//, "").split("/")[0] ?? "";
+  if (!first.startsWith("@") || !path.includes("/", path.startsWith("/") ? 1 : 0)) return null;
+  try { return decodeURIComponent(first.slice(1)).toLowerCase(); } catch { return first.slice(1).toLowerCase(); }
+}
+
+/** The body of `PUT /api/v1/games/<id>/related`: every game this one should be linked to, each
+ * by its game id, public id or slug, all of them the account's own. */
+export const gameRelatedRequestSchema = z.strictObject({
+  related: z.array(z.string().min(1).max(200)).max(LIMITS.catalogue.relatedGamesMax),
+});
+export type GameRelatedRequest = z.infer<typeof gameRelatedRequestSchema>;
+/** One of the account's games, as a link or a choice: `shown` says whether its page and the
+ * row can show it now (published and listed), since a link to a draft waits until it is live. */
+export const relatedGameSchema = z.object({
+  gameId: z.uuid(),
+  publicId: z.string().min(1),
+  slug: z.string(),
+  title: z.string(),
+  shown: z.boolean(),
+  url: z.string(),
+});
+export type RelatedGame = z.infer<typeof relatedGameSchema>;
+export const gameRelatedSchema = z.object({
+  gameId: z.uuid(),
+  publicId: z.string().min(1),
+  /** This game is published, so a change shows on its page now. */
+  live: z.boolean(),
+  /** The games it is linked to now, by title. */
+  related: z.array(relatedGameSchema),
+  /** The account's other games it could be linked to, deleted ones left out. Only on `GET`. */
+  choices: z.array(relatedGameSchema).optional(),
+  /** The public ids of every page the save changed: this one and each game linked or unlinked. Only on `PUT`. */
+  changed: z.array(z.string()).optional(),
+  max: z.number().int().positive(),
+  url: z.string(),
+});
+export type GameRelated = z.infer<typeof gameRelatedSchema>;
+
 /** One entry of OpenGame's list of models and tools: the key `--models` takes, and its name. */
 export const declaredModelSchema = z.object({ key: z.string().min(1), name: z.string() });
 /** `GET /api/v1/games/<id>/details`: what the game says it was made with, and what it may

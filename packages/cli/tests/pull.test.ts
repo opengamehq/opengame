@@ -127,6 +127,8 @@ test("pull then deploy of an online multiplayer game keeps its players in the ma
       res.end(JSON.stringify({ gameId: id, revision: 7, metadata: { ...metadata, multiplayer: websitePlayers }, controllerSupport: false, compatibility: {}, cover: null }));
       return;
     }
+    // The pull reads the game's related games beside its words; a server without the route leaves the file's as they are.
+    if (req.url === `/api/v1/games/${id}/related`) { res.statusCode = 404; res.end(JSON.stringify({ error: "not_found", message: "Not found." })); return; }
     assert.equal(req.url, "/api/v1/deploys");
     let body = ""; for await (const chunk of req) body += chunk;
     deploys.push(JSON.parse(body));

@@ -36,14 +36,14 @@
       "digestPublished": "ac05537f449788b3572c068177fc20e5e45e16775739ebcb1034fd4b73a96072"
     },
     "opengame-cli": {
-      "version": "1.9.7",
-      "digest": "b811c7f7942e271c9f276ff2ada51cdb09e8d85a2b3f49cabb6cbf9c0e4fe785",
-      "digestPublished": "ce858e89a3e209ca4f96b9e864b13eada0f63a7527e8367f25fdf022791d398d"
+      "version": "1.9.8",
+      "digest": "7af07abe418e9c39803a437ddf174d96fff15f41648896c61b414718c80b338c",
+      "digestPublished": "1501121c0e0b6c651701fe2978a1bf34490424579f69ab231dfd622a4ed873af"
     },
     "opengame-deploy": {
-      "version": "1.1.26",
-      "digest": "68e7c1123b59106b42a83aa1b30e625cb3ac9fe92436e6cd345b8b94b67773d6",
-      "digestPublished": "436fa6a824ee648c9cc05b50166fb13385e6ca25cd2f9880968600002b5d1378"
+      "version": "1.1.27",
+      "digest": "6d817b715ba0d36e6cda98651814c31a50e12ba6cf7211fa2a957c613784fb73",
+      "digestPublished": "d4290ce7781ee43ad64834cdf2e74a5b3ab0b486d9de8af9566bffce3166ff5a"
     },
     "opengame-depth": {
       "version": "1.1.0",
@@ -146,9 +146,9 @@
       "digestPublished": "61fa3eee75da7f6b560333b0d2c96621370e113a0e0d809b2747a58c8b3f584a"
     },
     "opengame-sdk": {
-      "version": "1.0.19",
-      "digest": "b4a71e2bcbdfe3292d75fc2bc10f8ef746ba058a9afa9117c41278184eb8f357",
-      "digestPublished": "e6f647fac37ff954fdc356189d2272d74c633c1545e94f0d5799261c938b618f"
+      "version": "1.0.20",
+      "digest": "73217bf8122d95199cc29ba66faaacea826ca0528515d68c6c4bd1e5ad8f4e33",
+      "digestPublished": "ed2c00971b083cf08dea1203a7db314cae1b1c6c9861eaba96acc70b684a0d9e"
     },
     "opengame-stability": {
       "version": "1.1.0",
@@ -186,9 +186,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.33",
-      "digest": "b90be4d0c3bdf54c29ea7d4607919edcac956114ae61361c21541f1873b9d7db",
-      "digestPublished": "d2c9e9bfe71ecd09b24153379d2ed1ee840152b56f0ec55ebbab2dbf25a83b41"
+      "version": "1.0.34",
+      "digest": "0dc7ab76d2e8898df0e50d6c87b9bf27073ce09048a56e6f76d639763073d212",
+      "digestPublished": "5561184b6694c250ba94583b70be9e483b4b82257ec379281a3d37e34fd10bf0"
     }
   }
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `og.related()` lists the games a creator linked this one to on OpenGame, the ones its
+  page shows under Related games, as `{ publicId, title, tagline, coverUrl }`, and
+  `og.openRelated(publicId)` asks the page to open one of them in the same tab, from a
+  press. As with `openLink`, the page names the game in its own dialog and opens it only
+  when the player chooses Go there; Keep playing resolves `cancelled`. The page answers
+  only from its own list, and opens only a game on it, at the site's own address. Offered as the `related-games` capability on a game's page on
+  opengame.io; elsewhere both calls return `unavailable`, and the local mock lists none.
+  The core is about 440 bytes gzip larger.
+
 ## 0.5.1
 
 - `sdk_ready` now includes the SDK's version, and the first time a page session uses one of

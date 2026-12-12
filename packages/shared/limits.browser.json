@@ -10,7 +10,8 @@
   },
   "catalogue": {
     "searchTagsMax": 12,
-    "searchTagCharsMax": 60
+    "searchTagCharsMax": 60,
+    "relatedGamesMax": 8
   },
   "viewports": [
     {

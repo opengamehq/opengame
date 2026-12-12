@@ -293,6 +293,7 @@ test("a stale deploy carries every checkout field the schema has, owner included
     runtimes: [{ id: "ruffle", version: pins.ruffle.version }],
     achievements: [{ id: "first_win", title: "First win" }],
     page: { banner: "art/key-art.png", gallery: [{ file: "media/trailer.mp4", title: "Launch trailer", trailer: true }] },
+    related: ["og-snipes", "https://opengame.io/g/2evji5t7xw"],
   };
   const product = new Set<string>([...METADATA_FIELDS, "cover"]);
   const fields = Object.keys(manifestSchema.shape).filter(key => !product.has(key));

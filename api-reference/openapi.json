@@ -205,6 +205,7 @@
               "restore_unverified",
               "invalid_details",
               "invalid_models",
+              "invalid_related",
               "models_locked",
               "legacy_game_words",
               "words_refused",
@@ -1618,6 +1619,17 @@
               }
             },
             "additionalProperties": false
+          },
+          "related": {
+            "description": "Your other games to show on this game's page under Related games, and to show this one on theirs: each by its slug, its public id or its opengame.io address. Applied by opengame related --sync, and by the first deploy of a new game.",
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:\\S(?:[\\s\\S]*\\S)?)?(?![\\s\\S])",
+              "minLength": 1,
+              "maxLength": 200
+            }
           },
           "controls": {
             "minItems": 1,
@@ -7518,6 +7530,134 @@
           "publicId",
           "models",
           "choices",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "GameRelated": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "gameId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "examples": [
+                    "7b2e9d4a-1c6f-4a83-b5e0-3d8f2a6c9e17"
+                  ]
+                },
+                "publicId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "shown": {
+                  "type": "boolean"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "gameId",
+                "publicId",
+                "slug",
+                "title",
+                "shown",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "gameId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "examples": [
+                    "7b2e9d4a-1c6f-4a83-b5e0-3d8f2a6c9e17"
+                  ]
+                },
+                "publicId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "shown": {
+                  "type": "boolean"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "gameId",
+                "publicId",
+                "slug",
+                "title",
+                "shown",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "publicId",
+          "live",
+          "related",
+          "max",
           "url"
         ],
         "additionalProperties": false
@@ -21364,6 +21504,449 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl --request PATCH \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/details' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"title\": \"Tide runner\",\n  \"tagline\": \"Race the rain to the river.\"\n}'"
+          }
+        ]
+      }
+    },
+    "/api/v1/games/{id}/related": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "readGameRelated",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Read a game's related games",
+        "description": "The games this one is linked to, which its page shows under Related games above More from @handle, and the account's other games it could be linked to, deleted ones left out (not to a token pinned to one game, which reads this game's links alone and gets no `choices`). A link is a pair between two of your own games and shows on both pages. `shown` is true for a game that is published and listed now: a link to a draft is kept and shows nothing until that game is live. A game has at most 8 (`max`). What `opengame related` prints. Requires the `read` or `deploy` scope for this game.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game's related games and the games it could be linked to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameRelated"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "live": true,
+                  "related": [
+                    {
+                      "gameId": "7b2e9d4a-1c6f-4a83-b5e0-3d8f2a6c9e17",
+                      "publicId": "k4p9w2xm",
+                      "slug": "storm-chaser",
+                      "title": "Storm Chaser",
+                      "shown": true,
+                      "url": "https://opengame.io/g/k4p9w2xm"
+                    }
+                  ],
+                  "choices": [
+                    {
+                      "gameId": "c5a1f8e3-6d2b-4b94-a7c0-9e4d1b8f3a26",
+                      "publicId": "v7n3q8zt",
+                      "slug": "rain-dance",
+                      "title": "Rain Dance",
+                      "shown": false,
+                      "url": "https://opengame.io/g/v7n3q8zt"
+                    },
+                    {
+                      "gameId": "7b2e9d4a-1c6f-4a83-b5e0-3d8f2a6c9e17",
+                      "publicId": "k4p9w2xm",
+                      "slug": "storm-chaser",
+                      "title": "Storm Chaser",
+                      "shown": true,
+                      "url": "https://opengame.io/g/k4p9w2xm"
+                    }
+                  ],
+                  "max": 8,
+                  "url": "https://opengame.io/settings/games/tq7m4x2k9p"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential has neither `read` nor `deploy`, or is pinned to another game. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot read this game. Use a token with the read permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not read the game's related games. Try again in a moment. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "The game’s related games could not be read. Try again in a moment.",
+                  "retry": "later"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/related' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "saveGameRelated",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Replace a game's related games",
+        "description": "Link this game to the games named, and unlink it from any it is linked to that the body leaves out, as Related games in the game's Details tab does, through the same function. Name each game by its slug, public ID or game UUID; every one must be a game on your account that is not deleted, and not this game. An empty list removes every link. A link shows on both games' pages, so the cap of 8 holds for each side: adding a game that already has 8 is refused, naming it. A draft can be linked, and shows once it is published and listed. Each change writes an audit record. `changed` lists the public ID of every page the save changed: this game's, and each game linked or unlinked. Requires the `submit` scope on this game, since a link changes what players see on another game's page and the `deploy` scope cannot do that. A browser session must send `Origin` set to the OpenGame origin. What `opengame related add`, `remove`, `set`, `clear` and `--sync` send.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "related"
+                ],
+                "properties": {
+                  "related": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "description": "Every game this one should be linked to, each by its slug, public ID or game UUID, replacing the list. Empty removes every link.",
+                    "examples": [
+                      [
+                        "storm-chaser",
+                        "rain-dance"
+                      ]
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "related": [
+                  "storm-chaser",
+                  "rain-dance"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved. The games this one is linked to now, and the pages the save changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameRelated"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "live": true,
+                  "related": [
+                    {
+                      "gameId": "c5a1f8e3-6d2b-4b94-a7c0-9e4d1b8f3a26",
+                      "publicId": "v7n3q8zt",
+                      "slug": "rain-dance",
+                      "title": "Rain Dance",
+                      "shown": false,
+                      "url": "https://opengame.io/g/v7n3q8zt"
+                    },
+                    {
+                      "gameId": "7b2e9d4a-1c6f-4a83-b5e0-3d8f2a6c9e17",
+                      "publicId": "k4p9w2xm",
+                      "slug": "storm-chaser",
+                      "title": "Storm Chaser",
+                      "shown": true,
+                      "url": "https://opengame.io/g/k4p9w2xm"
+                    }
+                  ],
+                  "changed": [
+                    "tq7m4x2k9p",
+                    "v7n3q8zt"
+                  ],
+                  "max": 8,
+                  "url": "https://opengame.io/settings/games/tq7m4x2k9p"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the body is not `related` as a list of up to 8 names. `invalid_related`: a name is not one of your games, the game names itself, a game is named twice, the list is too long, or a game named already has 8 related games. The message names which. Nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send the related games as {\"related\":[\"og-snipes\"]}: up to 8 of your games, each by its slug, public id or game id."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, the token is pinned to one game (a link puts it on another game's page, so a pinned token cannot change links), or a browser request came from another site. `words_refused`: this account cannot edit its games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot change a game’s related games. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`legacy_game_words`: an older jam game is changed on its entry page. `game_removed`: the game is deleted. Nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "legacy_game_words",
+                  "message": "This game’s words are changed on its entry page, so nothing was saved here.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over `platform.manifest.bytesMax` bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not confirm the account or save the links, so nothing was saved. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request PUT \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/related' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"related\": [\n    \"storm-chaser\",\n    \"rain-dance\"\n  ]\n}'"
           }
         ]
       }
@@ -42007,6 +42590,15 @@
                     ],
                     "description": "How OpenGame draws the game's banner: `directed`, art directed in several passes from its frames and code, or `classic`, one picture made from its frames. Left out: the game's own choice, or the account's default. Saved before the release is published, so its banner is drawn that way; a change on a game that is already live also redraws its live banner, which can be refused with `rate_limited`."
                   },
+                  "related": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "description": "The game's related games, as `PUT /api/v1/games/{id}/related` takes them: each of your other games by its slug, public ID or game UUID, replacing the list, and empty removes every link. Checked before anything is saved, so a refusal publishes nothing. Left out: the links stay as they are, which may be what opengame.json's `related` set at the first deploy. Not read for a release with nothing left to confirm."
+                  },
                   "players": {
                     "description": "How the game is played, as `players` in opengame.json says it. Left out: what the deploy said, or review's reading when the deploy left it to Auto.",
                     "oneOf": [
@@ -42186,7 +42778,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`: the body does not match the schema, a word the game has already was sent, a description is owed and none was given, a subgenre is not under the genre, a sponsor's email is not a whole address, a sponsor's post is not a link to a post on X, or a track that asks for a post was given none. `invalid_models`: `jam.models` for a release already entered names a key that is not on the list, or a list its entry could not keep. Nothing was published.",
+            "description": "`invalid_request`: the body does not match the schema, a word the game has already was sent, a description is owed and none was given, a subgenre is not under the genre, a sponsor's email is not a whole address, a sponsor's post is not a link to a post on X, or a track that asks for a post was given none. `invalid_models`: `jam.models` for a release already entered names a key that is not on the list, or a list its entry could not keep. `invalid_related`: a game in `related` is not one of yours, is this game, is named twice, or already has the most related games it may have. Nothing was published.",
             "content": {
               "application/json": {
                 "schema": {

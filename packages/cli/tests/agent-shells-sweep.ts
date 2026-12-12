@@ -41,6 +41,8 @@ export const RUNS: Record<string, string[][]> = {
   unpublish: [["unpublish", "{root}"], ["unpublish", "{root}", "--game", "abc123", "--yes"]],
   restore: [["restore", "{root}"], ["restore", "{root}", "--game", "abc123", "--yes"]],
   details: [["details", "{root}"], ["details", "{root}", "--game", "abc123", "--title", "Night shift"]],
+  // Listed, then a change; each ends on the stand-in's answer to the game read.
+  related: [["related"], ["related", "add", "og-snipes", "--game", "abc123"]],
   // A rename asks first, so an agent without --yes is refused before anything is sent.
   handle: [["handle", "stormcaller"], ["handle", "stormcaller", "--yes"]],
   jam: [["jam", "withdraw"], ["jam", "reenter", "--game", "abc123"]],

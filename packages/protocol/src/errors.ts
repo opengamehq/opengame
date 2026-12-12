@@ -480,6 +480,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      too many, or a list a standing jam entry could not keep. `models_locked` is a jam entry
      being judged, or a game with no version to declare against yet. */
   invalid_models: { exit: 2, retry: "after-fix", status: 400 },
+  /* A game's related games (lib/games/related.ts): a game that is not the account's, the game
+     itself, a name twice, too many, or a linked game already holding the most it may have. */
+  invalid_related: { exit: 2, retry: "after-fix", status: 400 },
   models_locked: say({ exit: 2, retry: "never" }, "The jam has closed and your entry is being judged, so its models stay as they were entered.", 409),
   // The two refusals the website gives every writer of a game's words, which it reads from here.
   legacy_game_words: say({ exit: 2, retry: "never" }, "This game’s words are changed on its entry page, so nothing was saved here.", 409),

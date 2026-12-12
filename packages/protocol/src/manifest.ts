@@ -299,6 +299,15 @@ export const manifestSchema = z.strictObject({
       .refine(items => new Set(items.map(item => item.file)).size === items.length, "List each gallery file once.")
       .optional().meta({ description: "The gallery, in the order it shows after the banner." }),
   }).optional().meta({ description: "Your game page's banner, share image and gallery. Applied only by opengame media sync, never by a deploy." }),
+  /* RELATED GAMES (8 Dec 2026): the creator's other games this one is linked to, each shown on
+     the other's page in a Related games row. Each entry names one of the account's own games by
+     its slug, its public id or its address on opengame.io. A link is game-wide, not a build's,
+     so like `page` this is never part of a deploy (withoutCover takes it out): `opengame related
+     --sync` applies it, and a first upload's deploy applies it once, before anything is live
+     (packages/cli/src/related.ts). */
+  related: z.array(text(1, 200)).max(LIMITS.catalogue.relatedGamesMax, `Link at most ${LIMITS.catalogue.relatedGamesMax} related games.`)
+    .refine(items => new Set(items.map(item => item.trim().toLowerCase())).size === items.length, "List each related game once.")
+    .optional().meta({ description: "Your other games to show on this game's page under Related games, and to show this one on theirs: each by its slug, its public id or its opengame.io address. Applied by opengame related --sync, and by the first deploy of a new game." }),
   controls: z.array(z.enum(["keyboard", "mouse", "gamepad"])).min(1)
     .refine((items) => new Set(items).size === items.length, "List each control once.").meta({ uniqueItems: true }),
   requires: gameRequirementsSchema.optional(),
@@ -538,8 +547,9 @@ export function parseManifest(input: unknown): GameManifest {
  * One function, so the CLI and the server cannot disagree about what "ignored" means. The
  * page block is the creator's and `opengame media sync` applies it; sent with a build, it
  * would be refused by every server older than the block itself. */
-export function withoutCover<T extends { cover?: unknown; page?: unknown }>(manifest: T): Omit<T, "cover" | "page"> {
-  const { cover: _retired, page: _page, ...rest } = manifest;
+export function withoutCover<T extends { cover?: unknown; page?: unknown; related?: unknown }>(manifest: T): Omit<T, "cover" | "page" | "related"> {
+  /* `related` is game-wide as the page block is, and goes the same way: never with a build. */
+  const { cover: _retired, page: _page, related: _related, ...rest } = manifest;
   return rest;
 }
 

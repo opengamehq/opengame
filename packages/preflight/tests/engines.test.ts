@@ -420,6 +420,18 @@ test('the real Phaser 4.3.0 dodge build passes preflight', { skip: !process.env.
   await checkEngineFixture(process.env.OPENGAME_PHASER_EXPORT!, 'phaser', '4.3.0', 'phaser-dodge');
 });
 
+test('the real TresJS 5.12.0 collect build passes preflight as Three.js', { skip: !process.env.OPENGAME_TRESJS_EXPORT && 'set OPENGAME_TRESJS_EXPORT to the tresjs-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_TRESJS_EXPORT!, 'threejs', 'r187', 'tresjs-collect');
+});
+
+test('the real LittleJS 1.31.4 collect build passes preflight', { skip: !process.env.OPENGAME_LITTLEJS_EXPORT && 'set OPENGAME_LITTLEJS_EXPORT to the littlejs-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_LITTLEJS_EXPORT!, 'littlejs', '1.31.4', 'littlejs-collect');
+});
+
+test('the real PixiJS 8.23.0 blocks build passes preflight', { skip: !process.env.OPENGAME_PIXI_EXPORT && 'set OPENGAME_PIXI_EXPORT to the pixi-blocks build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_PIXI_EXPORT!, 'pixijs', '8.23.0', 'pixi-blocks');
+});
+
 /* three-racer, a Vite build of three 0.186.1 (24 Oct 2026): r186 writes the revision in
    place rather than assigning REVISION by name, and was reported with no version. */
 test('Three.js r186, which registers its revision as a literal, keeps its version', async () => {

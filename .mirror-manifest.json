@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "510a003e635c3bc39dd6b677f3959415eac5eee1"
+    "commit": "a7bddd5a587b2f49647e02ec8f7636c00b7d6d18"
   },
-  "digest": "1f3f0b27820bf98accace2584ec0d76a9c00faa74307fdaa8de3809c8e3bb3a7",
+  "digest": "92451163f0f34c1e097de4bf50a2a5012e7530aff3c01e6c21792d8955f7e62b",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -2409,8 +2409,8 @@
     },
     {
       "path": "packages/preflight/tests/engines.test.ts",
-      "bytes": 63931,
-      "sha256": "6b95799598505e2f888dd9efc2354d219f9eb8f589a5a66678b58e52094059f8",
+      "bytes": 64837,
+      "sha256": "f1bfb734beba10986bd6ef13fb0a366ec841fe3d7fcff01c3c8b26ca2abc4a74",
       "executable": false
     },
     {
@@ -9152,9 +9152,15 @@
       "executable": false
     },
     {
+      "path": "templates/littlejs/package-lock.json",
+      "bytes": 36099,
+      "sha256": "86c9e073788918a47d1ac4993a033b02408d19b714b5894fc4beb8f998fc1da7",
+      "executable": false
+    },
+    {
       "path": "templates/littlejs/package.json",
       "bytes": 353,
-      "sha256": "263fc49e42401b252541b189b988fdb13c4313692933cfc7504c41f8ea61877c",
+      "sha256": "6d3eca5fd13be08bcadb57c0c2f503ad07c5e8b899449eaf4715cb5b5021ec40",
       "executable": false
     },
     {
@@ -9512,9 +9518,15 @@
       "executable": false
     },
     {
+      "path": "templates/pixijs/package-lock.json",
+      "bytes": 39980,
+      "sha256": "e448bedf5f2313e071ee46d59620579ded7e52b25d309867a7ceacaab05155b4",
+      "executable": false
+    },
+    {
       "path": "templates/pixijs/package.json",
       "bytes": 344,
-      "sha256": "577f22dc06a38c31086ce2fe3022153c4c6b0081f4c32d11d030a82503a3ce8e",
+      "sha256": "317c34b1a2a2894181b63ad2051100602dcc373e7270a877133999558c7a905e",
       "executable": false
     },
     {

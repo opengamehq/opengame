@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-42-game-frames-first";
+export const GAME_AUDIO_VERSION = "audio-43-silence-in-the-track";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -3147,7 +3147,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // clip went silent at the load. A block of silence is a quantum of zeros, so a running
   // context always keeps time. Since a tap now always has something to say, untap tells it to
   // stop, or a recording's taps would post silence for the life of the page.
-  const TAP = "registerProcessor('og-record-tap', class extends AudioWorkletProcessor { constructor() { super(); this.parts = []; this.size = 0; this.done = false; this.quiet = new Float32Array(typeof renderQuantumSize === 'number' ? renderQuantumSize : 128); this.port.onmessage = () => { this.done = true; }; } process(inputs) { if (this.done) return false; const input = inputs[0]; if (input && input.length) { const left = input[0]; const right = input[1] || input[0]; this.parts.push([left.slice(), right.slice()]); this.size += left.length; } else { this.parts.push([this.quiet, this.quiet]); this.size += this.quiet.length; } if (this.size >= 2048) { this.port.postMessage(this.parts); this.parts = []; this.size = 0; } return true; } });";
+  // Each batch carries its context's time at its first frame, which is what places it on the
+  // pictures' clock (soundAt, below), and the wall clock's reading there, which says on which
+  // side of a stretch the context did not render the batch sounded.
+  const TAP = "registerProcessor('og-record-tap', class extends AudioWorkletProcessor { constructor() { super(); this.parts = []; this.size = 0; this.at = 0; this.wall = 0; this.done = false; this.quiet = new Float32Array(typeof renderQuantumSize === 'number' ? renderQuantumSize : 128); this.port.onmessage = () => { this.done = true; }; } process(inputs) { if (this.done) return false; if (!this.size) { this.at = currentTime; this.wall = Date.now(); } const input = inputs[0]; if (input && input.length) { const left = input[0]; const right = input[1] || input[0]; this.parts.push([left.slice(), right.slice()]); this.size += left.length; } else { this.parts.push([this.quiet, this.quiet]); this.size += this.quiet.length; } if (this.size >= 2048) { this.port.postMessage({ at: this.at, wall: this.wall, parts: this.parts }); this.parts = []; this.size = 0; } return true; } });";
   let tapUrl = null;
   // Linear resampling, carried across blocks so the joins do not click: phase is where
   // the next output sample falls, in input samples from the start of the next block.
@@ -3206,7 +3209,119 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     return open;
   };
-  const encodeMix = (session, tap, left, right) => {
+  // WHEN A BLOCK SOUNDED, ON THE PICTURES' CLOCK. By the context's own time at the block's
+  // first frame, not by when its message reached this thread: a main thread held by the game
+  // hands over a burst of blocks that sounded one after another, and timed on arrival they
+  // read as late. The context's time stands still while it is suspended or its device stalls,
+  // so the wall time it did not render is read off getOutputTimestamp, whose two clocks drift
+  // apart by exactly that. Where the context's time sits on the page's clock is read from
+  // arrivals, the earliest any block implies, since a message can only be held up and never
+  // arrive early. Where the output gives no timestamp, a suspended stretch goes unseen and its
+  // sound follows straight on, as it did before.
+  //
+  // WHICH SIDE OF THE STRETCH A BLOCK SOUNDED ON (Greptile on #3451). The output's timestamp is
+  // read when a block's message is handled, not when the block sounded. A thread the game held
+  // across a suspend and a resume hands over, together, blocks from before the stretch and
+  // blocks from after it, and read with the newest offset the ones from before were placed
+  // after a silence that belongs behind them. So a step in the offset is not applied at once.
+  // It happened somewhere between the context time of the last reading without it and that of
+  // the first with it: a block from before that span keeps the old offset, one from after it
+  // takes the new, and one inside it is told by the tap's own wall clock, which moved on by the
+  // stretch between the last block before it and the first after. That clock only chooses the
+  // side; the size of the stretch is still the output's. A tap that sends no wall clock takes
+  // the step at once, as before.
+  const IDLE_STEP_MS = 50;
+  const WALL_SLACK_MS = 100;
+  const soundAt = (tap, at, spanMs, wall) => {
+    if (typeof at !== 'number' || !Number.isFinite(at)) return performance.now() - spanMs;
+    let stamp = null;
+    try { stamp = typeof tap.context.getOutputTimestamp === 'function' ? tap.context.getOutputTimestamp() : null; } catch { stamp = null; }
+    if (stamp && stamp.performanceTime > 0) {
+      const offset = stamp.performanceTime - stamp.contextTime * 1000;
+      if (tap.outputOffset === null) tap.outputOffset = offset;
+      const read = offset - tap.outputOffset;
+      if (tap.ahead) {
+        if (Math.abs(read - tap.ahead.idle) > IDLE_STEP_MS) tap.ahead.by = stamp.contextTime;
+        tap.ahead.idle = read;
+      } else if (Math.abs(read - tap.idle) > IDLE_STEP_MS) tap.ahead = { idle: read, by: stamp.contextTime };
+      else {
+        tap.idle = read;
+        tap.seenAt = stamp.contextTime;
+        // The output has passed a block whose wall clock had leapt and shows no stretch: the
+        // clock was set, so its next reading is taken as it comes.
+        if (tap.leapAt !== null && stamp.contextTime >= tap.leapAt) { tap.wall = null; tap.leapAt = null; }
+      }
+    }
+    const reading = typeof wall === 'number' && Number.isFinite(wall) ? wall - at * 1000 : null;
+    let idle = tap.idle;
+    if (tap.ahead) {
+      const size = tap.ahead.idle - tap.idle;
+      const moved = reading === null || tap.wall === null ? Infinity : reading - tap.wall;
+      if (at >= tap.ahead.by || (at > tap.seenAt && (size < 0 || moved >= size - WALL_SLACK_MS))) {
+        idle = tap.idle = tap.ahead.idle;
+        tap.seenAt = tap.ahead.by;
+        tap.ahead = null;
+        tap.wall = reading;
+        tap.leapAt = null;
+      }
+      // Two stretches inside one held burst: the sound between them sits after the first.
+      else if (at > tap.seenAt && moved > WALL_SLACK_MS) idle = tap.idle + moved;
+    }
+    else if (reading !== null) {
+      // A leap with no step read yet is the stretch itself, seen by the tap before the output
+      // says so: the reading from before it is kept, to measure the step against.
+      if (tap.wall === null || reading - tap.wall <= WALL_SLACK_MS) tap.wall = reading;
+      else if (tap.leapAt === null) tap.leapAt = at;
+    }
+    const arrived = performance.now() - spanMs;
+    const base = arrived - at * 1000 - idle;
+    // So no block is placed after it arrived, a leap in the output's timestamp included.
+    if (tap.base === null || base < tap.base) tap.base = base;
+    return tap.base + at * 1000 + idle;
+  };
+  const sendSound = (mix, at, frames, data) => {
+    try {
+      const audio = new AudioData({ format: 'f32-planar', sampleRate: mix.config.sampleRate, numberOfFrames: frames, numberOfChannels: 2, timestamp: Math.round(at), data: data });
+      mix.encoder.encode(audio);
+      audio.close();
+    } catch { /* One lost block is a click, not a failed recording. */ }
+  };
+  // Silence owed is sent a second at a time and at most this much of it per block that
+  // arrives, so a long stretch is paid off over the next few seconds rather than queued at
+  // the encoder all at once, a third of a megabyte a second. Sound that arrives meanwhile
+  // waits behind it, in order. A save and a stop pay off what still waits before they drain
+  // the encoder (payWaiting).
+  const SILENCE_PER_BLOCK_SECONDS = 2;
+  const sendWaiting = (mix) => {
+    const rate = mix.config.sampleRate;
+    let budget = rate * SILENCE_PER_BLOCK_SECONDS;
+    while (mix.waiting.length) {
+      const item = mix.waiting[0];
+      if (item.data) { sendSound(mix, item.at, item.frames, item.data); mix.waiting.shift(); continue; }
+      if (budget <= 0) return;
+      const frames = Math.min(item.frames, budget, rate);
+      if (!mix.quiet || mix.quiet.length < frames * 2) mix.quiet = new Float32Array(rate * 2);
+      sendSound(mix, item.at, frames, mix.quiet.subarray(0, frames * 2));
+      item.at += frames / rate * 1e6;
+      item.frames -= frames;
+      budget -= frames;
+      if (!item.frames) mix.waiting.shift();
+    }
+  };
+  // A SAVE TAKES WHAT WAITS (Greptile on #3451). What waits goes only when another block
+  // arrives, and after a long stretch a context that is suspended again sends none: a save or
+  // a stop then drained the encoder and cut the clip without the sound waiting behind the
+  // silence. So both pay it off first, two seconds of silence at a time with the encoder given
+  // room between, until the time they are given runs out. What is left then is let go at a
+  // stop, and goes on being paid after a save.
+  const payWaiting = async (mix, until) => {
+    while (mix.waiting && mix.waiting.length && mix.encoder.state === 'configured') {
+      sendWaiting(mix);
+      while (mix.waiting.length && mix.encoder.state === 'configured' && mix.encoder.encodeQueueSize > 2 && performance.now() < until) await new Promise((resolve) => nativeSetTimeout.call(globalThis, resolve, 4));
+      if (performance.now() >= until) return;
+    }
+  };
+  const encodeMix = (session, tap, left, right, at) => {
     const mix = session.mix;
     if (!mix || mix.encoder.state !== 'configured') return;
     const frames = left.length;
@@ -3227,19 +3342,44 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const [l, r] = takeFrames(other, frames);
       for (let i = 0; i < frames; i++) { data[i] += l[i]; data[frames + i] += r[i]; }
     }
-    const span = frames / mix.config.sampleRate * 1e6;
-    // Timed on the same clock as the pictures, and moved forward when the sound falls a
-    // tenth of a second behind them (a context the game suspended, a hidden tab). Never
-    // back: blocks that queued behind a stalled main thread arrive together and are due
-    // in a burst, and stamping them early would put the track out of order.
-    const due = (performance.now() - session.start) * 1000 - span;
-    if (mix.next < 0 || due - mix.next > 1e5) mix.next = Math.max(0, due);
-    try {
-      const audio = new AudioData({ format: 'f32-planar', sampleRate: mix.config.sampleRate, numberOfFrames: frames, numberOfChannels: 2, timestamp: Math.round(mix.next), data: data });
-      mix.encoder.encode(audio);
-      audio.close();
-    } catch { /* One lost block is a click, not a failed recording. */ }
+    const rate = mix.config.sampleRate;
+    const span = frames / rate * 1e6;
+    // A STRETCH NOTHING RENDERED IS SILENCE IN THE TRACK, NOT A JUMP IN ITS STAMPS. Timed on
+    // the same clock as the pictures (soundAt), and when the sound falls a tenth of a second
+    // behind them (a context the game suspended, a hidden tab) the gap is filled with
+    // silence. Until 12 Dec 2026 the block's stamp was moved forward instead, and Chrome's
+    // AudioEncoder throws that away: it stamps what it hands back from its first input and
+    // the frames it has counted since, so every gap came out of the track and the sound after
+    // it played early by that much for the rest of the clip: a 7:58 clip lost 1.64 s that way
+    // and sounded every shot 1.64 s before its picture. Filled, the frames the encoder counts
+    // and the pictures' clock stay one. The other way, sound placed ahead of its time (a
+    // context's first message held up, so its place was read late) catches up by leaving out
+    // frames once it is a tenth of a second ahead, until it is level: a short hole in the
+    // sound rather than a whole clip late. No stamp is ever moved back: the encoder keeps its
+    // first and counts from there.
+    const due = ((typeof at === 'number' ? at : performance.now() - span / 1000) - session.start) * 1000;
+    if (!mix.waiting) mix.waiting = [];
+    if (mix.next < 0) mix.next = Math.max(0, due);
+    else if (due - mix.next > 1e5) {
+      const owed = Math.round((due - mix.next) / 1e6 * rate);
+      mix.waiting.push({ at: mix.next, frames: owed, data: null });
+      mix.next += owed / rate * 1e6;
+    }
+    else if (mix.next - due > 1e5 || (mix.catching && mix.next > due)) {
+      mix.catching = true;
+      const skip = Math.min(frames, Math.round((mix.next - due) / 1e6 * rate));
+      if (skip === frames) return;
+      const kept = new Float32Array((frames - skip) * 2);
+      kept.set(data.subarray(skip, frames), 0); kept.set(data.subarray(frames + skip), frames - skip);
+      mix.catching = false;
+      mix.waiting.push({ at: mix.next, frames: frames - skip, data: kept });
+      mix.next += (frames - skip) / rate * 1e6;
+      sendWaiting(mix);
+      return;
+    }
+    mix.waiting.push({ at: mix.next, frames: frames, data: data });
     mix.next += span;
+    sendWaiting(mix);
   };
   const untap = (session) => {
     for (const tap of session.taps.values()) {
@@ -3272,16 +3412,17 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       await context.audioWorklet.addModule(tapUrl);
       if (session.stopped || !session.mix || context.state === 'closed') { session.taps.delete(context); return; }
       const node = new AudioWorkletNode(context, 'og-record-tap', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
-      const tap = { context: context, node: node, input: tapInputFor(context), queue: [], queued: 0, resample: resampler(context.sampleRate / session.mix.config.sampleRate) };
+      const tap = { context: context, node: node, input: tapInputFor(context), queue: [], queued: 0, resample: resampler(context.sampleRate / session.mix.config.sampleRate),
+        base: null, idle: 0, outputOffset: null, ahead: null, seenAt: -Infinity, wall: null, leapAt: null };
       node.port.onmessage = (event) => {
-        if (session.stopped) return;
-        const parts = event.data.map((part) => tap.resample(part[0], part[1]));
+        if (session.stopped || !session.mix) return;
+        const parts = event.data.parts.map((part) => tap.resample(part[0], part[1]));
         const frames = parts.reduce((sum, part) => sum + part[0].length, 0);
         const left = new Float32Array(frames);
         const right = new Float32Array(frames);
         let at = 0;
         for (const part of parts) { left.set(part[0], at); right.set(part[1], at); at += part[0].length; }
-        encodeMix(session, tap, left, right);
+        encodeMix(session, tap, left, right, soundAt(tap, event.data.at, frames / session.mix.config.sampleRate * 1000, event.data.wall));
       };
       nativeConnect.call(tap.input, node);
       session.taps.set(context, tap);
@@ -3439,10 +3580,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // 2 s long). So a save drains both encoders before it answers. The next picture after a
   // drain is a keyframe, since an encoder may start afresh once flushed.
   const drainRecord = async (session) => {
+    const began = performance.now();
     // A picture asked of the stage's stream is a moment on its way (THE STAGE'S OWN STREAM).
     try { await streamSettled(session); } catch { /* Keep what came. */ }
     try { if (session.encoder && session.encoder.state === 'configured') await session.encoder.flush(); } catch { /* Keep what came out. */ }
-    try { if (session.mix && session.mix.encoder.state === 'configured') await session.mix.encoder.flush(); } catch { /* Keep what came out. */ }
+    // What waits is paid off first (payWaiting), for half of what the page waits for a drain,
+    // so the flush after it still has its time.
+    try { if (session.mix && session.mix.encoder.state === 'configured') { await payWaiting(session.mix, began + rec.drainTimeoutMs / 2); await session.mix.encoder.flush(); } } catch { /* Keep what came out. */ }
     session.lastKey = -1;
     if (session.closed) return;
     flushRecord(session);
@@ -6283,6 +6427,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const mix = session.mix;
     untap(session);
     if (mix) {
+      try { if (mix.encoder.state === 'configured' && !session.dead) await payWaiting(mix, performance.now() + rec.drainTimeoutMs / 2); } catch { /* Keep what went. */ }
       try { if (mix.encoder.state === 'configured') await drained(mix.encoder); } catch { /* Keep what arrived. */ }
       try { mix.encoder.close(); } catch { /* Closed. */ }
     }

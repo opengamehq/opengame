@@ -38,7 +38,7 @@ test('raw shell preserves source identity and canonical script bytes, options an
   const { snapshot, raw } = await rawSource(); const artifacts = runtimeFixture();
   const pin = artifacts.catalog.inventory.runtimes.find(row => row.id === 'ruffle')!;
   const result = await prepareRuntimeAssets(snapshot, { references: [], raw, artifacts,
-    runtimes: [{ id: 'ruffle', version: pin.version as '0.7.1', options: { letterbox: 'on', autoplay: 'off' } }] });
+    runtimes: [{ id: 'ruffle', version: pin.version as '0.8.0', options: { letterbox: 'on', autoplay: 'off' } }] });
   assert.equal(snapshot.size, 1); assert.equal(result.files.size, pin.files.length + 2);
   const html = Buffer.from(result.files.get('index.html')!).toString();
   assert.match(html, /A%20%26%20B.swf/); assert.match(html, /"letterbox":"on"/);

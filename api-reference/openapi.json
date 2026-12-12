@@ -2344,7 +2344,7 @@
                     },
                     "version": {
                       "type": "string",
-                      "const": "0.7.1"
+                      "const": "0.8.0"
                     },
                     "options": {
                       "type": "object",

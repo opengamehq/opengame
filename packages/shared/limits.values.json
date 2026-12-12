@@ -1544,10 +1544,10 @@
           ]
         },
         "ruffle": {
-          "version": "0.7.1",
+          "version": "0.8.0",
           "package": "@ruffle-rs/ruffle",
-          "sha256": "dc9e7407549a91accc41a14932b0b9d9a9d51a3742ce6f020888c8a76682b157",
-          "integrity": "sha512-6ZWxx/cfX3RoNyQ1AVimECSae4gKqMxdPimOD+chiIcOFiJS0ATGKcjkretxNT03lqNUpiSyJjF55AuvvZ+QeA==",
+          "sha256": "33e36db218a69723bf9263ccaddcabf2a8cf59d4634e28fa89a60d6969357363",
+          "integrity": "sha512-zN3i1HFjSrH0VhdUlz0c5Fd2aVqYz4pgQ4UlmmeJ/GdCcIdgIl4uWOdPwG+LoU/4JuuNAnPecjtoLbgiSTRCCw==",
           "license": "(MIT OR Apache-2.0)",
           "licenses": [
             {

@@ -432,6 +432,10 @@ test('the real PixiJS 8.23.0 blocks build passes preflight', { skip: !process.en
   await checkEngineFixture(process.env.OPENGAME_PIXI_EXPORT!, 'pixijs', '8.23.0', 'pixi-blocks');
 });
 
+test('the real Threlte 8.7.0 collect build passes preflight as Three.js', { skip: !process.env.OPENGAME_THRELTE_EXPORT && 'set OPENGAME_THRELTE_EXPORT to the threlte-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_THRELTE_EXPORT!, 'threejs', 'r187', 'threlte-collect');
+});
+
 /* three-racer, a Vite build of three 0.186.1 (24 Oct 2026): r186 writes the revision in
    place rather than assigning REVISION by name, and was reported with no version. */
 test('Three.js r186, which registers its revision as a literal, keeps its version', async () => {

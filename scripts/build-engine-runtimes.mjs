@@ -239,9 +239,10 @@ export function selectAssets(id, files) {
     for (const [path] of files) if (/^package\/dist\/emulators\/(?:[\w-]+\.(?:js|mjs|wasm|css|woff|png))$/.test(path)) copy(path, path.replace('package/dist/', ''));
     for (const path of ['emulators/emulators.js', 'emulators/wdosbox.js', 'emulators/wdosbox.wasm', 'emulators/wlibzip.js', 'emulators/wlibzip.wasm']) required(selected, path);
   } else if (id === 'ruffle') {
-    for (const [path] of files) if (/^package\/(?:ruffle\.js|core\.ruffle\.[a-f0-9]+\.js|[a-f0-9]+\.wasm)$/.test(path)) copy(path);
+    for (const [path] of files) if (/^package\/(?:ruffle\.js|ruffle_web(?:-wasm_mvp)?_bg\.[A-Z0-9]+\.wasm)$/.test(path)) copy(path);
     required(selected, 'ruffle.js');
-    if (![...selected.keys()].some(path => path.endsWith('.wasm')) || ![...selected.keys()].some(path => path.startsWith('core.'))) throw new Error('Incomplete Ruffle chunks');
+    const modules = [...selected.keys()];
+    if (!modules.some(path => path.startsWith('ruffle_web_bg.')) || !modules.some(path => path.startsWith('ruffle_web-wasm_mvp_bg.'))) throw new Error('Incomplete Ruffle modules');
   } else if (id === 'pyodide') {
     for (const path of ['pyodide.js', 'pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) copy(`package/${path}`, path);
   } else if (id === 'wasmoon') {

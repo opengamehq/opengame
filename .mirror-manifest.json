@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "477ebd98d37f7385da71cbe463f1f356bb14b0a3"
+    "commit": "9a5ed92e1e5e6a60553f15b0bef045076e3e3016"
   },
-  "digest": "6bbf175feb5ba3ef1f3e3b502f025f0b78a3113c748b5fc6e6662883ad45ce34",
+  "digest": "cca07001c4e3e22a51ad710a7e0df97b20d82263005c7874a25ba0ef0716c34f",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -123,8 +123,8 @@
   "files": [
     {
       "path": ".claude-plugin/marketplace.json",
-      "bytes": 2683,
-      "sha256": "3cc663dc66ada123ed076a9557fc2c64b90c97190f2d0bce16292e509ada95b6",
+      "bytes": 2821,
+      "sha256": "9a7ca80591311b5fc9d31c78497fd408d89984eb55130aff82c5d44e089696cc",
       "executable": false
     },
     {
@@ -195,14 +195,14 @@
     },
     {
       "path": "infra/worker/src/game-audio.ts",
-      "bytes": 431467,
-      "sha256": "e7c41733d74341dbe97a5871cd833d4f6694cd920881397b0f7dea4d9072fb5a",
+      "bytes": 431946,
+      "sha256": "3ffcd59d599dd2ce5039fe3d18a802584d031f34d23324881c4432c9723139f3",
       "executable": false
     },
     {
       "path": "package-lock.json",
       "bytes": 27911,
-      "sha256": "251961db9ac514c04616220d1d557afadfd277606437432e89614fa054bc96a5",
+      "sha256": "feaf221cc412cc376b90217cb9e6981efa09f99ff88711368928a86399deb7cd",
       "executable": false
     },
     {
@@ -219,8 +219,8 @@
     },
     {
       "path": "packages/cli/CHANGELOG.md",
-      "bytes": 43489,
-      "sha256": "4312e5522c6b7ff034c1f6a9f47dd796a2c61791700901d199bd0e26d4510fda",
+      "bytes": 43899,
+      "sha256": "b3533ef006c5c4e625c0cc43000dcdbc3dadd0e0f540a4b24a4e5bfa9327a5b3",
       "executable": false
     },
     {
@@ -238,7 +238,7 @@
     {
       "path": "packages/cli/package.json",
       "bytes": 1991,
-      "sha256": "f65a22124b8a2646b7864363314716fceec11f45adef4350026b527ff9640b96",
+      "sha256": "cc3cfb0bcee72f0f2f594a9117b4a1042c54beeaf0b3b7d217cf8c2998de0da6",
       "executable": false
     },
     {
@@ -1323,6 +1323,24 @@
     },
     {
       "path": "packages/cli/tests/fixtures/manifests/0.13.24/init-vite.json",
+      "bytes": 357,
+      "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.25/init-mod.json",
+      "bytes": 316,
+      "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.25/init-plain.json",
+      "bytes": 276,
+      "sha256": "a5ae52e22a699b3e24fcf3cc7970abd37d6ead679614758edb2637e13330007d",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.25/init-vite.json",
       "bytes": 357,
       "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
       "executable": false
@@ -3327,8 +3345,8 @@
     },
     {
       "path": "packages/shared/limits.browser.json",
-      "bytes": 54508,
-      "sha256": "38fc6277848adc6e2af29018210e4d3252254a5eca3492bff8e8bffaf44c6882",
+      "bytes": 54538,
+      "sha256": "8c37c2bf4e3529be07f931d8433f06636f1d7d088c7bc8f8989e552ffad6183a",
       "executable": false
     },
     {
@@ -3741,8 +3759,8 @@
     },
     {
       "path": "packages/skills/CHANGELOG.md",
-      "bytes": 11801,
-      "sha256": "3ba6bdce40d57d1246dd765e9a95ae88fa285e085b0dc7dc13da9f2ad85cbff1",
+      "bytes": 12420,
+      "sha256": "7c59066f0b4ec9ea95c902bcd1e087a32a0989dbf13a550e5f5f6415f710dbe7",
       "executable": false
     },
     {
@@ -3772,19 +3790,19 @@
     {
       "path": "packages/skills/package.json",
       "bytes": 1517,
-      "sha256": "9631e95cbd906363fdf3bd17ea8386fc89245cfbda44453253eea2e66665978f",
+      "sha256": "ccc303f2f855cde2290c3762ee3d3b494d43a20e6c3d9775f69b6e5573cab58d",
       "executable": false
     },
     {
       "path": "packages/skills/skills.json",
-      "bytes": 3068,
-      "sha256": "d5a7fcdc28e78b4f038f5b5d057165aebc99367a021120727303ecf2211ba64a",
+      "bytes": 3308,
+      "sha256": "152c882396b2c911abaf4e6aa35348b3db611095ff5e03b103b4e3238578f40d",
       "executable": false
     },
     {
       "path": "packages/skills/skills.lock.json",
-      "bytes": 9544,
-      "sha256": "087db61ef78bd52a18f824bc736b236102445719ed49f236ae54290924112cc6",
+      "bytes": 10276,
+      "sha256": "0aa3913eed86cf2450093742b7b11df42e1cf35370eba821b790d265257561d7",
       "executable": false
     },
     {
@@ -3801,14 +3819,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 5844,
-      "sha256": "1eff863742d297fcba8b8285ada9232ed86ff5e5b894e219e4c8f16b65d5e605",
+      "bytes": 5964,
+      "sha256": "1796cd608708c3df6d6ba347f1a2296ff32f9787e780fd80206fdd40d6e1af99",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/SKILL.md",
-      "bytes": 13593,
-      "sha256": "fab77710139c9a814af512878cdd5c342bfa9911862a2b33cd68de7b59708909",
+      "bytes": 14000,
+      "sha256": "8a525b04e85ea49cc264c9738528239777fad6e6894cbe1c851196c7690aa3e3",
       "executable": false
     },
     {
@@ -4151,6 +4169,120 @@
       "path": "packages/skills/skills/opengame-lighting/helpers/light-pool.js",
       "bytes": 10257,
       "sha256": "06f4e72f32865f8d8bfbc3512c25549a5806f6cde99a35432049e7961302c6a8",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/CHANGELOG.md",
+      "bytes": 394,
+      "sha256": "5c66ca365174a62ada2dfa67cce5eee8f4c11e62914c12689a7cd6a11dea33f5",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/SKILL.md",
+      "bytes": 11051,
+      "sha256": "7ca6ea7fbed492de17f2d63b7b88f616f7d9e4906f68b9a5baad152ac14698c8",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/figure.mjs",
+      "bytes": 10433,
+      "sha256": "15213d52ffed1b7b3107edd392fe58a1d311d9cf3bbb50ebceab1feac7160744",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/form.mjs",
+      "bytes": 5654,
+      "sha256": "6681b6665917222ff4cb1a72e7a25b422d3ec471e613933b7eaf3c888755e1e1",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/garment.mjs",
+      "bytes": 11381,
+      "sha256": "582b68d020a0fe519a4c3599febbf7305e8c84e5cff3f7f7fe660c971d14921e",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/interface.mjs",
+      "bytes": 995,
+      "sha256": "50cef74279eb6a678c4fba6c183199b3de4a166d2d094104b4fe56c386ab92e5",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/masonry.mjs",
+      "bytes": 3008,
+      "sha256": "5df0f803f4779bf40e698d89ecd07d26d0630d1431a9cbab3699872dfcc2ec50",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/night.mjs",
+      "bytes": 10728,
+      "sha256": "506ff60268aa97caa98c16edae881d9fe31f5ff6900365c4e809360b2dc0338c",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/plates.mjs",
+      "bytes": 4665,
+      "sha256": "7a52b64f658c4123000c486b567c882e5437261cfd2e7087e68852ba51e568d0",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/portrait.mjs",
+      "bytes": 9264,
+      "sha256": "a1b350d22e561bf62d2fa43780fef41f12c86c1d4ba591c508c0582ec5f611ff",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/print.mjs",
+      "bytes": 5566,
+      "sha256": "edf78441fdaebc713d2eb9465d2033582f80f70f59578ea2676ec19bd48a71cc",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/print.test.mjs",
+      "bytes": 6424,
+      "sha256": "6e0aca3ae326501f9a9abf4d5be3e32abfd578f7d18395522a359d7ec2d2c8af",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/shoulder.mjs",
+      "bytes": 1523,
+      "sha256": "eb3154bf35221c86e36e68ed3e00a9e082bd53be35b25b7b79be49a3f726b2a6",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/helpers/tube.mjs",
+      "bytes": 3516,
+      "sha256": "40281453bf2e3b7c11dd18411318ef0558f026a719a93051b65c3df0a271dd79",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/references/cast.md",
+      "bytes": 4379,
+      "sha256": "8ec3709aab749d4cbaefe8d039b7856abad3920847b589945eee48ec94284feb",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/references/interface.md",
+      "bytes": 6151,
+      "sha256": "26bc821bc19f8ab97da3e45b92326a607627c1b6e6259b811f77d1b3ff540436",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/references/materials.md",
+      "bytes": 4704,
+      "sha256": "f2f6c4293c96994895fc6c64009fc231838870c732765aa5032ac35311608181",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/references/play.md",
+      "bytes": 4604,
+      "sha256": "fc32e4f9b7df7238abe0662f26c652bb00ed62b1276952b27b7683fe87652bf3",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-lo-fi-3d-realism/references/scene.md",
+      "bytes": 3953,
+      "sha256": "2ae2cbbfafa80cb7fc9948b258a8384c7a12186a8f40c2bd89d2bce744824811",
       "executable": false
     },
     {
@@ -4826,6 +4958,228 @@
       "executable": false
     },
     {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/CHANGELOG.md",
+      "bytes": 474,
+      "sha256": "2df8aa01d346b0aed19e04fddecd2c4619767f8e489985a8c205513653fa7f86",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/SKILL.md",
+      "bytes": 11610,
+      "sha256": "0f261a49a66496ab19794f805e9e3d32df01f828da63d418498cd6c87747eb77",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/cast.mjs",
+      "bytes": 11339,
+      "sha256": "46208a644398325a01ebaba8f8aebf729c755690bfa88a3fc9ba0666827411f3",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/coast.mjs",
+      "bytes": 6727,
+      "sha256": "1aa46589c3261348c94b23cec7747fe1d4fa508cf2f0833cb50f6ec030e5f124",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/harbor.mjs",
+      "bytes": 7826,
+      "sha256": "e0c130d466704eb7efa87f36d57f7ce546c8874747205724f73622d20f3aa45e",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/ink.mjs",
+      "bytes": 6705,
+      "sha256": "56399b4a8922547c4e2073514bb24d5ad223a57790d03d2157ce1ec4c432bca3",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/interface.mjs",
+      "bytes": 911,
+      "sha256": "88df5e81af23a33dad1a7fb3a7328a9fa23f55cf194167a25cde250e5776ca13",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/proof.mjs",
+      "bytes": 2823,
+      "sha256": "5e2b59174b84483d4ff64a703696e7f546349087a197acf8e51ed15ff1b5a26f",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/tube.mjs",
+      "bytes": 3517,
+      "sha256": "b1e4bc5313ca7462ddd80e4ef2e887bf34a363cbd9eecdafb28018106c139c65",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/helpers/workshop.test.mjs",
+      "bytes": 5048,
+      "sha256": "00ad6486d2e1ddd536c65add87c59b8017dfb3279405e85498d618bbc7e79094",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/references/acting.md",
+      "bytes": 4328,
+      "sha256": "003de3ddd44f11d5035cf8084b590fc2ff8fdb79cd18af04324125709c189e8e",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/references/checks.md",
+      "bytes": 3002,
+      "sha256": "2e1db1b4944e0db752184ebccf7ffdb278183b325f2ae05c470af90b92d2bc5a",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/references/drawing.md",
+      "bytes": 5564,
+      "sha256": "812ac63bd38e24baf7306f9fab070635f7f38b1d24b314fffca6ccfdf83483ad",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/references/interface.md",
+      "bytes": 6135,
+      "sha256": "6a0545c359a76a23fb2311e48deb1528498af527dd8b88332f148d74d72f7f1d",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/references/play.md",
+      "bytes": 4081,
+      "sha256": "61d5f78e985fc9404d9969705b8df07107ead0c02b1f646c0163c8f1ccde6ab4",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-cel-shaded/references/workshop.md",
+      "bytes": 4414,
+      "sha256": "8e5a3ed2cde307ba19c37c2c7d48a32a24d396cdfb823cec418324b2425c93e2",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/CHANGELOG.md",
+      "bytes": 539,
+      "sha256": "2e16227589cf8b2ddd8a64d0321a4d91c3555a252fa63a8f7c8a593afff9f68f",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/SKILL.md",
+      "bytes": 11224,
+      "sha256": "78728d88b6164f71c6bc27e60627c336d04c11b9566472b4c14a3bca28928fe4",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/climate.mjs",
+      "bytes": 7533,
+      "sha256": "4618a5b62ffced6378dda2c02d20a5c0a1765a134eb1e39e9dcecd3c9ec8c65a",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/figure.mjs",
+      "bytes": 10987,
+      "sha256": "1bc6628e9f3b1801affdea8d4a432ad69a3fcff3a7323365338a3bea2ec14f7d",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/form.mjs",
+      "bytes": 5466,
+      "sha256": "2d0804740c3b9209c5743fded9b80bb50397d688d592f0c5005c169aac371475",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/garment.mjs",
+      "bytes": 11073,
+      "sha256": "1c0138ae4c27d2f5cc15428eb274dc03e541d73ee290ec80f00229d1eb804497",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/interface.mjs",
+      "bytes": 890,
+      "sha256": "c62d0b1c56a2b88d40a12cfe1f59694707f318c1cb0108c12897bc028b026c0b",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/motion.mjs",
+      "bytes": 3659,
+      "sha256": "733401b85d0f14682dc02f3f30800ea01e7bc99e092845d01e658ee94d33eeff",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/motion.test.mjs",
+      "bytes": 2134,
+      "sha256": "75f73b9ecd7b1c083e00d8b823196b9a4c6fd116c2c9512336b1a16d054b1e91",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/pickup.mjs",
+      "bytes": 5228,
+      "sha256": "c408efd071858fcee095e7baaabd7d2d745359df92b1ae05521d4ee941bb9d3a",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/portrait.mjs",
+      "bytes": 8149,
+      "sha256": "a1153e364acfde5209a5972f8329edd301fc72cc1c673337de7e4cab599d9459",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/scene.test.mjs",
+      "bytes": 4373,
+      "sha256": "b58b565947f0e31863bcc449274e70fae050f6ec0852cdb5d89979e663761bd9",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/street.mjs",
+      "bytes": 4864,
+      "sha256": "287ef5982f82abbae7eb0176e56ec3b80c45817f14e73f561f0de032dd8d032f",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/tube.mjs",
+      "bytes": 3517,
+      "sha256": "2133bb07cc25a0106026f5a234e671681c12ef17aac34a7ec8c81b7b73db92f4",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/weather.mjs",
+      "bytes": 4321,
+      "sha256": "499fc964daf727e7e7192f1cd368d8cf17fb80fd4a7ac60a4b87b55f1104b066",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/helpers/workshop.mjs",
+      "bytes": 5395,
+      "sha256": "020c03d81c3ed363b63b4f6e235e609fa35ef9bc1bd7f4d45c5827c2659a86c2",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/references/art.md",
+      "bytes": 5059,
+      "sha256": "2fcc16d748b3a6b2c6419c68be7ef55caec5438c78ed0cecc294ff1894917838",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/references/build.md",
+      "bytes": 7660,
+      "sha256": "2263def007ce0077f9368e5d8fdb6211fab23e4a2dbae3a3f6f7399167c25e22",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/references/interface.md",
+      "bytes": 6078,
+      "sha256": "4c3f64c1320b7950314965fde6c4a3b740aa2fba92f1f707b039cb2670b5cd54",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/references/play.md",
+      "bytes": 4508,
+      "sha256": "6811bcc854ec33a76d7c8a8589772ac355b6481a06929c8dda259721ac0b3271",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-retro-pc-realism/references/proof.md",
+      "bytes": 4333,
+      "sha256": "b96086215621acb74ea7e1f3ec0670888d14b024ff9a2adbb85bb4b062c38e13",
+      "executable": false
+    },
+    {
       "path": "packages/skills/skills/opengame-rhythm/CHANGELOG.md",
       "bytes": 298,
       "sha256": "174ee65be180c7cd739eda8ecb76e7c1410f35291bc3677d052a3cec270c6692",
@@ -4851,14 +5205,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-router/CHANGELOG.md",
-      "bytes": 2130,
-      "sha256": "efbd81e92396c40ce9f0b206a2e47e66cf96c674f30b0b605f78f8b1fce2a10c",
+      "bytes": 2216,
+      "sha256": "b75cf276d7bd2de46094d2f8bcbfd8b1ef9329d74624dbfb10f008fc25f7b8e2",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-router/SKILL.md",
-      "bytes": 3998,
-      "sha256": "558265758364a03f6d7c64f841410652b0133264c65099ff26c380e20602bc0b",
+      "bytes": 4281,
+      "sha256": "5995659365683cad9dc876aa33756dadd53b29c309db688167f0e07ff10f3c62",
       "executable": false
     },
     {
@@ -5343,8 +5697,8 @@
     },
     {
       "path": "packages/skills/tests/build.test.mjs",
-      "bytes": 36501,
-      "sha256": "b5404d38567200eaebdf7170f2dc4f2d518d2952726c51628b08b3fe2aeb1294",
+      "bytes": 37593,
+      "sha256": "c032326476a6cb34c02be794ebcb6c245fc52a547719c5a0ec63b266249b4844",
       "executable": false
     },
     {
@@ -5757,14 +6111,14 @@
     },
     {
       "path": "skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 5844,
-      "sha256": "1eff863742d297fcba8b8285ada9232ed86ff5e5b894e219e4c8f16b65d5e605",
+      "bytes": 5964,
+      "sha256": "1796cd608708c3df6d6ba347f1a2296ff32f9787e780fd80206fdd40d6e1af99",
       "executable": false
     },
     {
       "path": "skills/opengame-all-in-one/SKILL.md",
-      "bytes": 13593,
-      "sha256": "fab77710139c9a814af512878cdd5c342bfa9911862a2b33cd68de7b59708909",
+      "bytes": 14000,
+      "sha256": "8a525b04e85ea49cc264c9738528239777fad6e6894cbe1c851196c7690aa3e3",
       "executable": false
     },
     {
@@ -6023,6 +6377,108 @@
       "path": "skills/opengame-all-in-one/references/opengame-lighting/helpers/light-pool.js",
       "bytes": 10257,
       "sha256": "06f4e72f32865f8d8bfbc3512c25549a5806f6cde99a35432049e7961302c6a8",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/README.md",
+      "bytes": 11034,
+      "sha256": "c1eef799ee9ae95a6a731a1d51185fe4935f555d71ddf88d8f853dd2bc762c3a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/figure.mjs",
+      "bytes": 10433,
+      "sha256": "15213d52ffed1b7b3107edd392fe58a1d311d9cf3bbb50ebceab1feac7160744",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/form.mjs",
+      "bytes": 5654,
+      "sha256": "6681b6665917222ff4cb1a72e7a25b422d3ec471e613933b7eaf3c888755e1e1",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/garment.mjs",
+      "bytes": 11381,
+      "sha256": "582b68d020a0fe519a4c3599febbf7305e8c84e5cff3f7f7fe660c971d14921e",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/interface.mjs",
+      "bytes": 995,
+      "sha256": "50cef74279eb6a678c4fba6c183199b3de4a166d2d094104b4fe56c386ab92e5",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/masonry.mjs",
+      "bytes": 3008,
+      "sha256": "5df0f803f4779bf40e698d89ecd07d26d0630d1431a9cbab3699872dfcc2ec50",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/night.mjs",
+      "bytes": 10728,
+      "sha256": "506ff60268aa97caa98c16edae881d9fe31f5ff6900365c4e809360b2dc0338c",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/plates.mjs",
+      "bytes": 4665,
+      "sha256": "7a52b64f658c4123000c486b567c882e5437261cfd2e7087e68852ba51e568d0",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/portrait.mjs",
+      "bytes": 9264,
+      "sha256": "a1b350d22e561bf62d2fa43780fef41f12c86c1d4ba591c508c0582ec5f611ff",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/print.mjs",
+      "bytes": 5566,
+      "sha256": "edf78441fdaebc713d2eb9465d2033582f80f70f59578ea2676ec19bd48a71cc",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/shoulder.mjs",
+      "bytes": 1523,
+      "sha256": "eb3154bf35221c86e36e68ed3e00a9e082bd53be35b25b7b79be49a3f726b2a6",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/helpers/tube.mjs",
+      "bytes": 3516,
+      "sha256": "40281453bf2e3b7c11dd18411318ef0558f026a719a93051b65c3df0a271dd79",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/references/cast.md",
+      "bytes": 4379,
+      "sha256": "8ec3709aab749d4cbaefe8d039b7856abad3920847b589945eee48ec94284feb",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/references/interface.md",
+      "bytes": 6151,
+      "sha256": "26bc821bc19f8ab97da3e45b92326a607627c1b6e6259b811f77d1b3ff540436",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/references/materials.md",
+      "bytes": 4704,
+      "sha256": "f2f6c4293c96994895fc6c64009fc231838870c732765aa5032ac35311608181",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/references/play.md",
+      "bytes": 4604,
+      "sha256": "fc32e4f9b7df7238abe0662f26c652bb00ed62b1276952b27b7683fe87652bf3",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-lo-fi-3d-realism/references/scene.md",
+      "bytes": 3953,
+      "sha256": "2ae2cbbfafa80cb7fc9948b258a8384c7a12186a8f40c2bd89d2bce744824811",
       "executable": false
     },
     {
@@ -6578,6 +7034,198 @@
       "executable": false
     },
     {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/README.md",
+      "bytes": 11593,
+      "sha256": "87cb4a97495efda64070bfa26c8b5465f9ac16a80f124fbc0eefeeddfd8b2d98",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/cast.mjs",
+      "bytes": 11339,
+      "sha256": "46208a644398325a01ebaba8f8aebf729c755690bfa88a3fc9ba0666827411f3",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/coast.mjs",
+      "bytes": 6727,
+      "sha256": "1aa46589c3261348c94b23cec7747fe1d4fa508cf2f0833cb50f6ec030e5f124",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/harbor.mjs",
+      "bytes": 7826,
+      "sha256": "e0c130d466704eb7efa87f36d57f7ce546c8874747205724f73622d20f3aa45e",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/ink.mjs",
+      "bytes": 6705,
+      "sha256": "56399b4a8922547c4e2073514bb24d5ad223a57790d03d2157ce1ec4c432bca3",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/interface.mjs",
+      "bytes": 911,
+      "sha256": "88df5e81af23a33dad1a7fb3a7328a9fa23f55cf194167a25cde250e5776ca13",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/proof.mjs",
+      "bytes": 2823,
+      "sha256": "5e2b59174b84483d4ff64a703696e7f546349087a197acf8e51ed15ff1b5a26f",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/helpers/tube.mjs",
+      "bytes": 3517,
+      "sha256": "b1e4bc5313ca7462ddd80e4ef2e887bf34a363cbd9eecdafb28018106c139c65",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/references/acting.md",
+      "bytes": 4328,
+      "sha256": "003de3ddd44f11d5035cf8084b590fc2ff8fdb79cd18af04324125709c189e8e",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/references/checks.md",
+      "bytes": 3002,
+      "sha256": "2e1db1b4944e0db752184ebccf7ffdb278183b325f2ae05c470af90b92d2bc5a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/references/drawing.md",
+      "bytes": 5564,
+      "sha256": "812ac63bd38e24baf7306f9fab070635f7f38b1d24b314fffca6ccfdf83483ad",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/references/interface.md",
+      "bytes": 6135,
+      "sha256": "6a0545c359a76a23fb2311e48deb1528498af527dd8b88332f148d74d72f7f1d",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/references/play.md",
+      "bytes": 4081,
+      "sha256": "61d5f78e985fc9404d9969705b8df07107ead0c02b1f646c0163c8f1ccde6ab4",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-cel-shaded/references/workshop.md",
+      "bytes": 4414,
+      "sha256": "8e5a3ed2cde307ba19c37c2c7d48a32a24d396cdfb823cec418324b2425c93e2",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/README.md",
+      "bytes": 11207,
+      "sha256": "c3542c167ebace2d3f206b1b89974701c791fc4cb06805975a269c9ac68247f5",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/climate.mjs",
+      "bytes": 7533,
+      "sha256": "4618a5b62ffced6378dda2c02d20a5c0a1765a134eb1e39e9dcecd3c9ec8c65a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/figure.mjs",
+      "bytes": 10987,
+      "sha256": "1bc6628e9f3b1801affdea8d4a432ad69a3fcff3a7323365338a3bea2ec14f7d",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/form.mjs",
+      "bytes": 5466,
+      "sha256": "2d0804740c3b9209c5743fded9b80bb50397d688d592f0c5005c169aac371475",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/garment.mjs",
+      "bytes": 11073,
+      "sha256": "1c0138ae4c27d2f5cc15428eb274dc03e541d73ee290ec80f00229d1eb804497",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/interface.mjs",
+      "bytes": 890,
+      "sha256": "c62d0b1c56a2b88d40a12cfe1f59694707f318c1cb0108c12897bc028b026c0b",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/motion.mjs",
+      "bytes": 3659,
+      "sha256": "733401b85d0f14682dc02f3f30800ea01e7bc99e092845d01e658ee94d33eeff",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/pickup.mjs",
+      "bytes": 5228,
+      "sha256": "c408efd071858fcee095e7baaabd7d2d745359df92b1ae05521d4ee941bb9d3a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/portrait.mjs",
+      "bytes": 8149,
+      "sha256": "a1153e364acfde5209a5972f8329edd301fc72cc1c673337de7e4cab599d9459",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/street.mjs",
+      "bytes": 4864,
+      "sha256": "287ef5982f82abbae7eb0176e56ec3b80c45817f14e73f561f0de032dd8d032f",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/tube.mjs",
+      "bytes": 3517,
+      "sha256": "2133bb07cc25a0106026f5a234e671681c12ef17aac34a7ec8c81b7b73db92f4",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/weather.mjs",
+      "bytes": 4321,
+      "sha256": "499fc964daf727e7e7192f1cd368d8cf17fb80fd4a7ac60a4b87b55f1104b066",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/helpers/workshop.mjs",
+      "bytes": 5395,
+      "sha256": "020c03d81c3ed363b63b4f6e235e609fa35ef9bc1bd7f4d45c5827c2659a86c2",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/references/art.md",
+      "bytes": 5059,
+      "sha256": "2fcc16d748b3a6b2c6419c68be7ef55caec5438c78ed0cecc294ff1894917838",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/references/build.md",
+      "bytes": 7660,
+      "sha256": "2263def007ce0077f9368e5d8fdb6211fab23e4a2dbae3a3f6f7399167c25e22",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/references/interface.md",
+      "bytes": 6078,
+      "sha256": "4c3f64c1320b7950314965fde6c4a3b740aa2fba92f1f707b039cb2670b5cd54",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/references/play.md",
+      "bytes": 4508,
+      "sha256": "6811bcc854ec33a76d7c8a8589772ac355b6481a06929c8dda259721ac0b3271",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-retro-pc-realism/references/proof.md",
+      "bytes": 4333,
+      "sha256": "b96086215621acb74ea7e1f3ec0670888d14b024ff9a2adbb85bb4b062c38e13",
+      "executable": false
+    },
+    {
       "path": "skills/opengame-all-in-one/references/opengame-rhythm/README.md",
       "bytes": 20222,
       "sha256": "b99e1482295964d3a34c1aef95e7b7f1f07a9900c66b7b7df4049a8b9924abdb",
@@ -6597,8 +7245,8 @@
     },
     {
       "path": "skills/opengame-all-in-one/references/opengame-router/README.md",
-      "bytes": 3981,
-      "sha256": "07a01771b5bec2dea57890e2aee1dd555ad4b9ac8e3973dbbca4abf4f8d08ef5",
+      "bytes": 4264,
+      "sha256": "de9e987d73e6fa19c50c92996b56f9eb6bfaedd3abe7e17721bc89f3e171ecac",
       "executable": false
     },
     {
@@ -7352,6 +8000,114 @@
       "executable": false
     },
     {
+      "path": "skills/opengame-lo-fi-3d-realism/CHANGELOG.md",
+      "bytes": 394,
+      "sha256": "5c66ca365174a62ada2dfa67cce5eee8f4c11e62914c12689a7cd6a11dea33f5",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/SKILL.md",
+      "bytes": 11051,
+      "sha256": "7ca6ea7fbed492de17f2d63b7b88f616f7d9e4906f68b9a5baad152ac14698c8",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/figure.mjs",
+      "bytes": 10433,
+      "sha256": "15213d52ffed1b7b3107edd392fe58a1d311d9cf3bbb50ebceab1feac7160744",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/form.mjs",
+      "bytes": 5654,
+      "sha256": "6681b6665917222ff4cb1a72e7a25b422d3ec471e613933b7eaf3c888755e1e1",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/garment.mjs",
+      "bytes": 11381,
+      "sha256": "582b68d020a0fe519a4c3599febbf7305e8c84e5cff3f7f7fe660c971d14921e",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/interface.mjs",
+      "bytes": 995,
+      "sha256": "50cef74279eb6a678c4fba6c183199b3de4a166d2d094104b4fe56c386ab92e5",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/masonry.mjs",
+      "bytes": 3008,
+      "sha256": "5df0f803f4779bf40e698d89ecd07d26d0630d1431a9cbab3699872dfcc2ec50",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/night.mjs",
+      "bytes": 10728,
+      "sha256": "506ff60268aa97caa98c16edae881d9fe31f5ff6900365c4e809360b2dc0338c",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/plates.mjs",
+      "bytes": 4665,
+      "sha256": "7a52b64f658c4123000c486b567c882e5437261cfd2e7087e68852ba51e568d0",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/portrait.mjs",
+      "bytes": 9264,
+      "sha256": "a1b350d22e561bf62d2fa43780fef41f12c86c1d4ba591c508c0582ec5f611ff",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/print.mjs",
+      "bytes": 5566,
+      "sha256": "edf78441fdaebc713d2eb9465d2033582f80f70f59578ea2676ec19bd48a71cc",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/shoulder.mjs",
+      "bytes": 1523,
+      "sha256": "eb3154bf35221c86e36e68ed3e00a9e082bd53be35b25b7b79be49a3f726b2a6",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/helpers/tube.mjs",
+      "bytes": 3516,
+      "sha256": "40281453bf2e3b7c11dd18411318ef0558f026a719a93051b65c3df0a271dd79",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/references/cast.md",
+      "bytes": 4379,
+      "sha256": "8ec3709aab749d4cbaefe8d039b7856abad3920847b589945eee48ec94284feb",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/references/interface.md",
+      "bytes": 6151,
+      "sha256": "26bc821bc19f8ab97da3e45b92326a607627c1b6e6259b811f77d1b3ff540436",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/references/materials.md",
+      "bytes": 4704,
+      "sha256": "f2f6c4293c96994895fc6c64009fc231838870c732765aa5032ac35311608181",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/references/play.md",
+      "bytes": 4604,
+      "sha256": "fc32e4f9b7df7238abe0662f26c652bb00ed62b1276952b27b7683fe87652bf3",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-lo-fi-3d-realism/references/scene.md",
+      "bytes": 3953,
+      "sha256": "2ae2cbbfafa80cb7fc9948b258a8384c7a12186a8f40c2bd89d2bce744824811",
+      "executable": false
+    },
+    {
       "path": "skills/opengame-loading/CHANGELOG.md",
       "bytes": 549,
       "sha256": "5b9dd169fb51156c51e98e3dea1cc551937c852564f9697734139157e8124393",
@@ -7982,6 +8738,210 @@
       "executable": false
     },
     {
+      "path": "skills/opengame-retro-cel-shaded/CHANGELOG.md",
+      "bytes": 474,
+      "sha256": "2df8aa01d346b0aed19e04fddecd2c4619767f8e489985a8c205513653fa7f86",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/SKILL.md",
+      "bytes": 11610,
+      "sha256": "0f261a49a66496ab19794f805e9e3d32df01f828da63d418498cd6c87747eb77",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/cast.mjs",
+      "bytes": 11339,
+      "sha256": "46208a644398325a01ebaba8f8aebf729c755690bfa88a3fc9ba0666827411f3",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/coast.mjs",
+      "bytes": 6727,
+      "sha256": "1aa46589c3261348c94b23cec7747fe1d4fa508cf2f0833cb50f6ec030e5f124",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/harbor.mjs",
+      "bytes": 7826,
+      "sha256": "e0c130d466704eb7efa87f36d57f7ce546c8874747205724f73622d20f3aa45e",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/ink.mjs",
+      "bytes": 6705,
+      "sha256": "56399b4a8922547c4e2073514bb24d5ad223a57790d03d2157ce1ec4c432bca3",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/interface.mjs",
+      "bytes": 911,
+      "sha256": "88df5e81af23a33dad1a7fb3a7328a9fa23f55cf194167a25cde250e5776ca13",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/proof.mjs",
+      "bytes": 2823,
+      "sha256": "5e2b59174b84483d4ff64a703696e7f546349087a197acf8e51ed15ff1b5a26f",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/helpers/tube.mjs",
+      "bytes": 3517,
+      "sha256": "b1e4bc5313ca7462ddd80e4ef2e887bf34a363cbd9eecdafb28018106c139c65",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/references/acting.md",
+      "bytes": 4328,
+      "sha256": "003de3ddd44f11d5035cf8084b590fc2ff8fdb79cd18af04324125709c189e8e",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/references/checks.md",
+      "bytes": 3002,
+      "sha256": "2e1db1b4944e0db752184ebccf7ffdb278183b325f2ae05c470af90b92d2bc5a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/references/drawing.md",
+      "bytes": 5564,
+      "sha256": "812ac63bd38e24baf7306f9fab070635f7f38b1d24b314fffca6ccfdf83483ad",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/references/interface.md",
+      "bytes": 6135,
+      "sha256": "6a0545c359a76a23fb2311e48deb1528498af527dd8b88332f148d74d72f7f1d",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/references/play.md",
+      "bytes": 4081,
+      "sha256": "61d5f78e985fc9404d9969705b8df07107ead0c02b1f646c0163c8f1ccde6ab4",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-cel-shaded/references/workshop.md",
+      "bytes": 4414,
+      "sha256": "8e5a3ed2cde307ba19c37c2c7d48a32a24d396cdfb823cec418324b2425c93e2",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/CHANGELOG.md",
+      "bytes": 539,
+      "sha256": "2e16227589cf8b2ddd8a64d0321a4d91c3555a252fa63a8f7c8a593afff9f68f",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/SKILL.md",
+      "bytes": 11224,
+      "sha256": "78728d88b6164f71c6bc27e60627c336d04c11b9566472b4c14a3bca28928fe4",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/climate.mjs",
+      "bytes": 7533,
+      "sha256": "4618a5b62ffced6378dda2c02d20a5c0a1765a134eb1e39e9dcecd3c9ec8c65a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/figure.mjs",
+      "bytes": 10987,
+      "sha256": "1bc6628e9f3b1801affdea8d4a432ad69a3fcff3a7323365338a3bea2ec14f7d",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/form.mjs",
+      "bytes": 5466,
+      "sha256": "2d0804740c3b9209c5743fded9b80bb50397d688d592f0c5005c169aac371475",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/garment.mjs",
+      "bytes": 11073,
+      "sha256": "1c0138ae4c27d2f5cc15428eb274dc03e541d73ee290ec80f00229d1eb804497",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/interface.mjs",
+      "bytes": 890,
+      "sha256": "c62d0b1c56a2b88d40a12cfe1f59694707f318c1cb0108c12897bc028b026c0b",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/motion.mjs",
+      "bytes": 3659,
+      "sha256": "733401b85d0f14682dc02f3f30800ea01e7bc99e092845d01e658ee94d33eeff",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/pickup.mjs",
+      "bytes": 5228,
+      "sha256": "c408efd071858fcee095e7baaabd7d2d745359df92b1ae05521d4ee941bb9d3a",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/portrait.mjs",
+      "bytes": 8149,
+      "sha256": "a1153e364acfde5209a5972f8329edd301fc72cc1c673337de7e4cab599d9459",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/street.mjs",
+      "bytes": 4864,
+      "sha256": "287ef5982f82abbae7eb0176e56ec3b80c45817f14e73f561f0de032dd8d032f",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/tube.mjs",
+      "bytes": 3517,
+      "sha256": "2133bb07cc25a0106026f5a234e671681c12ef17aac34a7ec8c81b7b73db92f4",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/weather.mjs",
+      "bytes": 4321,
+      "sha256": "499fc964daf727e7e7192f1cd368d8cf17fb80fd4a7ac60a4b87b55f1104b066",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/helpers/workshop.mjs",
+      "bytes": 5395,
+      "sha256": "020c03d81c3ed363b63b4f6e235e609fa35ef9bc1bd7f4d45c5827c2659a86c2",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/references/art.md",
+      "bytes": 5059,
+      "sha256": "2fcc16d748b3a6b2c6419c68be7ef55caec5438c78ed0cecc294ff1894917838",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/references/build.md",
+      "bytes": 7660,
+      "sha256": "2263def007ce0077f9368e5d8fdb6211fab23e4a2dbae3a3f6f7399167c25e22",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/references/interface.md",
+      "bytes": 6078,
+      "sha256": "4c3f64c1320b7950314965fde6c4a3b740aa2fba92f1f707b039cb2670b5cd54",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/references/play.md",
+      "bytes": 4508,
+      "sha256": "6811bcc854ec33a76d7c8a8589772ac355b6481a06929c8dda259721ac0b3271",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-retro-pc-realism/references/proof.md",
+      "bytes": 4333,
+      "sha256": "b96086215621acb74ea7e1f3ec0670888d14b024ff9a2adbb85bb4b062c38e13",
+      "executable": false
+    },
+    {
       "path": "skills/opengame-rhythm/CHANGELOG.md",
       "bytes": 298,
       "sha256": "174ee65be180c7cd739eda8ecb76e7c1410f35291bc3677d052a3cec270c6692",
@@ -8007,14 +8967,14 @@
     },
     {
       "path": "skills/opengame-router/CHANGELOG.md",
-      "bytes": 2130,
-      "sha256": "efbd81e92396c40ce9f0b206a2e47e66cf96c674f30b0b605f78f8b1fce2a10c",
+      "bytes": 2216,
+      "sha256": "b75cf276d7bd2de46094d2f8bcbfd8b1ef9329d74624dbfb10f008fc25f7b8e2",
       "executable": false
     },
     {
       "path": "skills/opengame-router/SKILL.md",
-      "bytes": 3998,
-      "sha256": "558265758364a03f6d7c64f841410652b0133264c65099ff26c380e20602bc0b",
+      "bytes": 4281,
+      "sha256": "5995659365683cad9dc876aa33756dadd53b29c309db688167f0e07ff10f3c62",
       "executable": false
     },
     {

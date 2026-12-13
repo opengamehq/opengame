@@ -1,4 +1,4 @@
-> Carried from `opengame-router` 1.0.14. Read it when: Build, test and submit a browser game on OpenGame. Routes game work to the deploy guide, whole-game review and relevant craft skills. Use when someone asks to make a game, improve a game, check it, deploy it or enter an OpenGame jam.
+> Carried from `opengame-router` 1.0.15. Read it when: Build, test and submit a browser game on OpenGame. Routes game work to the deploy guide, whole-game review and relevant craft skills. Use when someone asks to make a game, improve a game, check it, deploy it or enter an OpenGame jam.
 
 
 # Work on an OpenGame game
@@ -30,6 +30,9 @@ see the installed CLI's catalog, and add a specialist to the project with
 | A painted look: brush strokes, ink line, lettered HUD, drawn hits | `opengame-brush-stroke-shader-style` |
 | Colorful low-poly console worlds, pixel HUD and a curved CRT | `opengame-retro-3d-stylized` |
 | Low-poly realism, faceted models and believable light | `opengame-low-poly-realism-style` |
+| Late 1990s console graphics, dithered shadows and wobbling textures | `opengame-lo-fi-3d-realism` |
+| Retro PC realism, textured surfaces and first-person interaction | `opengame-retro-pc-realism` |
+| Cel-shaded 3D, ink outlines and bands of shadow | `opengame-retro-cel-shaded` |
 | Collision and movement | `opengame-world-physics` |
 | Maps and levels: spawns, sightlines, guidance, a map that plays wrong | `opengame-maps` |
 | Geometry, props or stairs | `opengame-scene-audit` |

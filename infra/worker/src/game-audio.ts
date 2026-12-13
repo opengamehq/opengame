@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-43-silence-in-the-track";
+export const GAME_AUDIO_VERSION = "audio-44-first-portal-press";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -94,7 +94,15 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     lastInput = performance.now();
     host.postMessage({ og: 1, type: 'input' }, documentParent);
   };
-  const onInput = event => { if (event.isTrusted) reportInput(); };
+  // A nested portal can load its game under the pointer. Until the first
+  // press, movement alone must neither count a play nor throttle that press.
+  let awaitingPress = !!globalThis.top && host !== globalThis.top;
+  const onInput = event => {
+    if (!event.isTrusted) return;
+    if (awaitingPress && (event.type === 'pointermove' || event.type === 'touchmove')) return;
+    awaitingPress = false;
+    reportInput();
+  };
   for (const type of ['pointerdown', 'pointermove', 'touchmove', 'keydown']) addEventListener(type, onInput, { capture: true, passive: true });
   // Poll only while a controller is connected or a pointer is held. Values remain in this realm;
   // the page receives one activity bit, never axes, buttons or controller IDs.
@@ -6600,6 +6608,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     if (data.type === 'document-status') {
       documentParent = event.origin;
+      // Ordinary embed players already have a Play button.
+      if (data.waitForPress !== true) awaitingPress = false;
       hideShell();
       reportDocument();
       reportProgress();

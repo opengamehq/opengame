@@ -193,15 +193,16 @@ export const LAUNCH_COPY = launch.launchCopy;
 export const CLOSE_COPY = launch.closeCopy;
 /** The close as a day alone, for a badge with no room for a time. */
 export const CLOSE_DAY_COPY = launch.closeDayCopy;
-/** The day the winners are announced, "30 December", a day with no time like the kickoff.
+/** The day the winners are announced, "11 January", a day with no time like the kickoff.
  * Here since 5 Nov 2026, because the welcome mail sent after the close names it as well as
  * /jam and /rules, and those read a copy of it kept in the web app until then. The owner moved
- * it from 22 to 30 December on 7 Nov 2026, which is when the instant below joined it. */
+ * it from 22 to 30 December on 7 Nov 2026, which is when the instant below joined it, and to
+ * Monday 11 January 2027 on 13 Dec 2026. */
 export const ANNOUNCE_COPY = launch.announceCopy;
 /**
- * When the winners are announced: 30 Dec 2026, 9:00 am PT. Not a gate on anything; nothing
- * opens or closes at it. It is here so the jam page's fallback instant and the migration that
- * sets the jam row's `announce_at` (20261107160000) read one value, and the launch-clock test
+ * When the winners are announced: Monday 11 Jan 2027, 9:00 am PT. Not a gate on anything;
+ * nothing opens or closes at it. It is here so the jam page's fallback instant and the
+ * migration that sets the jam row's `announce_at` (20261213153632) read one value, and the launch-clock test
  * fails when either parts from it. Before 7 Nov 2026 the instant was written in the web app
  * and the day here, and moving the announcement meant finding both.
  */

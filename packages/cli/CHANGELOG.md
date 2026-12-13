@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.21
+
+- Skills 1.9.1 includes `opengame-low-poly-realism-style` 1.0.1. Its new
+  `helpers/match.mjs` compares a game frame with a reference and suggests
+  changes to lighting, colour and detail.
+
 ## 0.13.20
 
 - Skills 1.9.0 adds `opengame-low-poly-realism-style`. `opengame setup` installs it

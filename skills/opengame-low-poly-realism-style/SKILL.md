@@ -1,8 +1,8 @@
 ---
 name: opengame-low-poly-realism-style
-description: Build or restyle an original game in any engine with the gritty, grounded look of early 2000s sixth-generation consoles. Covers realistic proportions, low-resolution photographic textures, baked light, distance fog, animation, sampled sound, menus, HUD and an optional CRT pass. Use when a game calls for low-poly realism, PS2-era graphics, a 2002 to 2005 open-world look or a console presentation from boot to replay.
+description: Build or restyle an original game in any engine with the gritty, grounded look of early 2000s sixth-generation consoles. Covers realistic proportions, low-resolution photographic textures, baked light, distance fog, animation, sampled sound, menus, HUD and an optional CRT pass. Includes a reference-matching procedure and frame comparison tool. Use when a game calls for low-poly realism, PS2-era graphics, a 2002 to 2005 open-world look or a console presentation from boot to replay.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Low-poly realism
@@ -26,7 +26,7 @@ marks, sound cues and screen compositions.
 4. **Finish that view through play.** Build silhouettes, texture plates, pools of light and contact shadows. Walk the camera right up to them. Use the [art workshop](references/surfaces.md) before filling out the map.
 5. **Connect motion, sound and interface.** Work through [one complete interaction](references/play.md) including its interruption, failure and retry. Carry its design language back to the first screen.
 6. **Fit the display.** Combine the scene and HUD before the optional tube pass. [Engine notes](references/engines.md) cover three.js, Unity, Unreal, Godot, custom shaders and 2D.
-7. **Prove the result.** Repeat the route, then [compare matched captures](references/checks.md), watch in motion and time the expensive view. Fix issues at their source. Expand level by level.
+7. **Prove the result.** [Match the reference board](references/matching.md) shot by shot for mass, values, fog, scale, motion, menus and sound. Repeat the route, then [compare matched captures](references/checks.md), watch in motion and time the expensive view. Fix issues at their source. Expand level by level.
 
 The depot below is a worked design example. Its settings are illustrative. Adjust
 them to serve the camera, controls, target hardware and display. Record measured
@@ -110,6 +110,7 @@ values from your own game alongside the device and view that produced them.
 
 - [tube-core.js](helpers/tube-core.js) exports the GLSL signal function and the static lens mapping.
 - [tube-three.js](helpers/tube-three.js) owns a three.js renderer, the scene target, a canvas HUD and the final pass.
+- [match.mjs](helpers/match.mjs) measures palette, shadow mass, highlights, haze and edge load in a reference frame and a game frame (binary PPM, other formats through optional ffmpeg) and names the first fix for each mismatch. Technical dimensions alone never prove a match.
 - [verify.mjs](helpers/verify.mjs) compares selected foreground and background samples in two captures with Node and no packages. It cannot judge art direction or replace playtesting.
 
 Finish with the route, captures, target device, measured results, corrections made

@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.36
+
+Carries `opengame-low-poly-realism-style` 1.0.1 with its reference matching guide and frame comparison tool. (13 Dec 2026)
+
 ## 1.0.35
 
 Carries `opengame-low-poly-realism-style` 1.0.0 and `opengame-router` 1.0.13. Adds low-poly realism to the table of tasks. (13 Dec 2026)

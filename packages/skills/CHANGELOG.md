@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1
+
+- `opengame-low-poly-realism-style` 1.0.1 adds a guide to matching reference
+  shots and a frame comparison tool. It reads binary PPM directly and can use
+  ffmpeg for other formats. `opengame-all-in-one` 1.0.36 includes both.
+
 ## 1.9.0
 
 - `opengame-low-poly-realism-style` 1.0.0 helps build low-poly games with faceted shapes,

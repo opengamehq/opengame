@@ -141,7 +141,8 @@ test("every bundled skill validates, and the registry, folders and families agre
   assert.deepEqual(craft, ["accessibility", "assets", "audio", "characters", "depth", "front-end", "game-feel", "lighting", "look",
     "performance", "quality-bar", "scene-audit", "verification", "world-physics",
     "weapons", "enemies", "loading", "mobile", "stability", "capture", "production", "rhythm", "maps", "multiplayer",
-    "brush-stroke-shader-style", "low-poly-realism-style", "retro-3d-stylized"].sort().map((n) => `opengame-${n}`));
+    "brush-stroke-shader-style", "low-poly-realism-style", "retro-3d-stylized",
+    "lo-fi-3d-realism", "retro-pc-realism", "retro-cel-shaded"].sort().map((n) => `opengame-${n}`));
   for (const skill of skills.filter((s) => s.family === "craft")) {
     const rules = readRules(skill.files["SKILL.md"]);
     assert.ok(rules.length >= 4, `${skill.name} has ${rules.length} rules`);
@@ -168,6 +169,23 @@ test("low-poly realism includes the cast and camera workshop, rendering helpers 
   assert.ok(style.files["references/humans.md"]);
   for (const file of ["verify.test.mjs", "match.test.mjs", "figure.test.mjs", "views.test.mjs"]) {
     assert.ok(!Object.hasOwn(style.files, "helpers/" + file), file);
+  }
+});
+
+test("the retro workshops are optional craft skills with their own routes and helpers", async () => {
+  const { skills } = await collectSkills();
+  const router = skills.find(s => s.name === "opengame-router").files["SKILL.md"];
+  const workshops = {
+    "opengame-lo-fi-3d-realism": ["figure", "form", "garment", "interface", "masonry", "night", "plates", "portrait", "print", "shoulder", "tube"],
+    "opengame-retro-pc-realism": ["climate", "figure", "form", "garment", "interface", "motion", "pickup", "portrait", "street", "weather", "workshop", "tube"],
+    "opengame-retro-cel-shaded": ["cast", "coast", "harbor", "ink", "interface", "proof", "tube"],
+  };
+  for (const [name, helpers] of Object.entries(workshops)) {
+    const skill = skills.find(s => s.name === name);
+    assert.equal(skill.family, "craft", name);
+    assert.equal(skill.default, false, name);
+    assert.ok(router.includes(name), name);
+    for (const helper of helpers) assert.ok(skill.files[`helpers/${helper}.mjs`], `${name}/${helper}`);
   }
 });
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.25
+
+- Skills 1.12.0 adds optional art workshops with Three.js helpers.
+  Choose `opengame-lo-fi-3d-realism` for dithered console graphics,
+  `opengame-retro-pc-realism` for textured first-person scenes or
+  `opengame-retro-cel-shaded` for bold outlines and stepped shadows.
+  Each includes a curved CRT effect with matching pointer controls.
+  Install one with `opengame skills add . --skill <name>`.
+
 ## 0.13.24
 
 - `opengame jam track <genre>` moves your game's jam entry to another genre

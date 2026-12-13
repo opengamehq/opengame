@@ -52,6 +52,18 @@
       "family": "craft"
     },
     {
+      "name": "opengame-lo-fi-3d-realism",
+      "family": "craft"
+    },
+    {
+      "name": "opengame-retro-pc-realism",
+      "family": "craft"
+    },
+    {
+      "name": "opengame-retro-cel-shaded",
+      "family": "craft"
+    },
+    {
       "name": "opengame-world-physics",
       "family": "craft"
     },

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0
+
+- `opengame-lo-fi-3d-realism` 1.0.1 covers late 1990s console graphics, from
+  weathered streets and characters to a dithered picture.
+- `opengame-retro-pc-realism` 1.0.1 covers early 2000s PC scenes, moving
+  platforms and objects you can pick up in first person.
+- `opengame-retro-cel-shaded` 1.0.0 covers expressive faces, ink outlines,
+  stepped shadows and animated coastal scenes.
+- Each workshop includes a curved CRT effect for the game and HUD, with
+  matching pointer coordinates.
+- Find each workshop through `opengame-router` 1.0.15 or install them together
+  with `opengame-all-in-one` 1.0.40.
+
 ## 1.11.0
 
 - `opengame-low-poly-realism-style` 1.1.0 adds a workshop on modelling people

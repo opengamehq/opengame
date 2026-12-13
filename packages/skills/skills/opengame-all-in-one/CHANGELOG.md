@@ -1,5 +1,13 @@
 # opengame-all-in-one changelog
 
+## 1.0.40
+
+Includes the Retro PC realism fixes for moving platforms and canvas creation and the Lo-fi 3D realism fixes for camera movement and pipes.
+
+## 1.0.39
+
+Includes the lo-fi 3D realism, retro PC realism and retro cel shading workshops and their Three.js helpers.
+
 ## 1.0.38
 
 Carries `opengame-low-poly-realism-style` 1.1.0 with its human cast, arcade prop and camera workshop for Three.js.

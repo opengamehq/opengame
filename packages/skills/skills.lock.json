@@ -75,6 +75,11 @@
       "digest": "22b8c431338c5c104d7eb6fa51f76d3d739121f79fe323c532572b4432eda311",
       "digestPublished": "22b8c431338c5c104d7eb6fa51f76d3d739121f79fe323c532572b4432eda311"
     },
+    "opengame-lo-fi-3d-realism": {
+      "version": "1.0.1",
+      "digest": "170cda7980e7954c51fe24626bf1c2c921386c02a6915b6c7798a70f1231d60a",
+      "digestPublished": "170cda7980e7954c51fe24626bf1c2c921386c02a6915b6c7798a70f1231d60a"
+    },
     "opengame-loading": {
       "version": "1.1.0",
       "digest": "447deb4c5fe7eda60bd6f25885ca2ebd2ae8d89a609a95fd3a3c93d4bf6250ea",
@@ -140,15 +145,25 @@
       "digest": "aefd4ff6c8f4f0bd60f9571f8a39d81f5bc789b699594ebb07db6dc522eada86",
       "digestPublished": "aefd4ff6c8f4f0bd60f9571f8a39d81f5bc789b699594ebb07db6dc522eada86"
     },
+    "opengame-retro-cel-shaded": {
+      "version": "1.0.0",
+      "digest": "f20340d43b42ffbd62fb00b7b9021a7b75df50dd90f5bd14a592f81ce04b32e8",
+      "digestPublished": "f20340d43b42ffbd62fb00b7b9021a7b75df50dd90f5bd14a592f81ce04b32e8"
+    },
+    "opengame-retro-pc-realism": {
+      "version": "1.0.1",
+      "digest": "a200aad6b94a5e66ed1dfdbc13cd1a06073b5805b35019e283fed25e9098a6c1",
+      "digestPublished": "a200aad6b94a5e66ed1dfdbc13cd1a06073b5805b35019e283fed25e9098a6c1"
+    },
     "opengame-rhythm": {
       "version": "1.0.0",
       "digest": "f032b2429ba52d0f1472fdba1b7c1445d911b02b5375f39c61eefa39445067d4",
       "digestPublished": "f032b2429ba52d0f1472fdba1b7c1445d911b02b5375f39c61eefa39445067d4"
     },
     "opengame-router": {
-      "version": "1.0.14",
-      "digest": "effeb8ae769ce955e30b2cd1dc33f42233e045ffe11de818146dec26cdea3080",
-      "digestPublished": "effeb8ae769ce955e30b2cd1dc33f42233e045ffe11de818146dec26cdea3080"
+      "version": "1.0.15",
+      "digest": "716a14300864afadcef2105ff46aa86f68c7d89e67891a1340ade6b130ceafcd",
+      "digestPublished": "716a14300864afadcef2105ff46aa86f68c7d89e67891a1340ade6b130ceafcd"
     },
     "opengame-scene-audit": {
       "version": "1.1.1",
@@ -196,9 +211,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.38",
-      "digest": "12ccee4b414fbbf433fbb33e87f6cd2978ab8c1694f443c9cba29c7faae06ba3",
-      "digestPublished": "9e35112cb348d10de9a48cbe7eb5e30a8182127aaaa0201be07b4079b28872ca"
+      "version": "1.0.40",
+      "digest": "1ed81df510f38cef1a3e3971c1cd4a49d9fb2c88e70074f7dec53607e039c529",
+      "digestPublished": "96f364763df4182a2ff499556cb6e8d273551baa7fc1b981262ccce642f94bf0"
     }
   }
 }

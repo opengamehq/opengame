@@ -1,5 +1,9 @@
 # opengame-router changelog
 
+## 1.0.15
+
+Adds routes for lo-fi 3D realism, retro PC realism and retro cel shading.
+
 ## 1.0.14
 
 Routes bright console-era 3D to `opengame-retro-3d-stylized`.

@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "excalibur": "0.32.0"
+    "excalibur": "1.0.1"
   },
   "devDependencies": {
     "vite": "7.3.7"

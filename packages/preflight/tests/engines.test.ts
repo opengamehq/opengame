@@ -399,7 +399,7 @@ function walk(dir: string): string[] {
     .flatMap((entry) => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
 }
 
-async function checkEngineFixture(root: string, id: string, version: string | null, name: string) {
+async function checkEngineFixture(root: string, id: string, version: string | null, name: string, expectedWarnings: string[] = []) {
   const list = walk(root).map((full) => ({ path: relative(root, full).split(sep).join('/'), full, size: statSync(full).size }));
   const ordinary = list.filter((f) => !compressedBrowserAsset(f.path)).reduce((sum, f) => sum + f.size, 0);
   const decoded = compressedTextReaders(() => ordinary);
@@ -409,7 +409,7 @@ async function checkEngineFixture(root: string, id: string, version: string | nu
   assert.equal(result.engine?.id, id, name);
   assert.equal(result.engine?.version, version, name);
   assert.equal(result.ok, true, `${name}: ${JSON.stringify(result.findings.filter((f) => f.severity !== 'note'))}`);
-  assert.deepEqual(codes(result, 'warning'), [], name);
+  assert.deepEqual(codes(result, 'warning'), expectedWarnings, name);
 }
 
 test('every engine fixture build passes with its engine named', { skip: !existsSync(FIXTURES) && `no fixtures at ${FIXTURES}`, timeout: 300000 }, async () => {
@@ -418,6 +418,14 @@ test('every engine fixture build passes with its engine named', { skip: !existsS
 
 test('the real Phaser 4.3.0 dodge build passes preflight', { skip: !process.env.OPENGAME_PHASER_EXPORT && 'set OPENGAME_PHASER_EXPORT to the phaser-dodge build folder' }, async () => {
   await checkEngineFixture(process.env.OPENGAME_PHASER_EXPORT!, 'phaser', '4.3.0', 'phaser-dodge');
+});
+
+test('the real Excalibur 1.0.1 collect build passes preflight', { skip: !process.env.OPENGAME_EXCALIBUR_EXPORT && 'set OPENGAME_EXCALIBUR_EXPORT to the excalibur-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_EXCALIBUR_EXPORT!, 'excalibur', null, 'excalibur-collect');
+});
+
+test('the real melonJS 20.19.0 collect build passes preflight', { skip: !process.env.OPENGAME_MELONJS_EXPORT && 'set OPENGAME_MELONJS_EXPORT to the melonjs-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_MELONJS_EXPORT!, 'melonjs', null, 'melonjs-collect', ['outbound-origin', 'missing-ref']);
 });
 
 test('the real TresJS 5.12.0 collect build passes preflight as Three.js', { skip: !process.env.OPENGAME_TRESJS_EXPORT && 'set OPENGAME_TRESJS_EXPORT to the tresjs-collect build folder' }, async () => {

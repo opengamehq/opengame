@@ -379,8 +379,8 @@
           "Could not add entity/system"
         ],
         "evidence": "excalibur runtime signatures",
-        "source": "https://unpkg.com/excalibur@0.32.0/build/esm/excalibur.js",
-        "sha256": "d952ac705571eef9cc83cc063b4d0671ed886dc4c0256b1babe8a30eb43a6ecb",
+        "source": "https://unpkg.com/excalibur@1.0.1/build/esm/excalibur.js",
+        "sha256": "25dbf92020de7d75131331541c40d1b9f59f8b48072b6c81fc9d5c7c42770d10",
         "kind": "upstream-source"
       }
     ]
@@ -454,8 +454,8 @@
           "melonJS: failed loading"
         ],
         "evidence": "melonjs runtime signatures",
-        "source": "https://unpkg.com/melonjs@20.10.0/build/index.js",
-        "sha256": "39aea0820f6d425d3a1d0deeebf3e9f12493a73ae71dffdf146f96e2c2e98b65",
+        "source": "https://unpkg.com/melonjs@20.19.0/build/index.js",
+        "sha256": "119ccbbe2a470ad7c7007248981baf2c8a97f2b724139ce1771e6376e83694ef",
         "kind": "upstream-source"
       }
     ]

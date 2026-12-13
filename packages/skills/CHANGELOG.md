@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0
+
+- `opengame-low-poly-realism-style` 1.1.0 adds a workshop on modelling people
+  and checking their movement up close. Its Three.js helpers include four
+  editable characters, matching first-person arms and a camera that switches
+  between first-person and over-the-shoulder views. You can fit an arcade
+  prop to the character's hands and change its enamel, trim and lights.
+- `opengame-all-in-one` 1.0.38 includes the workshop and helpers.
+
 ## 1.10.0
 
 - Adds `opengame-retro-3d-stylized` 1.0.0. The skill covers a colorful low-poly world,

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.23
+
+- Skills 1.11.0 includes `opengame-low-poly-realism-style` 1.1.0. Use its
+  Three.js helpers to pose four characters and switch between first-person
+  and over-the-shoulder views. Give the characters an arcade prop and adjust
+  its colors in both views. The workshop covers how to check faces, hands
+  and foot placement up close in any engine.
+
 ## 0.13.22
 
 - Adds `opengame-retro-3d-stylized` to the bundled skills. Install it in a project with

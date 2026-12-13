@@ -86,9 +86,9 @@
       "digestPublished": "0c937987fe79262d33151d0551b48c517b69cd09757101365968ea9e0948bc7c"
     },
     "opengame-low-poly-realism-style": {
-      "version": "1.0.1",
-      "digest": "f81656ead96b0eb6b1b07315d4dbe8cb26094daf764b13081aeb205862e5a84b",
-      "digestPublished": "f81656ead96b0eb6b1b07315d4dbe8cb26094daf764b13081aeb205862e5a84b"
+      "version": "1.1.0",
+      "digest": "d88a78432cb0afc4357b16b69ce594e5bc477d56d87574e845dfc7d4c4f62036",
+      "digestPublished": "d88a78432cb0afc4357b16b69ce594e5bc477d56d87574e845dfc7d4c4f62036"
     },
     "opengame-maps": {
       "version": "1.0.0",
@@ -196,9 +196,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.37",
-      "digest": "3f9976a1040d4f59ed53fb74b4ff501279fde815b92e3534e1d7038ebff2ed9e",
-      "digestPublished": "e6e987e8909ab2a26cd203782bad002c6ed8f734d8f8c38550b20044de3b80a6"
+      "version": "1.0.38",
+      "digest": "12ccee4b414fbbf433fbb33e87f6cd2978ab8c1694f443c9cba29c7faae06ba3",
+      "digestPublished": "9e35112cb348d10de9a48cbe7eb5e30a8182127aaaa0201be07b4079b28872ca"
     }
   }
 }

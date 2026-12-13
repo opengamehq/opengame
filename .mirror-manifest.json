@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "a6b995a1d69120d8f500a5aebbbd48958cc88b0d"
+    "commit": "06979726bf8d66c3c12ec157ecadf77711e2deb3"
   },
-  "digest": "45c547c07f72a660349afd57ec17528d647fec5eab47b0f011b49244a870fb37",
+  "digest": "a9f52b86b2bc5e15f624528c40528df630318e0db5bb4442c2ff540305dc9a33",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -202,7 +202,7 @@
     {
       "path": "package-lock.json",
       "bytes": 27911,
-      "sha256": "c794f814768aeaf412cb1c46e34f48de59a410b9492199d677c6c2649efba8af",
+      "sha256": "c597a08797b6f488a069496d561bf5a78aaa0b24ca43061658cbe02d7ffa7c57",
       "executable": false
     },
     {
@@ -219,8 +219,8 @@
     },
     {
       "path": "packages/cli/CHANGELOG.md",
-      "bytes": 42807,
-      "sha256": "525e90526035fc3e6ba4bdb329366e8a903a4629fa8551747294fd2d0a555f13",
+      "bytes": 43165,
+      "sha256": "39f9eef9169c8cc0ddd9305f7713b3920138f32dcbdde894f51c5350d4485fc4",
       "executable": false
     },
     {
@@ -238,7 +238,7 @@
     {
       "path": "packages/cli/package.json",
       "bytes": 1991,
-      "sha256": "79c38332f29c0c0b9941708b8ce110f1354c2d00c4ceab0b2a8e0077963bd4dc",
+      "sha256": "1f0d1233f1a562b590544bb9c18ac9f5dfd829b64db87b6bd6cf7d13e4c9cfd9",
       "executable": false
     },
     {
@@ -1292,6 +1292,24 @@
       "executable": false
     },
     {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.23/init-mod.json",
+      "bytes": 316,
+      "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.23/init-plain.json",
+      "bytes": 276,
+      "sha256": "a5ae52e22a699b3e24fcf3cc7970abd37d6ead679614758edb2637e13330007d",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.23/init-vite.json",
+      "bytes": 357,
+      "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
+      "executable": false
+    },
+    {
       "path": "packages/cli/tests/fixtures/manifests/0.13.3/init-mod.json",
       "bytes": 316,
       "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
@@ -2307,8 +2325,8 @@
     },
     {
       "path": "packages/preflight/src/engine-registry.json",
-      "bytes": 38994,
-      "sha256": "eaf257f42aa36e484c68f1a3c4dfbf78a9a30c39c9f77bebc404fcd161dee7f1",
+      "bytes": 38993,
+      "sha256": "c97f40b4f271da4b545d6d1664ab46af822c294098c3070177ebfff87a25ce7b",
       "executable": false
     },
     {
@@ -2463,8 +2481,8 @@
     },
     {
       "path": "packages/preflight/tests/engines.test.ts",
-      "bytes": 65151,
-      "sha256": "816e2c6c89054ca0af8388e5b2059a93a73dc98c5731e0873b50e0744deb0267",
+      "bytes": 65850,
+      "sha256": "70958434e441df39f0d707f75e9b6420ff040766f1f8eeb86bb6b9d7cfc137ef",
       "executable": false
     },
     {
@@ -2529,8 +2547,8 @@
     },
     {
       "path": "packages/preflight/tests/fixtures/engine-signatures.json",
-      "bytes": 46661,
-      "sha256": "fc430807ef37dcf6275f6f7b65b1cf4cf8efdf1891fc6ec46864b2e5c6d66494",
+      "bytes": 46588,
+      "sha256": "b885f04f69b0907eb2267ddc3bd7c332d1fdbb34b55d168f4df589584033d468",
       "executable": false
     },
     {
@@ -3705,8 +3723,8 @@
     },
     {
       "path": "packages/skills/CHANGELOG.md",
-      "bytes": 11348,
-      "sha256": "2c7ff616a4687d6680da2bd54aa20dd04604608d961471a6045a4e9badb8c88b",
+      "bytes": 11801,
+      "sha256": "3ba6bdce40d57d1246dd765e9a95ae88fa285e085b0dc7dc13da9f2ad85cbff1",
       "executable": false
     },
     {
@@ -3736,7 +3754,7 @@
     {
       "path": "packages/skills/package.json",
       "bytes": 1517,
-      "sha256": "46b4e82f65e7883bb3d4f44cb3df615375be20f26d1102b3a7147c7f3337d9aa",
+      "sha256": "9631e95cbd906363fdf3bd17ea8386fc89245cfbda44453253eea2e66665978f",
       "executable": false
     },
     {
@@ -3748,7 +3766,7 @@
     {
       "path": "packages/skills/skills.lock.json",
       "bytes": 9544,
-      "sha256": "d2da75fa165b8a6e26c9e09a3c74eb5782cfd66bb303fe21f5919da1f7c27ae5",
+      "sha256": "087db61ef78bd52a18f824bc736b236102445719ed49f236ae54290924112cc6",
       "executable": false
     },
     {
@@ -3765,14 +3783,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 5717,
-      "sha256": "fe6b759c0a0a708564da7e84c0813a364dc11e1d37d3f9c129d13ea2c2809392",
+      "bytes": 5844,
+      "sha256": "1eff863742d297fcba8b8285ada9232ed86ff5e5b894e219e4c8f16b65d5e605",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/SKILL.md",
       "bytes": 13593,
-      "sha256": "72cb20a67cdfd332b1378df6fc5b49cdf17f9771070153c0123b5f3ebeb76e5b",
+      "sha256": "fab77710139c9a814af512878cdd5c342bfa9911862a2b33cd68de7b59708909",
       "executable": false
     },
     {
@@ -4179,14 +4197,44 @@
     },
     {
       "path": "packages/skills/skills/opengame-low-poly-realism-style/CHANGELOG.md",
-      "bytes": 770,
-      "sha256": "b0cb1139c3d54a79be7a37508e313c3c4f3b31e76264ffd3a000e5f0ba923def",
+      "bytes": 1288,
+      "sha256": "0e4c3da03d13f718fefc1412a9e773393ffb26a1fee9cee5e5f7a5871a913dfe",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-low-poly-realism-style/SKILL.md",
-      "bytes": 12558,
-      "sha256": "0b96e6ebf205ed4ed1fd7ea0f49170cbcdb8caf9cfc688a121bcaa82d83c71a6",
+      "bytes": 14793,
+      "sha256": "962d9e6ea4635c53e981e450dde5c0dc4f29cda54ec092cd1d21561887bc979f",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/arcade.mjs",
+      "bytes": 3251,
+      "sha256": "a6982d14c54b51bb524ac5c6a9ac0f6def96d7113933a181af18bb05a5bfd398",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/figure.mjs",
+      "bytes": 10691,
+      "sha256": "74cc3977552c86bd5817a9fef8c0bcad1dbbe9f7ca125ef3f41587f726e31560",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/figure.test.mjs",
+      "bytes": 6228,
+      "sha256": "d7e7838e0dcc2ff38932c2f0f0bb18cde86c10de6045a0d21d00fde54321c055",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/form.mjs",
+      "bytes": 5466,
+      "sha256": "2d0804740c3b9209c5743fded9b80bb50397d688d592f0c5005c169aac371475",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/garment.mjs",
+      "bytes": 11073,
+      "sha256": "1c0138ae4c27d2f5cc15428eb274dc03e541d73ee290ec80f00229d1eb804497",
       "executable": false
     },
     {
@@ -4199,6 +4247,12 @@
       "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/match.test.mjs",
       "bytes": 3144,
       "sha256": "1bb9e93e496c591059308a660adab6f59495668f13019e55df1b7da8c49ed415",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/portrait.mjs",
+      "bytes": 8149,
+      "sha256": "a1153e364acfde5209a5972f8329edd301fc72cc1c673337de7e4cab599d9459",
       "executable": false
     },
     {
@@ -4226,6 +4280,18 @@
       "executable": false
     },
     {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/views.mjs",
+      "bytes": 1912,
+      "sha256": "0ad36676d292ace51d5137f58c69a424c0185f91d94cc309b7737ab8ef5b0b6a",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/helpers/views.test.mjs",
+      "bytes": 1167,
+      "sha256": "e862b6bb8326f9a7aacb5383583198ccf539ae5b721c9c366693802fa2747185",
+      "executable": false
+    },
+    {
       "path": "packages/skills/skills/opengame-low-poly-realism-style/references/checks.md",
       "bytes": 8975,
       "sha256": "822569fbb53888ff03026b7f877a5eee8276f5c3f18c12cb39fd20db6a435190",
@@ -4241,6 +4307,12 @@
       "path": "packages/skills/skills/opengame-low-poly-realism-style/references/genres.md",
       "bytes": 5298,
       "sha256": "632502c5c23b498d0b274b9df80c7bb764723b28c9d28f902e0e3c4129be6637",
+      "executable": false
+    },
+    {
+      "path": "packages/skills/skills/opengame-low-poly-realism-style/references/humans.md",
+      "bytes": 11152,
+      "sha256": "e7aff9d1b9bcdfdbf930ad825eb68c06c0c146c83d7f8f6276c207fd5d447a7c",
       "executable": false
     },
     {
@@ -5253,8 +5325,8 @@
     },
     {
       "path": "packages/skills/tests/build.test.mjs",
-      "bytes": 36343,
-      "sha256": "fc84fbcb61dde0f5bfdd4969c0166f53b48e935bd8e85d999d41a3a945260765",
+      "bytes": 36501,
+      "sha256": "b5404d38567200eaebdf7170f2dc4f2d518d2952726c51628b08b3fe2aeb1294",
       "executable": false
     },
     {
@@ -5667,14 +5739,14 @@
     },
     {
       "path": "skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 5717,
-      "sha256": "fe6b759c0a0a708564da7e84c0813a364dc11e1d37d3f9c129d13ea2c2809392",
+      "bytes": 5844,
+      "sha256": "1eff863742d297fcba8b8285ada9232ed86ff5e5b894e219e4c8f16b65d5e605",
       "executable": false
     },
     {
       "path": "skills/opengame-all-in-one/SKILL.md",
       "bytes": 13593,
-      "sha256": "72cb20a67cdfd332b1378df6fc5b49cdf17f9771070153c0123b5f3ebeb76e5b",
+      "sha256": "fab77710139c9a814af512878cdd5c342bfa9911862a2b33cd68de7b59708909",
       "executable": false
     },
     {
@@ -5979,14 +6051,44 @@
     },
     {
       "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/README.md",
-      "bytes": 12541,
-      "sha256": "5584259f6aa823565be68d87aebf4be28149198adea65e719ed7200504a382bd",
+      "bytes": 14776,
+      "sha256": "97a37b620e45f369b014679db49af81d127b43b4cd9eba819dbf6d2021b13aaf",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/arcade.mjs",
+      "bytes": 3251,
+      "sha256": "a6982d14c54b51bb524ac5c6a9ac0f6def96d7113933a181af18bb05a5bfd398",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/figure.mjs",
+      "bytes": 10691,
+      "sha256": "74cc3977552c86bd5817a9fef8c0bcad1dbbe9f7ca125ef3f41587f726e31560",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/form.mjs",
+      "bytes": 5466,
+      "sha256": "2d0804740c3b9209c5743fded9b80bb50397d688d592f0c5005c169aac371475",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/garment.mjs",
+      "bytes": 11073,
+      "sha256": "1c0138ae4c27d2f5cc15428eb274dc03e541d73ee290ec80f00229d1eb804497",
       "executable": false
     },
     {
       "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/match.mjs",
       "bytes": 9091,
       "sha256": "c8ef089107c8c398cccd8a13f4daa3e7294b76559a5c3812b87d2472390344a7",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/portrait.mjs",
+      "bytes": 8149,
+      "sha256": "a1153e364acfde5209a5972f8329edd301fc72cc1c673337de7e4cab599d9459",
       "executable": false
     },
     {
@@ -6008,6 +6110,12 @@
       "executable": false
     },
     {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/helpers/views.mjs",
+      "bytes": 1912,
+      "sha256": "0ad36676d292ace51d5137f58c69a424c0185f91d94cc309b7737ab8ef5b0b6a",
+      "executable": false
+    },
+    {
       "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/references/checks.md",
       "bytes": 8975,
       "sha256": "822569fbb53888ff03026b7f877a5eee8276f5c3f18c12cb39fd20db6a435190",
@@ -6023,6 +6131,12 @@
       "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/references/genres.md",
       "bytes": 5298,
       "sha256": "632502c5c23b498d0b274b9df80c7bb764723b28c9d28f902e0e3c4129be6637",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-all-in-one/references/opengame-low-poly-realism-style/references/humans.md",
+      "bytes": 11152,
+      "sha256": "e7aff9d1b9bcdfdbf930ad825eb68c06c0c146c83d7f8f6276c207fd5d447a7c",
       "executable": false
     },
     {
@@ -7275,20 +7389,50 @@
     },
     {
       "path": "skills/opengame-low-poly-realism-style/CHANGELOG.md",
-      "bytes": 770,
-      "sha256": "b0cb1139c3d54a79be7a37508e313c3c4f3b31e76264ffd3a000e5f0ba923def",
+      "bytes": 1288,
+      "sha256": "0e4c3da03d13f718fefc1412a9e773393ffb26a1fee9cee5e5f7a5871a913dfe",
       "executable": false
     },
     {
       "path": "skills/opengame-low-poly-realism-style/SKILL.md",
-      "bytes": 12558,
-      "sha256": "0b96e6ebf205ed4ed1fd7ea0f49170cbcdb8caf9cfc688a121bcaa82d83c71a6",
+      "bytes": 14793,
+      "sha256": "962d9e6ea4635c53e981e450dde5c0dc4f29cda54ec092cd1d21561887bc979f",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-low-poly-realism-style/helpers/arcade.mjs",
+      "bytes": 3251,
+      "sha256": "a6982d14c54b51bb524ac5c6a9ac0f6def96d7113933a181af18bb05a5bfd398",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-low-poly-realism-style/helpers/figure.mjs",
+      "bytes": 10691,
+      "sha256": "74cc3977552c86bd5817a9fef8c0bcad1dbbe9f7ca125ef3f41587f726e31560",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-low-poly-realism-style/helpers/form.mjs",
+      "bytes": 5466,
+      "sha256": "2d0804740c3b9209c5743fded9b80bb50397d688d592f0c5005c169aac371475",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-low-poly-realism-style/helpers/garment.mjs",
+      "bytes": 11073,
+      "sha256": "1c0138ae4c27d2f5cc15428eb274dc03e541d73ee290ec80f00229d1eb804497",
       "executable": false
     },
     {
       "path": "skills/opengame-low-poly-realism-style/helpers/match.mjs",
       "bytes": 9091,
       "sha256": "c8ef089107c8c398cccd8a13f4daa3e7294b76559a5c3812b87d2472390344a7",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-low-poly-realism-style/helpers/portrait.mjs",
+      "bytes": 8149,
+      "sha256": "a1153e364acfde5209a5972f8329edd301fc72cc1c673337de7e4cab599d9459",
       "executable": false
     },
     {
@@ -7310,6 +7454,12 @@
       "executable": false
     },
     {
+      "path": "skills/opengame-low-poly-realism-style/helpers/views.mjs",
+      "bytes": 1912,
+      "sha256": "0ad36676d292ace51d5137f58c69a424c0185f91d94cc309b7737ab8ef5b0b6a",
+      "executable": false
+    },
+    {
       "path": "skills/opengame-low-poly-realism-style/references/checks.md",
       "bytes": 8975,
       "sha256": "822569fbb53888ff03026b7f877a5eee8276f5c3f18c12cb39fd20db6a435190",
@@ -7325,6 +7475,12 @@
       "path": "skills/opengame-low-poly-realism-style/references/genres.md",
       "bytes": 5298,
       "sha256": "632502c5c23b498d0b274b9df80c7bb764723b28c9d28f902e0e3c4129be6637",
+      "executable": false
+    },
+    {
+      "path": "skills/opengame-low-poly-realism-style/references/humans.md",
+      "bytes": 11152,
+      "sha256": "e7aff9d1b9bcdfdbf930ad825eb68c06c0c146c83d7f8f6276c207fd5d447a7c",
       "executable": false
     },
     {
@@ -8781,8 +8937,8 @@
     },
     {
       "path": "templates/excalibur/README.md",
-      "bytes": 845,
-      "sha256": "4ab6a542bbfe739dc4e1be7c3c264830aa39a7bcd4177ac86fc045dbec58844a",
+      "bytes": 1009,
+      "sha256": "673793f444430d076120d3e3f6a988b7512aaa10648bc65516951c6afe926ee0",
       "executable": false
     },
     {
@@ -8798,15 +8954,21 @@
       "executable": false
     },
     {
+      "path": "templates/excalibur/package-lock.json",
+      "bytes": 36031,
+      "sha256": "e8a91a37a9db96f9019c8f5b1c52543ae7d7c0c0d385e364948d52b6ed0caaa7",
+      "executable": false
+    },
+    {
       "path": "templates/excalibur/package.json",
-      "bytes": 349,
-      "sha256": "95f1a5cbf724cfdbd4908cb98eb5230dff6ee17f4b84be136815ce0a70cb2819",
+      "bytes": 348,
+      "sha256": "1d73b8d6b887162fb9b07e8d92a581e4d4ebfe66266939aa8e7e1bbf622ed34e",
       "executable": false
     },
     {
       "path": "templates/excalibur/src/main.js",
-      "bytes": 678,
-      "sha256": "449f8b7535ecccdc2b10504e7429180c7f133e175d4f014fdaacccde226f1303",
+      "bytes": 697,
+      "sha256": "624ca7af27122c11b1795d359c3a269386bd30ee3219d6e90c16ad69aed2727f",
       "executable": false
     },
     {
@@ -9723,8 +9885,8 @@
     },
     {
       "path": "templates/melonjs/README.md",
-      "bytes": 1051,
-      "sha256": "0172b5734c519beec17915f57c8c3d0833910ff765bd86f4a3aca58b448f8711",
+      "bytes": 1064,
+      "sha256": "b3887a9b60e6465d1c903e2a4c40309e04fa66960d4f523384537591fdeeb6ec",
       "executable": false
     },
     {
@@ -9740,15 +9902,21 @@
       "executable": false
     },
     {
+      "path": "templates/melonjs/package-lock.json",
+      "bytes": 36097,
+      "sha256": "6d807ce264494fd5621dc19473c0d68b16ba6dee4ef150d7299b82938cf8c425",
+      "executable": false
+    },
+    {
       "path": "templates/melonjs/package.json",
       "bytes": 346,
-      "sha256": "9dcc982499166c68cce28b9845403e807eb0c3b6537891262a95c64c70dba567",
+      "sha256": "fef441ec6b967d5c1d13784a8d59573a810525f78b8b51a589d60b9a48a4ba4d",
       "executable": false
     },
     {
       "path": "templates/melonjs/src/main.js",
-      "bytes": 970,
-      "sha256": "561aff959472fb15cc3288e04f952219c720d43d9d03c9c70d73d0dc38928007",
+      "bytes": 998,
+      "sha256": "fa09d63cd71e2313a3e0416ff7136c0ccea8ef113e1789c0be5e7ff3cf0ae021",
       "executable": false
     },
     {

@@ -1,11 +1,29 @@
 ---
 name: opengame-low-poly-realism-style
-description: Build or restyle an original game in any engine with the gritty, grounded look of early 2000s sixth-generation consoles. Covers realistic proportions, low-resolution photographic textures, baked light, distance fog, animation, sampled sound, menus, HUD and an optional CRT pass. Includes a reference-matching procedure and frame comparison tool. Use when a game calls for low-poly realism, PS2-era graphics, a 2002 to 2005 open-world look or a console presentation from boot to replay.
+description: Build or restyle an original game in any engine with the gritty, grounded look of early 2000s sixth-generation consoles. Covers realistic proportions, low-resolution photographic textures, baked light, distance fog, animation, sampled sound, menus, HUD and an optional CRT pass. Includes poseable human models, first-person hands and a frame comparison tool. Use when a game calls for low-poly realism, PS2-era graphics, a 2002 to 2005 open-world look or a console presentation from boot to replay.
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # Low-poly realism
+
+**If people appear in play, start with the [human cast and camera workshop](references/humans.md).**
+Finish a close playable encounter before expanding the map. For Three.js use
+the supplied [poseable cast](helpers/figure.mjs) for both the player and NPCs
+or meet that standard with authored models. Box bodies, stick limbs, blank heads
+and missing hands are unfinished. Replace them before polish. For a new action
+shooter with no specified perspective, use over-the-shoulder movement and
+first-person focus. The [camera helper](helpers/views.mjs) keeps those views separate.
+For a new Three.js arcade shooter start with `cast.actor({prop:true})` and
+`cast.view({prop:true})`. They share a finished [fictional arcade prop](helpers/arcade.mjs)
+with fitted hands. Art-direct its surfaces for the game. Inspect close enemies, articulated hands, the held prop and
+both views during real play. Repeat the workshop checks after fixing failures.
+
+For an open brief, sketch three places with different occupations, routes and light.
+Pick one where the player sees the cast up close in the opening minute. Avoid a
+generic container yard, identical warehouse lanes and interchangeable night shifts
+unless the brief calls for them. Let one local detail change the way the game plays.
+The depot below illustrates the method. Choose an original setting for the game.
 
 Picture an evening bus depot. The roof is a handful of planes. A dirty strip of daylight
 shows under a shutter. The tiles are soft in the distance, sharp enough near your feet
@@ -57,6 +75,14 @@ values from your own game alongside the device and view that produced them.
 - **Reference configuration:** The depot uses the same 1.75 m adult to check seat height, kerb, counter, bus steps and door. The near bus has recessed glazing, a separate mirror arm and shaped wheel arches. Distant buses carry those seams in the texture.
 - **Applies when:** Modelling a character, vehicle, room or prop, or drawing its sprite.
 - **Verify:** Fill the subject with black. Identify the pose and facing. Switch back to the lit model and check hands, wheels and feet. Move from the closest view to the transition to a simpler model.
+
+### Give the whole cast human anatomy
+
+- **Invariant:** A nearby person reads as a clothed, moving human from any playable angle.
+- **Technique:** Shape the head in profile, slope the shoulders, taper the ribcage and limbs, fit separate fingers to objects and articulate joints through a weight shift. Distinguish roles by build, clothing cut and movement.
+- **Reference configuration:** The supplied adult study has four face and garment variants, a shared diffuse atlas, ground-driven stride and matching camera-space arms.
+- **Applies when:** People can enter the playable foreground, including opponents, bystanders and first-person hands.
+- **Verify:** Inspect the closest encounter with display effects off. Check the silhouette, face, back, bent elbows, wrists, contacts and feet. Inspect adjacent frames during changes of view. Redo weak models and repeat.
 
 ### Give the surface a history
 

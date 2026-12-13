@@ -2,9 +2,9 @@
   {
     "id": "excalibur",
     "path": "excalibur/build/esm/excalibur.js",
-    "text": "return Color.fromHex(\"#FFFFFF00\");\n  }\n  /**\n   * ExcaliburBlue (#176BAA)\n   */\n  static get ExcaliburBlue() {\n  \n      return;\n    }\n    this._logger.warn(\n      `Could not add entity/system ${entityOrSystem.constructor.name} to Excalibur!\n",
-    "source": "https://unpkg.com/excalibur@0.32.0/build/esm/excalibur.js",
-    "sha256": "d952ac705571eef9cc83cc063b4d0671ed886dc4c0256b1babe8a30eb43a6ecb",
+    "text": "\tstatic get ExcaliburBlue() {\n\t\treturn Color.fromHex(\"#176BAA\");\n\t}\n\n\t\tthis._logger.warn(`Could not add entity/system ${entityOrSystem.constructor.name} to Excalibur!",
+    "source": "https://unpkg.com/excalibur@1.0.1/build/esm/excalibur.js",
+    "sha256": "25dbf92020de7d75131331541c40d1b9f59f8b48072b6c81fc9d5c7c42770d10",
     "kind": "upstream-source",
     "paths": []
   },
@@ -59,9 +59,9 @@
   {
     "id": "melonjs",
     "path": "melonjs/build/index.js",
-    "text": " err.message : String(err);\n        console.warn(`melonJS: audio context resume failed: ${reason}`);\n        this.state = \"suspended\";\n \nte.retryCounters[sound_name];\n    const errmsg = `melonJS: failed loading ${sound_name}`;\n    if (!stopOnError) {\n      aud",
-    "source": "https://unpkg.com/melonjs@20.10.0/build/index.js",
-    "sha256": "39aea0820f6d425d3a1d0deeebf3e9f12493a73ae71dffdf146f96e2c2e98b65",
+    "text": "        console.warn(`melonJS: audio context resume failed: ${reason}`);\n        this.state = \"suspended\";\n\n    delete state.retryCounters[sound_name];\n    const errmsg = `melonJS: failed loading ${sound_name}`;\n    if (!stopOnError) {\n      audioEngine.mute(true);",
+    "source": "https://unpkg.com/melonjs@20.19.0/build/index.js",
+    "sha256": "119ccbbe2a470ad7c7007248981baf2c8a97f2b724139ce1771e6376e83694ef",
     "kind": "upstream-source",
     "paths": []
   },

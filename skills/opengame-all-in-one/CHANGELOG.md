@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.38
+
+Carries `opengame-low-poly-realism-style` 1.1.0 with its human cast, arcade prop and camera workshop for Three.js.
+
 ## 1.0.37
 
 Carries the new `opengame-retro-3d-stylized` and the router entry for it.

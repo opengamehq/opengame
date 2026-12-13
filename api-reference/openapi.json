@@ -28805,7 +28805,7 @@
           }
         ],
         "summary": "Read daily plays and the game's own events",
-        "description": "The Stats report for one complete ISO week, which `opengame stats` reads, with the older `plays` rows beside it. Plays, players, playtime and returning players come from the platform's own counter, and leave out the game owner's own plays; `events` are the game's claims. A play is a press of Play, and the week's plays add up, week by week, to the game page's all-time count: [What counts as a play](/guides/plays). Every figure is shown, however small. Requires the `read` scope; a game-pinned token reads only its game. Any active creator can call this.",
+        "description": "The Stats report for one complete ISO week, which `opengame stats` reads, with the older `plays` rows beside it. Plays, players, playtime and returning players come from the platform's own counter, the game owner's own plays included; `events` are the game's claims. A play is a press of Play, and the week's plays add up, week by week, to the game page's all-time count: [What counts as a play](/guides/plays). Every figure is shown, however small. Requires the `read` scope; a game-pinned token reads only its game. Any active creator can call this.",
         "parameters": [
           {
             "name": "id",

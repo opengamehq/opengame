@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "e67bf14b9e9dbd48774bc50ff4f6c9dbd3ba0c02"
+    "commit": "f8f8fca9c80b37e7ba8a0eb50fd09c6404d37277"
   },
-  "digest": "1d16894666cf68d6ab50c3d7dc34b5e7fd88bedd501b3eb17f3573aaa6b93c6c",
+  "digest": "059fcba1dad68019805d45ce2e47de8273162552d96fb4f2fe5f20079cac4ca1",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -177,8 +177,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1769782,
-      "sha256": "85c0f38636e287318cf4b35b01afda551bedf610be8bb75ea90db22dc3b26cf8",
+      "bytes": 1769777,
+      "sha256": "f12a2ecea1f6eb04e6f3dad27ae94a4287f03f954fbc7bcf65053bea2de5e88b",
       "executable": false
     },
     {
@@ -213,8 +213,8 @@
     },
     {
       "path": "packages/cli/AGENTS.md",
-      "bytes": 31288,
-      "sha256": "457578e6d3018e46f885fb1614a916b759f23d00a65a048812a799350bc55f06",
+      "bytes": 31264,
+      "sha256": "1d3ae9ba9d4efc16e479204d83dd554f5e5353fc17a4e9bfe7c851a43df179e1",
       "executable": false
     },
     {
@@ -225,8 +225,8 @@
     },
     {
       "path": "packages/cli/README.md",
-      "bytes": 15444,
-      "sha256": "7e2500bf7ca16fb5f98fe82a4aca2ae5c70a7ea5eb084d50fad1d50f025c27a0",
+      "bytes": 15420,
+      "sha256": "3ba9127789b88aef4201d4a53e98a16938e7a270593dde9c581180ae0aef4fda",
       "executable": false
     },
     {
@@ -327,8 +327,8 @@
     },
     {
       "path": "packages/cli/src/cli.ts",
-      "bytes": 86744,
-      "sha256": "12721e72294b32a761a353e2f35d5cedd98e34f2d237dcc849950897df2a3838",
+      "bytes": 86720,
+      "sha256": "a7740b04fdef306ec584fbb3d08420dd66689d4405d2096308b1ada6b2e23980",
       "executable": false
     },
     {
@@ -603,8 +603,8 @@
     },
     {
       "path": "packages/cli/src/stats.ts",
-      "bytes": 17580,
-      "sha256": "01d59ddf7fc4e488b69963a0fe4af61c6c5ef0a0ffe49f95010fa4151be51194",
+      "bytes": 17586,
+      "sha256": "92d8199469cecd9197a6ddec06d717407baa6493a10fbf8565c69e9f21418732",
       "executable": false
     },
     {
@@ -2127,8 +2127,8 @@
     },
     {
       "path": "packages/cli/tests/stats.test.ts",
-      "bytes": 16026,
-      "sha256": "21bcb19116b45c26df92b9bea229f920d412ec2951df358e8f9f0f833b8a223f",
+      "bytes": 16025,
+      "sha256": "92a87422b9905d597e8b4249d42684de6800ca7f5ccc8e8a9064d4ec68c0e6fe",
       "executable": false
     },
     {

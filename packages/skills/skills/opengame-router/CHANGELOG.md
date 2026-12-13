@@ -1,5 +1,9 @@
 # opengame-router changelog
 
+## 1.0.14
+
+Routes bright console-era 3D to `opengame-retro-3d-stylized`.
+
 ## 1.0.13
 
 Routes low-poly realism to `opengame-low-poly-realism-style`. (13 Dec 2026)

@@ -141,7 +141,7 @@ test("every bundled skill validates, and the registry, folders and families agre
   assert.deepEqual(craft, ["accessibility", "assets", "audio", "characters", "depth", "front-end", "game-feel", "lighting", "look",
     "performance", "quality-bar", "scene-audit", "verification", "world-physics",
     "weapons", "enemies", "loading", "mobile", "stability", "capture", "production", "rhythm", "maps", "multiplayer",
-    "brush-stroke-shader-style", "low-poly-realism-style"].sort().map((n) => `opengame-${n}`));
+    "brush-stroke-shader-style", "low-poly-realism-style", "retro-3d-stylized"].sort().map((n) => `opengame-${n}`));
   for (const skill of skills.filter((s) => s.family === "craft")) {
     const rules = readRules(skill.files["SKILL.md"]);
     assert.ok(rules.length >= 4, `${skill.name} has ${rules.length} rules`);
@@ -502,4 +502,16 @@ test("an install step prints the command only once npm-release.json says the pac
     assert.match(render(`{{install ${step}}}`, { ...context, npmRelease: shut }), /not on npm yet\. If .* stop and tell the creator to write to team@opengame\.io/);
     assert.equal(render(`{{install ${step}}}`, { ...context, npmRelease: open }), render(`{{install ${name}}}`, { ...context, npmRelease: open }));
   }
+});
+
+test("retro 3D carries the screen transform and engine notes through the CLI", async () => {
+  const { skills } = await collectSkills();
+  const style = skills.find(s => s.name === "opengame-retro-3d-stylized");
+  assert.equal(style.family, "craft");
+  assert.equal(style.default, false);
+  for (const file of ["helpers/display.js", "helpers/check.mjs", "references/engines.md", "references/art.md"]) {
+    assert.ok(style.files[file], file);
+  }
+  assert.ok(!Object.hasOwn(style.files, "helpers/display.test.mjs"));
+  assert.ok(skills.find(s => s.name === "opengame-router").files["SKILL.md"].includes(style.name));
 });

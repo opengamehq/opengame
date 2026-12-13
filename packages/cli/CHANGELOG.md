@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.22
+
+- Adds `opengame-retro-3d-stylized` to the bundled skills. Install it in a project with
+  `opengame skills add . --skill opengame-retro-3d-stylized` for a colorful console-era
+  world, a pixel HUD and a curved CRT in any engine.
+
 ## 0.13.21
 
 - Skills 1.9.1 includes `opengame-low-poly-realism-style` 1.0.1. Its new

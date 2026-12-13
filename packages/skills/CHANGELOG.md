@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0
+
+- Adds `opengame-retro-3d-stylized` 1.0.0. The skill covers a colorful low-poly world,
+  motion, a pixel HUD and CRT presentation in any engine. It includes a screen shader,
+  pointer mapping and a tool to measure changes between frames.
+- `opengame-router` 1.0.14 routes this style and `opengame-all-in-one` 1.0.37 carries it.
+
 ## 1.9.1
 
 - `opengame-low-poly-realism-style` 1.0.1 adds a guide to matching reference

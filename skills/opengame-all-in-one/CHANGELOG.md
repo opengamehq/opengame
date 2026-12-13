@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.37
+
+Carries the new `opengame-retro-3d-stylized` and the router entry for it.
+
 ## 1.0.36
 
 Carries `opengame-low-poly-realism-style` 1.0.1 with its reference matching guide and frame comparison tool. (13 Dec 2026)

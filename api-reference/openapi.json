@@ -13859,6 +13859,13 @@
                           ],
                           "description": "Small files may go together through `POST /api/v1/operations/{id}/files/pack`, and a file past `platform.incrementalUpload.packFileBytesMax` may go in parts. Absent on servers that do not."
                         },
+                        "soloPacks": {
+                          "type": "boolean",
+                          "examples": [
+                            true
+                          ],
+                          "description": "A pack naming one file takes it up to 4190208 bytes, so a client whose parts cannot reach storage sends that file through `POST /api/v1/operations/{id}/files/pack` instead. Absent on servers that do not."
+                        },
                         "fileParts": {
                           "type": "boolean",
                           "examples": [
@@ -13976,6 +13983,7 @@
                     "archiveParts": true,
                     "fileParts": true,
                     "filePacks": true,
+                    "soloPacks": true,
                     "externalAssets": [
                       "large-game-v1"
                     ],
@@ -16093,7 +16101,7 @@
           }
         ],
         "summary": "Send small files together",
-        "description": "For a file or large-asset deploy whose bootstrap says `filePacks`. Sends up to 1024 of the deploy's files of at most `platform.incrementalUpload.packFileBytesMax` (1048576) bytes each in one request of at most 4194304 bytes, with `Content-Type: application/octet-stream`. The body is a four-byte little-endian length, that many bytes of JSON `{\"files\":[{\"sha256\":\"…\",\"byteSize\":…}]}` naming the files in order, then their bytes end to end. The server checks each file's SHA-256 and size, stores it where its PUT would have, and records the pack verified; nothing else needs sending for those files. Files already verified are accepted and left out of the answer. If any file fails, nothing in the pack is stored. Safe to repeat. Larger files go up through `POST /api/v1/operations/{id}/files/{hash}/parts`. Requires the deploy scope.",
+        "description": "For a file or large-asset deploy whose bootstrap says `filePacks`. Sends up to 1024 of the deploy's files of at most `platform.incrementalUpload.packFileBytesMax` (1048576) bytes each in one request of at most 4194304 bytes, with `Content-Type: application/octet-stream`. The body is a four-byte little-endian length, that many bytes of JSON `{\"files\":[{\"sha256\":\"…\",\"byteSize\":…}]}` naming the files in order, then their bytes end to end. The server checks each file's SHA-256 and size, stores it where its PUT would have, and records the pack verified; nothing else needs sending for those files. Files already verified are accepted and left out of the answer. If any file fails, nothing in the pack is stored. Safe to repeat. A pack naming one file alone may carry it up to 4190208 bytes when the bootstrap says `soloPacks`. Larger files go up through `POST /api/v1/operations/{id}/files/{hash}/parts`. Requires the deploy scope.",
         "parameters": [
           {
             "name": "id",

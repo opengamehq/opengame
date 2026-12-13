@@ -188,3 +188,30 @@ test('diagonal tubing keeps its radius along the full span',()=>{
   mesh.geometry.dispose()
   mat.dispose()
 })
+test('front-sided tubes show their near surface and light the exterior',()=>{
+  const mat=new T.MeshBasicMaterial()
+  for(const end of [[0,2,0],[0,-2,0],[0,1,1],[2,0,0]]){
+    const axis=new T.Vector3(...end).normalize()
+    const radial=p=>p.addScaledVector(axis,-p.dot(axis))
+    const shaded=[]
+    const batch=masonry(T,new T.Scene(),(x,y,z,nx,ny,nz)=>{
+      shaded.push(radial(new T.Vector3(x,y,z)).dot(new T.Vector3(nx,ny,nz)))
+      return [1,1,1]
+    })
+    batch.tube(mat,[0,0,0],end,.3,.2,0xffffff,7)
+    const [mesh]=batch.flush()
+    const mid=new T.Vector3(...end).multiplyScalar(.5)
+    const dir=radial(new T.Vector3(1,2,3)).normalize()
+    const ray=new T.Raycaster(mid.clone().add(dir),dir.clone().negate())
+    const [hit]=ray.intersectObject(mesh)
+    assert.ok(hit&&hit.distance<1,'expected the outer wall before the axis')
+    assert.ok(shaded.length===28&&shaded.every(dot=>dot>0))
+    const {position,normal}=mesh.geometry.attributes
+    for(let i=0;i<position.count;i++){
+      const r=radial(new T.Vector3().fromBufferAttribute(position,i))
+      assert.ok(r.dot(new T.Vector3().fromBufferAttribute(normal,i))>0)
+    }
+    mesh.geometry.dispose()
+  }
+  mat.dispose()
+})

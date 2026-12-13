@@ -2,7 +2,7 @@
 name: opengame-lo-fi-3d-realism
 description: Build or restyle an original game in any engine with late 1990s PlayStation realism. Use when a game calls for PS1-era graphics, gritty survival horror, low-resolution textured people, infiltration, perspective wobble, vertex lighting or a dithered 3D picture. Includes original poseable people, creatures, a hand lamp, weathered materials, a shoulder camera and a Three.js display pass.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Lo-fi 3D realism

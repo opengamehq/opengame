@@ -34,6 +34,9 @@ export const bootstrapSchema = z.object({
     /* filePacks: small files go to files/pack many to a request, and a file past
        incrementalUpload.packFileBytesMax may go in parts. Absent before 12 Nov 2026. */
     filePacks: z.boolean().optional(),
+    /* soloPacks: files/pack takes one file alone up to SOLO_PACK_FILE_BYTES_MAX, which a client
+       uses for a file whose parts cannot reach storage. Absent before 13 Dec 2026. */
+    soloPacks: z.boolean().optional(),
     /* The asset plan kinds this account may send file by file now (11 Nov 2026): the lane
        is open to it and the server is taking per-file uploads. A CLI sends a build too big
        for the file route through large-game-v1 when it is listed, and as one archive when

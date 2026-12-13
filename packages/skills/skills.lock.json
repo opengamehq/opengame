@@ -76,9 +76,9 @@
       "digestPublished": "22b8c431338c5c104d7eb6fa51f76d3d739121f79fe323c532572b4432eda311"
     },
     "opengame-lo-fi-3d-realism": {
-      "version": "1.0.1",
-      "digest": "170cda7980e7954c51fe24626bf1c2c921386c02a6915b6c7798a70f1231d60a",
-      "digestPublished": "170cda7980e7954c51fe24626bf1c2c921386c02a6915b6c7798a70f1231d60a"
+      "version": "1.0.2",
+      "digest": "2b7c3e76d4c1baae19d6a8361eb8963d8198f92682b6f95eecef18cef2bdd54d",
+      "digestPublished": "2b7c3e76d4c1baae19d6a8361eb8963d8198f92682b6f95eecef18cef2bdd54d"
     },
     "opengame-loading": {
       "version": "1.1.0",
@@ -211,9 +211,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.40",
-      "digest": "1ed81df510f38cef1a3e3971c1cd4a49d9fb2c88e70074f7dec53607e039c529",
-      "digestPublished": "96f364763df4182a2ff499556cb6e8d273551baa7fc1b981262ccce642f94bf0"
+      "version": "1.0.41",
+      "digest": "20e149ee474ec2133977d371ac72471ab50676afaedf49cd751590616052645f",
+      "digestPublished": "1ec828c65d36a6cce9a4facc0baaf76bec731084800f412b7b969d83d8d37c14"
     }
   }
 }

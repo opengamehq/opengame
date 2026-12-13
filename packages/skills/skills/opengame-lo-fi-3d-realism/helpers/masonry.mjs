@@ -50,7 +50,8 @@ export function masonry(T,parent,shade=()=>[1,1,1]){
     if(!axis.lengthSq())return
     const reference=Math.abs(axis.y)>.95?new T.Vector3(0,0,1):new T.Vector3(0,1,0)
     const x=axis.clone().cross(reference).normalize()
-    const y=x.clone().cross(axis).normalize()
+    // The ring tangent crossed with the span must point away from the axis.
+    const y=axis.clone().cross(x).normalize()
     function point(base,i,r){
       const t=i*Math.PI*2/n
       return base.clone().addScaledVector(x,r*Math.cos(t)).addScaledVector(y,r*Math.sin(t)).toArray()

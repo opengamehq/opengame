@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.41
+
+Includes Lo-fi 3D realism 1.0.2 with the fix for pipe surfaces.
+
 ## 1.0.40
 
 Includes the Retro PC realism fixes for moving platforms and canvas creation and the Lo-fi 3D realism fixes for camera movement and pipes.

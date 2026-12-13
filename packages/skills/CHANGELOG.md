@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.1
+
+- `opengame-lo-fi-3d-realism` 1.0.2 draws the outer wall of each pipe and lights it from the outside.
+- `opengame-all-in-one` 1.0.41 includes the fix.
+
 ## 1.12.0
 
 - `opengame-lo-fi-3d-realism` 1.0.1 covers late 1990s console graphics, from

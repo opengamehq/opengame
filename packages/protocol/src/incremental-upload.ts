@@ -94,3 +94,16 @@ export function incrementalCrc32(chunk: Uint8Array, previous = 0): number {
   for (const byte of chunk) crc = CRC_TABLE[(crc ^ byte) & 255]! ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
+
+/**
+ * The largest file a pack may carry when it carries that file alone (files/pack, `soloPacks` in
+ * the bootstrap). An ordinary pack takes files of at most packFileBytesMax, and a bigger file goes
+ * straight to storage in parts. On 13 Dec 2026 a creator in Spain could not send five textures
+ * of 1.0 to 1.7 MB for an hour and a half: every Spanish provider blocks the Cloudflare
+ * addresses R2's upload host resolves to while LaLiga matches are on, and the packs through
+ * opengame.io, which Vercel serves, kept landing. So a client whose parts never reach storage
+ * may send such a file to the server instead, one to a request, and the server writes it where
+ * the parts would have. It is a pack's body less a header's room: one row of JSON is about a
+ * hundred bytes, so four KiB is ample, and the body stays under what a Vercel function takes.
+ */
+export const SOLO_PACK_FILE_BYTES_MAX = LIMITS.platform.incrementalUpload.bodyBytesMax - 4096;

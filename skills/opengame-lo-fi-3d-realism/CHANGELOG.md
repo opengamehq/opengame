@@ -1,5 +1,9 @@
 # Lo-fi 3D realism
 
+## 1.0.2
+
+- Pipes now show and light their outer surfaces with standard front-sided Three.js materials.
+
 ## 1.0.1
 
 - The shoulder camera follows the checked path below overhangs. Diagonal pipes keep their thickness.

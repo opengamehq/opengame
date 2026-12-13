@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.27
+
+- `opengame deploy` now finishes on a network that can reach opengame.io but
+  not our file storage. In Spain, internet providers block Cloudflare's
+  storage addresses while LaLiga matches are on, and files over 1 MiB used to
+  stop at `upload_interrupted` every time. Now any file up to about 4 MB goes
+  through opengame.io instead, and the CLI tells you when it does. A larger
+  file still needs the direct route, and the error now says where the block is.
+
+## 0.13.26
+
+- Skills 1.12.1 fixes the orientation of pipe surfaces in the Lo-fi 3D realism workshop.
+
 ## 0.13.25
 
 - Skills 1.12.0 adds optional art workshops with Three.js helpers.

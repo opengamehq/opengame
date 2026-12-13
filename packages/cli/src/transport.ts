@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { archivePartBytes, archivePartCount, archivePartUploadSchema, type IncrementalFile } from "@opengame/protocol";
+import { archivePartBytes, archivePartCount, archivePartUploadSchema, SOLO_PACK_FILE_BYTES_MAX, type IncrementalFile } from "@opengame/protocol";
 import { LIMITS } from "@opengame/shared";
 import { Api, UploadInterrupted, type UploadHeaders, uploadRetryPauseMs } from "./http";
 import { page as readPage, retryShortly, type Page } from "./incremental";
@@ -109,6 +109,8 @@ export async function sendFiles(api: Api, token: string, operation: string, file
   now?: () => number;
   /** The server's bootstrap said filePacks: small files go in packs and the rest in parts (sendPacked below). */
   packs?: boolean;
+  /** And soloPacks: a file whose parts never reach storage goes to the server alone in a pack (sendLarge below). */
+  soloPacks?: boolean;
 }): Promise<Record<string, unknown>> {
   const byHash = new Map(files.map(file => [file.sha256, file]));
   const references = new Map<string, number>();
@@ -197,7 +199,9 @@ export async function sendFiles(api: Api, token: string, operation: string, file
       } catch (error) {
         if (!(error instanceof UploadInterrupted) || failed) throw error;
         if (tries >= LIMITS.platform.deploy.uploadAttemptsMax) {
-          throw new CliError("upload_interrupted", `An upload did not finish after ${tries} tries; the last time ${error.cause}. Everything already sent is kept. Check your connection, then run opengame deploy to resume.`, 5, { next: "opengame deploy", retry: "later" });
+          /* Each try before this one was signed through opengame.io, so the server answers and only the way to storage
+             fails. Saying so turns "check your connection" into something a person can act on. */
+          throw new CliError("upload_interrupted", `An upload did not finish after ${tries} tries; the last time ${error.cause}. opengame.io answered every time, so something between this network and our file storage (Cloudflare R2) is in the way. Some providers block Cloudflare addresses (in Spain, during LaLiga matches): another network gets round that. Everything already sent is kept, and opengame deploy resumes it.`, 5, { next: "opengame deploy", retry: "later" });
         }
         output.emit({ type: "notice", code: "upload_retrying", message: `An upload was interrupted (${error.cause}). Trying it again, ${tries + 1} of ${LIMITS.platform.deploy.uploadAttemptsMax}; everything already sent is kept.` });
         await sleep(uploadRetryPauseMs(tries));
@@ -228,7 +232,15 @@ export async function sendFiles(api: Api, token: string, operation: string, file
   }));
 
   const partsPath = (hash: string) => `/api/v1/operations/${operation}/files/${hash}/parts`;
-  const partFile = async (item: Page["missing"][number]) => {
+  /** A file this run may still send alone in a pack when its parts cannot reach storage (sendLarge below). */
+  const soloable = (item: { byteSize: number }) => options.soloPacks === true && item.byteSize <= SOLO_PACK_FILE_BYTES_MAX;
+  const unreachable = (error: unknown) => error instanceof CliError && error.code === "upload_interrupted";
+  /* Set once one file's parts have failed every try (sendLarge below). Every large file starts in the same tick, so a
+     check before the first await would see it unset for all of them: it is read again before each PUT and each retry,
+     and a file waiting for a stream, or for its next try, goes through the server instead. */
+  let storageBlocked = false;
+  const skipStorage = () => new CliError("upload_interrupted", "Our file storage cannot be reached from this network.", 5, { retry: "later" });
+  const partFile = async (item: Page["missing"][number], fallback = false) => {
     const file = byHash.get(item.sha256)!;
     const plan = async () => {
       const answer = await retryShortly(output, () => api.json(partsPath(item.sha256), { token, method: "POST", body: { parts: [] } }));
@@ -274,11 +286,16 @@ export async function sendFiles(api: Api, token: string, operation: string, file
           const bytes = await options.read(file, offset, size);
           if (bytes.byteLength !== size) throw new CliError("archive_unavailable", "A saved file changed. Restore it, or start a new deploy.", 1);
           await ensure(part);
-          await attempt(`${item.sha256}:${part}`, async progress => { await api.uploadPart(signed.get(part), bytes, sent => progress(sent), UPLOAD.concurrency); }, async () => {
+          await attempt(`${item.sha256}:${part}`, async progress => {
+            if (fallback && storageBlocked) throw skipStorage();
+            await api.uploadPart(signed.get(part), bytes, sent => progress(sent), UPLOAD.concurrency);
+          }, async () => {
+            if (fallback && storageBlocked) throw skipStorage();
             signed.delete(part); await ensure(part); return true;
           });
           doneBytes += size; report();
-        })).catch(error => { fail(error); throw error; })));
+          // A part that never reached storage stops nothing else when the file has another way to the server.
+        })).catch(error => { if (!(fallback && unreachable(error))) fail(error); throw error; })));
         // The bytes above counted as sent; verification counts the file, so take them back first.
         doneBytes -= todo.reduce((sum, part) => sum + archivePartBytes(item.byteSize, state.partBytes, part), 0);
       }
@@ -357,6 +374,24 @@ export async function sendFiles(api: Api, token: string, operation: string, file
     if (current.length) packs.push(current);
     return packs;
   };
+  /* A file past what an ordinary pack takes goes to storage in parts, straight from this machine. When every try at
+     that fails and the file fits a pack on its own, it goes through the server instead, and so does every such file
+     after it in this run without trying storage first. A network that reaches opengame.io and not R2 is not a guess:
+     on 13 Dec 2026 every Spanish provider blocked R2's upload addresses during LaLiga matches, and a creator's five
+     textures of 1 to 1.7 MB failed seven deploys in a row while every pack beside them landed. Through the server
+     costs a function's time and bandwidth that a direct upload does not, so it is the way round, not the way. */
+  const sendLarge = async (item: Page["missing"][number]) => {
+    if (!soloable(item)) return partFile(item);
+    if (!storageBlocked) {
+      try { return await partFile(item, true); }
+      catch (error) {
+        if (failed || !unreachable(error)) throw error;
+        if (!storageBlocked) output.emit({ type: "notice", code: "upload_through_server", message: `Our file storage (Cloudflare R2) cannot be reached from this network, but opengame.io can, so files of up to ${readableBytes(SOLO_PACK_FILE_BYTES_MAX)} now go through opengame.io.` });
+        storageBlocked = true;
+      }
+    }
+    return sendPack([item]);
+  };
   const sendPacked = async () => {
     const answer = await retryShortly(output, () => api.json(`/api/v1/operations/${operation}/files/plan`, { token, method: "POST", responseBytesMax: UPLOAD.planResponseBytesMax }));
     const rows = Array.isArray(answer.files) ? answer.files as { sha256?: unknown; byteSize?: unknown }[] : null;
@@ -368,7 +403,7 @@ export async function sendFiles(api: Api, token: string, operation: string, file
     for (const hash of new Set(files.map(file => file.sha256))) if (!missing.has(hash)) count(hash);
     const items = [...missing].map(hash => ({ sha256: hash, byteSize: byHash.get(hash)!.byteSize, upload: null }));
     const small = items.filter(item => item.byteSize <= UPLOAD.packFileBytesMax);
-    await settle([...packed(small).map(sendPack), ...items.filter(item => item.byteSize > UPLOAD.packFileBytesMax).map(partFile)]);
+    await settle([...packed(small).map(sendPack), ...items.filter(item => item.byteSize > UPLOAD.packFileBytesMax).map(sendLarge)]);
   };
   let cursor = 0, older: Promise<unknown> = Promise.resolve();
   const seen = new Set<number>();

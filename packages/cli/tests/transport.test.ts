@@ -7,7 +7,7 @@ import { once } from "node:events";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { LIMITS } from "@opengame/shared";
-import { archivePartBytes, archivePartCount, type IncrementalFile } from "@opengame/protocol";
+import { archivePartBytes, archivePartCount, SOLO_PACK_FILE_BYTES_MAX, type IncrementalFile } from "@opengame/protocol";
 import { canonicalArchive, uploadMissingFiles } from "../src/incremental";
 import { Gate, HELD_BYTES_MAX, Meter, READ_AHEAD_BYTES_MAX, sendFiles, TRANSPORT_HEADERS } from "../src/transport";
 import { Api, UploadInterrupted } from "../src/http";
@@ -58,7 +58,8 @@ function fakeServer(files: IncrementalFile[], options: { held?: Record<string, n
         let at = 4 + length;
         const fresh: string[] = [];
         for (const file of head.files) {
-          assert.ok(file.byteSize <= UPLOAD.packFileBytesMax);
+          // A file past packFileBytesMax comes alone, and only to a server that says soloPacks (file-packs.ts).
+          assert.ok(file.byteSize <= UPLOAD.packFileBytesMax || (head.files.length === 1 && file.byteSize <= SOLO_PACK_FILE_BYTES_MAX));
           assert.equal(sha(body.subarray(at, at + file.byteSize)), file.sha256);
           at += file.byteSize;
           if (!verified.has(file.sha256)) fresh.push(file.sha256);
@@ -307,6 +308,53 @@ test("with packs, a file past what a pack takes goes in parts, however much smal
   assert.deepEqual(fake.log.partPuts, [`${middling.sha256}:1`]);
   assert.equal(fake.log.packs.length, 1);
   assert.equal(fake.log.puts, 0);
+});
+
+/* 13 Dec 2026: from Spain, R2's upload addresses are blocked while LaLiga matches are on, and opengame.io is not. A
+   creator's five textures of 1.0 to 1.7 MB failed seven deploys in a row at "upload_interrupted" while every pack
+   beside them landed. */
+test("with solo packs, a file whose parts never reach storage goes through the server alone, and the notice is said once", async () => {
+  const textures = [1_056_906, 1_752_421, 1_185_016].map((size, index) => ({ path: `assets/t${index}.webp`, byteSize: size, sha256: sha(fill(0, size)) }));
+  const small = { bytes: new Uint8Array(randomBytes(100)) };
+  const files = [...textures, { path: "index.html", byteSize: 100, sha256: sha(small.bytes) }];
+  const fake = fakeServer(files, { dropPart: () => true });
+  const notices: string[] = [];
+  const output = new Output(true, line => { const event = JSON.parse(line) as { type: string; code?: string }; if (event.type === "notice" && event.code) notices.push(event.code); });
+  const result = await sendFiles(fake.api, "token", "operation", files, (await fake.api.json("/x?cursor=0", { headers: TRANSPORT_HEADERS })).files, output, {
+    route: "files", packs: true, soloPacks: true, read: async (file, offset, length) => file.path === "index.html" ? small.bytes : fill(offset, length) });
+  assert.equal(fake.verified.size, 4, "every file verified");
+  assert.equal(result.verifiedFiles, 4);
+  const solos = fake.log.packs.filter(pack => pack.files === 1 && pack.bytes > UPLOAD.packFileBytesMax);
+  assert.equal(solos.length, 3, "each texture went alone in a pack");
+  assert.equal(notices.filter(code => code === "upload_through_server").length, 1);
+});
+
+test("once storage is found blocked, files still waiting for a stream go through the server without trying it", async () => {
+  // More files than streams: the first sixteen meet the block together, the rest must not each spend three tries on it.
+  const count = UPLOAD.concurrency + 4;
+  const textures = Array.from({ length: count }, (_, index) => ({ path: `assets/t${index}.webp`, byteSize: 1_100_000 + index, sha256: sha(fill(0, 1_100_000 + index)) }));
+  const fake = fakeServer(textures, { dropPart: () => true });
+  await sendFiles(fake.api, "token", "operation", textures, (await fake.api.json("/x?cursor=0", { headers: TRANSPORT_HEADERS })).files, quiet(), {
+    route: "files", packs: true, soloPacks: true, read: async (_file, offset, length) => fill(offset, length) });
+  assert.equal(fake.verified.size, count);
+  assert.equal(fake.log.packs.length, count);
+  const tried = new Set(fake.log.partPuts.map(key => key.split(":")[0]));
+  assert.ok(fake.log.partPuts.length <= UPLOAD.concurrency * LIMITS.platform.deploy.uploadAttemptsMax + 4, `${fake.log.partPuts.length} part PUTs`);
+  assert.ok(fake.log.partPuts.length < count * LIMITS.platform.deploy.uploadAttemptsMax, "a file that met the block late did not spend every try on it");
+  assert.ok(tried.size <= count);
+});
+
+test("without solo packs, or past what one may carry, parts that never reach storage end the deploy and name the way to storage", async () => {
+  const texture = { path: "assets/t.webp", byteSize: 1_500_000, sha256: sha(fill(0, 1_500_000)) };
+  const huge = { path: "assets/h.bin", byteSize: SOLO_PACK_FILE_BYTES_MAX + 1, sha256: sha(fill(0, SOLO_PACK_FILE_BYTES_MAX + 1)) };
+  for (const [file, soloPacks] of [[texture, false], [huge, true]] as const) {
+    const fake = fakeServer([file], { dropPart: () => true });
+    await assert.rejects(sendFiles(fake.api, "token", "operation", [file], (await fake.api.json("/x?cursor=0", { headers: TRANSPORT_HEADERS })).files, quiet(), {
+      route: "files", packs: true, soloPacks, read: async (_file, offset, length) => fill(offset, length) }),
+    (error: unknown) => error instanceof CliError && error.code === "upload_interrupted" && /opengame\.io answered/.test(error.message) && /Cloudflare R2/.test(error.message));
+    assert.equal(fake.log.packs.length, 0, "nothing went through the server");
+    assert.equal(fake.log.partPuts.length, LIMITS.platform.deploy.uploadAttemptsMax);
+  }
 });
 
 test("with packs, tiny files are held to packFilesMax a pack, not only to its bytes", async () => {

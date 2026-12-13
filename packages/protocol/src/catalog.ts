@@ -513,6 +513,33 @@ export const gameJamSponsorsSchema = z.object({
   message: z.string(),
 });
 
+/** The genre track a game's standing jam entry is in, moved after it was made: what
+ * `opengame jam track` sends, and the Jam panel's Genre track. The ten genre tracks are the ten
+ * genres, so the game's genre moves with it. `subgenre` names one under the new genre, or `none`;
+ * left out, the game keeps its subgenre when it is under the new genre and loses it otherwise. */
+export function gameJamTrackApiPath(gameId: string): string {
+  return `/api/v1/games/${encodeURIComponent(gameId)}/jam-entry/track`;
+}
+export const gameJamTrackRequestSchema = z.strictObject({
+  track: z.string().min(1).max(80),
+  subgenre: z.string().min(1).max(80).optional(),
+});
+export type GameJamTrackRequest = z.infer<typeof gameJamTrackRequestSchema>;
+export const gameJamTrackSchema = z.object({
+  gameId: z.uuid(),
+  publicId: z.string().min(1),
+  entryId: z.string().min(1),
+  /** The genre track the entry is in now, by key, which is the game's genre. */
+  track: z.string(),
+  trackName: z.string(),
+  /** The game's subgenre now, or null. */
+  subgenre: z.string().nullable(),
+  /** Whether anything moved: naming the track the entry is in already changes nothing. */
+  changed: z.boolean(),
+  url: z.string(),
+  message: z.string(),
+});
+
 export const gameMetadataSnapshotSchema = z.object({
   gameId: z.uuid(), revision: z.number().int().positive(),
   metadata: z.record(z.string(), z.unknown()),

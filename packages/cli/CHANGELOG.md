@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.24
+
+- `opengame jam track <genre>` moves your game's jam entry to another genre
+  track until the jam closes, and files the game under that genre too. Add
+  `--subgenre <slug>` to choose a subgenre under it, or `--subgenre none`. If
+  your opengame.json names a different genre, the command tells you to change it.
+
 ## 0.13.23
 
 - Skills 1.11.0 includes `opengame-low-poly-realism-style` 1.1.0. Use its

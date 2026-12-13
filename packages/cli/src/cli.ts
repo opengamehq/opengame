@@ -195,14 +195,16 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
   handle: { args: "<name>", description: "Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings.", flags: [
     { name: "yes", type: "boolean", description: "Rename without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame handle stormcaller", "opengame handle stormcaller --yes --json"] },
-  jam: { args: "<withdraw|reenter|sponsors>", description: "Withdraw the linked game's jam entry, freeing its place, or put a withdrawn one back while the jam is open, as your jam entries page does. Unpublish a live one first. sponsors sets the standing entry's sponsor tracks. Needs a token with submit; opengame login has it.", flags: [
+  jam: { args: "<withdraw|reenter|sponsors|track> [genre]", description: "Withdraw the linked game's jam entry, freeing its place, or put a withdrawn one back while the jam is open, as your jam entries page does. Unpublish a live one first. sponsors sets the standing entry's sponsor tracks. track <genre> moves the standing entry to another genre track, and the game to that genre, until the jam closes. Needs a token with submit; opengame login has it.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "yes", type: "boolean", description: "Withdraw without the question a person is asked, or with sponsors, leave the tracks --sponsor leaves out. Required for agents and scripts." },
     { name: "sponsor", type: "string", description: "With sponsors: every sponsor track the entry should be in, separated by commas, or none. Each needs a model from its sponsor in the game's models (opengame details --models). A track the entry is in and you leave out is left only with --yes." },
     { name: "sponsor-email", type: "string", description: "With sponsors: the email of the account you used at each sponsor, as sponsor=email, separated by commas. Needed for a track the entry is not in yet." },
-    { name: "sponsor-post", type: "string", description: "With sponsors: a link to your post on X about the game, for a track that asks for one, such as Meshy's, as sponsor=link, separated by commas." }, stdin, json],
+    { name: "sponsor-post", type: "string", description: "With sponsors: a link to your post on X about the game, for a track that asks for one, such as Meshy's, as sponsor=link, separated by commas." },
+    { name: "subgenre", type: "string", description: "With track: a subgenre slug under the new genre, or none. Left out, the game keeps its subgenre when it fits the new genre." }, stdin, json],
     examples: ["opengame jam withdraw", "opengame jam reenter --game <id> --json", "opengame jam withdraw --yes --json",
-      "opengame jam sponsors --sponsor meshy --sponsor-email meshy=you@example.com --sponsor-post meshy=https://x.com/you/status/123 --json"] },
+      "opengame jam sponsors --sponsor meshy --sponsor-email meshy=you@example.com --sponsor-post meshy=https://x.com/you/status/123 --json",
+      "opengame jam track rpg", "opengame jam track rpg --subgenre action-rpg --json"] },
   /* Game page media (2 Dec 2026): the creator's own banner, share image and gallery, through
      the routes the Page tab uses. media.ts, banner.ts and share-image.ts. */
   media: { args: "<spec|check|add|add-recording|list|order|edit|rm|sync> [args]", description: `The linked game's page: its gallery of up to ${GALLERY.video.max} videos and ${GALLERY.image.max} images, each checked automatically before players see it. spec prints the rules. check measures files on this machine, as the server will, without uploading them. add uploads one image or video and, with --wait, follows the check: exit 0 when it is live, 3 when it is refused (with the code, the message and the fix), ${EXIT.stillChecking} when the check has not finished as the wait times out. add-recording features a recording you made of the game, and lists them when you name none. list, order, edit and rm change what is there. sync applies the page block in opengame.json, matching files by SHA-256 so each file is uploaded only once. Needs a token with media or deploy; opengame login has both.`, flags: [
@@ -612,7 +614,7 @@ async function main() {
   const takesFolder = Boolean(commands[command]!.args?.includes("dir"));
   // token takes create|list|revoke and jams a slug: one argument each, like a folder.
   // skills takes its action first, then the folder.
-  if (!SUBCOMMANDED.has(command) && positional.length > (command === "skills" || command === "achievements" ? 2 : commands[command]!.args ? 1 : 0)) {
+  if (!SUBCOMMANDED.has(command) && positional.length > (command === "skills" || command === "achievements" || command === "jam" ? 2 : commands[command]!.args ? 1 : 0)) {
     throw new CliError("arguments", `${takesFolder ? "Supply one project folder." : `The ${command} command does not accept ${positional.length > 1 ? "these arguments" : "a project folder"}.`} Run opengame ${command} --help to see what it takes.`,
       undefined, { next: `opengame ${command} --help` });
   }
@@ -642,7 +644,7 @@ async function main() {
   if (command === "jams") { await (await import("./jams")).jamsCommand(positional[0], flags, output); return; }
   if (command === "achievements") { await (await import("./achievements")).achievementsCommand(positional[0], positional[1], root, flags, output); return; }
   if (command === "delete") { await (await import("./take-down")).deleteCommand(root, flags, output); return; }
-  if (command === "jam") { await (await import("./jam-entry")).jamEntryCommand(positional[0], root, flags, output); return; }
+  if (command === "jam") { await (await import("./jam-entry")).jamEntryCommand(positional[0], root, flags, output, positional[1]); return; }
   if (command === "details") { await (await import("./edits")).detailsCommand(root, flags, output); return; }
   if (command === "media") { await (await import("./media")).mediaCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "updates") { await (await import("./updates")).updatesCommand(positional[0], positional.slice(1), root, flags, output); return; }

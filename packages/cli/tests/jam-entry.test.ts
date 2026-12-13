@@ -11,7 +11,7 @@ import { once } from "node:events";
 import type { CreatorGame } from "@opengame/protocol";
 
 /**
- * `opengame jam withdraw`, `opengame jam reenter` and `opengame jam sponsors` against a stand-in server: what each
+ * `opengame jam withdraw`, `opengame jam reenter`, `opengame jam sponsors` and `opengame jam track` against a stand-in server: what each
  * sends and prints, and that a withdrawal sends nothing without --yes. Who may do either is
  * the server's, and the website's own route tests hold it.
  */
@@ -35,6 +35,12 @@ async function fake() {
       const keys = Object.keys((state.requests.at(-1)!.body as { sponsors: Record<string, unknown> }).sponsors);
       return send(state.answer ?? { status: 200, body: { apiVersion: "1", gameId: GAME, publicId: "tiderunner", entryId: "e1", sponsors: keys,
         url: "https://opengame.io/settings/games/tiderunner", message: keys.length ? `The entry is in the sponsor tracks ${keys.join(", ")}.` : "The entry is in no sponsor track." } });
+    }
+    if (req.method === "PUT" && req.url === `/api/v1/games/${GAME}/jam-entry/track`) {
+      const sent = state.requests.at(-1)!.body as { track: string; subgenre?: string };
+      return send(state.answer ?? { status: 200, body: { apiVersion: "1", gameId: GAME, publicId: "tiderunner", entryId: "e1", track: sent.track, trackName: "RPG",
+        subgenre: sent.subgenre && sent.subgenre !== "none" ? sent.subgenre : null, changed: true, url: "https://opengame.io/settings/games/tiderunner",
+        message: "The entry is in the RPG track, and the game is filed under RPG." } });
     }
     if (req.method === "PUT" && req.url === "/api/v1/games/tiderunner/jam-entry/sponsors") return send({ status: 404, body: { error: "game_not_found", message: "This game was not found in your account." } });
     if (req.method === "GET" && (req.url === `/api/v1/games/${GAME}` || req.url === "/api/v1/games/tiderunner")) return send({ status: 200, body: { game } });
@@ -159,5 +165,35 @@ test("jam sponsors sends every track named with its details, and refuses a stray
     const refused = await last("jam", "sponsors", "--sponsor", "meshy");
     assert.deepEqual([refused.code, refused.event.code], [2, "invalid_jam_answers"]);
     assert.match(refused.event.message, /Made with/);
+  } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+/* 13 Dec 2026 (20261213155249): an entrant moves the entry to another genre track, and the game's
+   genre with it. The genre is the command's argument; opengame.json saying another genre is said,
+   since the next deploy would file the game under it again. */
+test("track sends the genre and subgenre named, and says when opengame.json states another genre", async () => {
+  const server = await fake();
+  const root = await linkedFolder(server.origin);
+  try {
+    const last = cli(server.origin, root);
+    const missing = await last("jam", "track");
+    assert.deepEqual([missing.code, missing.event.code], [2, "jam_answers_required"]);
+    const stray = await last("jam", "withdraw", "rpg");
+    assert.deepEqual([stray.code, stray.event.code], [2, "arguments"]);
+    const misplaced = await last("jam", "reenter", "--subgenre", "jrpg");
+    assert.deepEqual([misplaced.code, misplaced.event.code], [2, "unsupported_flag"]);
+    assert.equal(server.requests.length, 0, "a refusal on this side sends nothing");
+
+    const moved = await last("jam", "track", "RPG", "--subgenre", "action-rpg");
+    assert.equal(moved.code, 0);
+    assert.deepEqual(server.requests.at(-1), { method: "PUT", url: `/api/v1/games/${GAME}/jam-entry/track`, body: { track: "rpg", subgenre: "action-rpg" } });
+    assert.deepEqual([moved.event.data.track, moved.event.data.subgenre, moved.event.data.action], ["rpg", "action-rpg", "track"]);
+
+    await writeFile(join(root, "opengame.json"), JSON.stringify({ title: "Tide runner", genre: "action-adventure" }));
+    const env: NodeJS.ProcessEnv = { ...process.env, OPENGAME_API_URL: server.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1", OPENGAME_TEST_SKIP_LAUNCH_CHECK: "1" };
+    const lines = (await run(process.execPath, [binary, "jam", "track", "rpg", "--jsonl"], { env, cwd: root })).stdout.trim().split("\n").map(line => JSON.parse(line));
+    assert.deepEqual(server.requests.at(-1)!.body, { track: "rpg" }, "no --subgenre leaves the subgenre to the server");
+    const notice = lines.find(line => line.type === "notice" && line.code === "manifest_genre_differs");
+    assert.match(notice?.message ?? "", /opengame\.json says "genre": "action-adventure"\. Change it to "rpg"/);
   } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
 });

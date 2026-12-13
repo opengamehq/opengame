@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.13.20
+
+- Skills 1.9.0 adds `opengame-low-poly-realism-style`. `opengame setup` installs it
+  with the other skills. To add it to one project, run
+  `opengame skills add . --skill opengame-low-poly-realism-style`.
+- `opengame related` links a game to your other games. Each linked game shows on the other's
+  page under Related games, and a game that is not live yet shows once it is. With no action it
+  lists the game's related games and the ones it can link; `add`, `remove` and `set` change the
+  list, naming each game by its slug, public id or opengame.io address (up to 8), and `clear`
+  empties it. Clearing a live game's list asks first, and needs `--yes` from an agent or a
+  script. Changing them needs a token with `submit`, as `opengame login`'s has.
+- opengame.json takes `related`, the same list. It never travels with a build. The first deploy
+  of a game that is not live and has no links yet links them, before anything is live; a deploy
+  of a live game, or one whose links were set on the website, leaves them as they are and says
+  when the file differs. `opengame related --sync` makes the website match the file. A token
+  that can only deploy, or an older server, leaves the deploy as it was, with one line saying
+  how to link them.
+- A plain first `opengame deploy` of a new game, which returns before OpenGame has named the
+  game, says `related_pending`, and the next `opengame status` from the folder links the list.
+  An address that names a creator (`/@someone/og-snipes`) goes to OpenGame as typed, which refuses
+  another creator's, rather than being read as your game of the same slug.
+- `opengame publish --related og-snipes,og-shotguns` links them as the game is published.
+  Without it, a publish from the game's folder sends opengame.json's list only under the
+  deploy's rule, for a game not live with no links yet, so it never puts back links changed on
+  the Details tab; a file that differs is said, with `opengame related --sync`. An older server
+  that cannot take them publishes without the file's list and says so, and refuses a
+  `--related` it was given, with nothing published.
+- A token pinned to one game sees a game's links but not the account's other games, and cannot
+  change them. `opengame related` says so, and a deploy or a publish goes on with one line on
+  how to link them.
+- `opengame pull` writes the website's related games into opengame.json as slugs. A file that
+  already names the same games keeps its own names, and a game with no links on the website
+  keeps the file's list.
+- `opengame stats` counts the game owner's own plays, as every count on OpenGame does. Its text
+  output ends with a link to what counts as a play.
+
 ## 0.13.19
 
 - A new version is a minor update unless you say otherwise: 1.2, then 1.3. `opengame deploy

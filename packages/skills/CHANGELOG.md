@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0
+
+- `opengame-low-poly-realism-style` 1.0.0 helps build low-poly games with faceted shapes,
+  believable lighting and materials. It includes three.js helpers and a verification tool.
+- `opengame-router` 1.0.13 points to the new skill. `opengame-all-in-one` 1.0.35
+  carries both and lists low-poly realism in its table of tasks.
+- `opengame-cli` 1.9.8, `opengame-deploy` 1.1.27 and `opengame-sdk` 1.0.20 cover
+  related games in the CLI, opengame.json and the SDK. `opengame-all-in-one` 1.0.34 carries them.
+
 ## 1.8.4
 
 - `opengame-cli` 1.9.6 and 1.9.7: read `notices`, where `cli_update_available` names a newer CLI

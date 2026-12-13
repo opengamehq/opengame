@@ -141,7 +141,7 @@ test("every bundled skill validates, and the registry, folders and families agre
   assert.deepEqual(craft, ["accessibility", "assets", "audio", "characters", "depth", "front-end", "game-feel", "lighting", "look",
     "performance", "quality-bar", "scene-audit", "verification", "world-physics",
     "weapons", "enemies", "loading", "mobile", "stability", "capture", "production", "rhythm", "maps", "multiplayer",
-    "brush-stroke-shader-style"].sort().map((n) => `opengame-${n}`));
+    "brush-stroke-shader-style", "low-poly-realism-style"].sort().map((n) => `opengame-${n}`));
   for (const skill of skills.filter((s) => s.family === "craft")) {
     const rules = readRules(skill.files["SKILL.md"]);
     assert.ok(rules.length >= 4, `${skill.name} has ${rules.length} rules`);
@@ -150,6 +150,18 @@ test("every bundled skill validates, and the registry, folders and families agre
   assert.deepEqual(video, ["trailer-plan", "trailer-make", "trailer-review-and-improve", "montage-plan", "montage-make", "montage-review-and-improve"]
     .sort().map((n) => `opengame-${n}`));
   assert.deepEqual(skills.filter((s) => s.family === "bundle").map((s) => s.name), ["opengame-all-in-one"]);
+});
+
+test("low-poly realism is a craft specialist the router names, with the rendering and verification helpers", async () => {
+  const { skills } = await collectSkills();
+  const style = skills.find(s => s.name === "opengame-low-poly-realism-style");
+  assert.equal(style.family, "craft");
+  assert.equal(style.default, false);
+  assert.ok(skills.find(s => s.name === "opengame-router").files["SKILL.md"].includes(style.name));
+  for (const file of ["tube-three.js", "tube-core.js", "verify.mjs"]) {
+    assert.ok(style.files["helpers/" + file], file);
+  }
+  assert.ok(!Object.hasOwn(style.files, "helpers/verify.test.mjs"));
 });
 
 test("the all-in-one skill carries every other skill whole, as README.md with no frontmatter", async () => {

@@ -41,6 +41,7 @@
         "./skills/opengame-lighting",
         "./skills/opengame-loading",
         "./skills/opengame-look",
+        "./skills/opengame-low-poly-realism-style",
         "./skills/opengame-maps",
         "./skills/opengame-mobile",
         "./skills/opengame-multiplayer",

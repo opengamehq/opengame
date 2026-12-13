@@ -1,5 +1,9 @@
 # opengame-router changelog
 
+## 1.0.13
+
+Routes low-poly realism to `opengame-low-poly-realism-style`. (13 Dec 2026)
+
 ## 1.0.12
 
 Routes a painted look (brush strokes, an ink line, a lettered HUD, drawn hits) to the new `opengame-brush-stroke-shader-style`. (22 Nov 2026)

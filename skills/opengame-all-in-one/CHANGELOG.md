@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.35
+
+Carries `opengame-low-poly-realism-style` 1.0.0 and `opengame-router` 1.0.13. Adds low-poly realism to the table of tasks. (13 Dec 2026)
+
 ## 1.0.34
 
 Carries `opengame-cli` 1.9.8, `opengame-deploy` 1.1.27 and `opengame-sdk` 1.0.20: `opengame related`, `related` in opengame.json, and `og.related()`. (11 Dec 2026)

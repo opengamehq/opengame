@@ -1,5 +1,9 @@
 # opengame-retro-cel-shaded changelog
 
+## 1.0.1
+
+Adds footprint and travelling crest helpers, an orbit test for solid scenery and guidance for multi-stage journeys.
+
 ## 1.0.0
 
 - Adds original editable cel-shaded figures, animated faces, companion wings, stepped materials and distance-aware ink.

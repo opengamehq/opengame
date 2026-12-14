@@ -6208,6 +6208,52 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       else if (!session.stopped) session.floor = true;
     });
   };
+  // Where a canvas or video the held drawing was not cut around goes among its layers
+  // (copyFrame): over the layer each box it sits in painted in, where that box has a ground of
+  // its own, a colour or a picture, which would cover it. What an element paints is under
+  // everything inside it, and the held copy says which layer each element was in. A border, a
+  // shadow or an outline covers nothing inside the box, so a box with those alone moves no
+  // layer: its layer may hold a label that is over the new canvas, and it stays over it
+  // (Greptile and Devin Review on #3597). A layer holding both a ground and such a label is one
+  // picture and goes under whole: the label is out of the clip until the drawing the new scene
+  // asked for lands, where the canvas or video itself was out of it before. Null with no held
+  // copy to ask, or a drawing cut for this very scene. Kept for as long as the drawing and the
+  // scene are the same ones.
+  const grounded = (style) => !/^(transparent|rgba\([^)]*,\s*0\))$/.test(style.backgroundColor) || style.backgroundImage !== 'none'
+    // An inset shadow and a border image that fills are painted inside the box too.
+    || style.boxShadow.includes('inset') || (style.borderImageSource !== 'none' && style.borderImageSlice.includes('fill'));
+  const groundsUnder = (session, marks, heldAt) => {
+    const dom = session.dom;
+    if (dom.sceneId === session.sceneId || !dom.cloneMap || !dom.images.length) return null;
+    const kept = session.grounds;
+    if (kept && kept.els === dom.sceneEls && kept.marks === marks && kept.map === dom.cloneMap) return kept.found;
+    // The next mark after each that the drawing knows: the layers past its own are painted
+    // with it, or after it.
+    const next = new Array(marks.length);
+    let coming = dom.images.length - 1;
+    for (let at = marks.length - 1; at >= 0; at--) {
+      next[at] = coming;
+      const was = heldAt.get(marks[at].el);
+      if (was !== undefined) coming = was;
+    }
+    const placed = new Map();
+    const found = (at, el) => {
+      let over = placed.get(el);
+      if (over !== undefined) return over;
+      over = -1;
+      for (let up = parentOf(el); up && up !== document.body && up !== document.documentElement; up = parentOf(up)) {
+        const held = dom.cloneMap.get(up);
+        const layer = held && held.getAttribute ? held.getAttribute('data-l') : null;
+        if (!layer || layer === 'h') continue;
+        const was = Number(layer);
+        if (was > over && was <= next[at] && grounded(getComputedStyle(up))) over = was;
+      }
+      placed.set(el, over);
+      return over;
+    };
+    session.grounds = { els: dom.sceneEls, marks: marks, map: dom.cloneMap, found: found };
+    return found;
+  };
   const copyFrame = (session, now, encoder) => {
     const dom = session.dom;
     let partsAny = false;
@@ -6313,10 +6359,22 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       paintLayer(dom.images[0]);
       let layerAt = 1;
       let lastWas = -1;
-      for (const mark of partsAny ? marksOf(session) : session.scene) {
+      const marks = partsAny ? marksOf(session) : session.scene;
+      // A canvas or video the drawing does not know is painted over the ground of every box
+      // it sits in (groundsUnder). Until 14 Dec 2026 it went under every layer not yet
+      // painted, the one its own container's ground was in among them: a loader's video that
+      // arrived before a drawing cut around it had landed (a busy thread) was under the
+      // loader's black ground until one did, and the clip was black for those seconds (#3581).
+      const grounds = groundsUnder(session, marks, heldAt);
+      for (let at = 0; at < marks.length; at++) {
+        const mark = marks[at];
         const el = mark.el;
         const was = heldAt.get(el);
         if (was !== undefined) { while (layerAt <= was) paintLayer(dom.images[layerAt++]); lastWas = was; }
+        else if (grounds && !mark.part) {
+          const over = grounds(at, el);
+          while (layerAt <= over) paintLayer(dom.images[layerAt++]);
+        }
         const part = partsAny ? mark.part : null;
         if (part) {
           if (!part.place) continue;

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { writeFile, readFile, open, lstat, realpath, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { sourceGameFor } from "@opengame/shared/source-games";
-import { AUTO, DEFAULT_GAME_KIND, GAME_KIND_SLUGS, GENRE_SLUGS, LIMITS, gameKindOrDefault, isAutoValue, isGameKind, kindNeedsBasedOn,
+import { AUTO, DEFAULT_GAME_KIND, GAME_KIND_SLUGS, GAME_GENRE_SLUGS as GENRE_SLUGS, LIMITS, gameKindOrDefault, isAutoValue, isGameKind, kindNeedsBasedOn,
   kindPhrase as sharedKindPhrase,
   parseGameKind, slurTextProblem, type GameKind } from "@opengame/shared";
 import { PLACEHOLDER_DESCRIPTION, manifestSchema, manifestCredentialIssue, type DeployProvisional } from "@opengame/protocol";

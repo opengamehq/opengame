@@ -76,9 +76,9 @@
       "digestPublished": "22b8c431338c5c104d7eb6fa51f76d3d739121f79fe323c532572b4432eda311"
     },
     "opengame-lo-fi-3d-realism": {
-      "version": "1.0.2",
-      "digest": "2b7c3e76d4c1baae19d6a8361eb8963d8198f92682b6f95eecef18cef2bdd54d",
-      "digestPublished": "2b7c3e76d4c1baae19d6a8361eb8963d8198f92682b6f95eecef18cef2bdd54d"
+      "version": "1.0.3",
+      "digest": "e108afcadd842fb9f401ca8061503272d79a64bf150558913b3a2661e6691144",
+      "digestPublished": "e108afcadd842fb9f401ca8061503272d79a64bf150558913b3a2661e6691144"
     },
     "opengame-loading": {
       "version": "1.1.0",
@@ -146,14 +146,14 @@
       "digestPublished": "aefd4ff6c8f4f0bd60f9571f8a39d81f5bc789b699594ebb07db6dc522eada86"
     },
     "opengame-retro-cel-shaded": {
-      "version": "1.0.0",
-      "digest": "f20340d43b42ffbd62fb00b7b9021a7b75df50dd90f5bd14a592f81ce04b32e8",
-      "digestPublished": "f20340d43b42ffbd62fb00b7b9021a7b75df50dd90f5bd14a592f81ce04b32e8"
+      "version": "1.0.1",
+      "digest": "11f4953a6cd74f8f79174af40d0d62da634be8975b2ae63e5685b382c5aeef4a",
+      "digestPublished": "11f4953a6cd74f8f79174af40d0d62da634be8975b2ae63e5685b382c5aeef4a"
     },
     "opengame-retro-pc-realism": {
-      "version": "1.0.1",
-      "digest": "a200aad6b94a5e66ed1dfdbc13cd1a06073b5805b35019e283fed25e9098a6c1",
-      "digestPublished": "a200aad6b94a5e66ed1dfdbc13cd1a06073b5805b35019e283fed25e9098a6c1"
+      "version": "1.0.2",
+      "digest": "5eeff627cba778cdb354459b2fb64139b1a3d30e13af190a7b42f2853488b68c",
+      "digestPublished": "5eeff627cba778cdb354459b2fb64139b1a3d30e13af190a7b42f2853488b68c"
     },
     "opengame-rhythm": {
       "version": "1.0.0",
@@ -211,9 +211,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.41",
-      "digest": "20e149ee474ec2133977d371ac72471ab50676afaedf49cd751590616052645f",
-      "digestPublished": "1ec828c65d36a6cce9a4facc0baaf76bec731084800f412b7b969d83d8d37c14"
+      "version": "1.0.42",
+      "digest": "fe23f0a6b0a2f7fd6bf3afc39a83451e20a7d705478b5c230effaf2fbd916bf6",
+      "digestPublished": "341b537aac5bd481b5ba3cb3d70d42fe92b18f42ec517335b3b92ec0660a0591"
     }
   }
 }

@@ -1,10 +1,11 @@
-> Carried from `opengame-retro-pc-realism` 1.0.1. Read it when: Build or restyle an original game in any engine with the textured realism of early 2000s PC games. Covers first-person hands, expressive people, sunlit outdoors, shadowed interiors, material detail, responsive physics, a PC menu and a restrained HUD. Includes editable Three.js cast, environment, water, lighting and interaction helpers. Use when a game calls for retro PC realism, 2004 graphics, an immersive industrial adventure or a richly textured coastal setting.
+> Carried from `opengame-retro-pc-realism` 1.0.2. Read it when: Build or restyle an original game in any engine with the textured realism of early 2000s PC games. Covers first-person hands, expressive people, sunlit outdoors, shadowed interiors, material detail, responsive physics, a PC menu and a restrained HUD. Includes editable Three.js cast, environment, water, lighting and interaction helpers. Use when a game calls for retro PC realism, 2004 graphics, an immersive industrial adventure or a richly textured coastal setting.
 
 
 # Retro PC realism
 
 Use the [screen workshop](references/interface.md) for title, inventory, HUD, saves and results. Its [drawing helpers](helpers/interface.mjs) include a live settings gauge and a chapter transition.
 Preserve the period display from boot to results. Use the [curved CRT pass](helpers/tube.mjs) and [calibration steps](references/interface.md#curved-glass) unless the brief calls for a flat picture.
+Use the [outdoor route checks](references/interface.md#field-test) and [independent mouse buttons](helpers/buttons.mjs) when testing alternate approaches, foreground interaction and navigation across open ground.
 Build [a playable chapter](references/interface.md#a-playable-chapter) around linked decisions and consequences. Check a first visit without constant written guidance before repeating any objective.
 
 Start at eye level. A rack of wet pipes catches daylight from the door. Sun

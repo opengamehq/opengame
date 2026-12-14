@@ -1,5 +1,5 @@
 import { z } from "./zod";
-import { GALLERY, LIMITS, GENRE_SLUGS, GAME_KINDS, GAME_KIND_SLUGS, compiledCredentialPatterns, parseGameKind, slurTextProblem } from "@opengame/shared/browser";
+import { GALLERY, LIMITS, GAME_GENRE_SLUGS as GENRE_SLUGS, GAME_KINDS, GAME_KIND_SLUGS, compiledCredentialPatterns, parseGameKind, slurTextProblem } from "@opengame/shared/browser";
 import { lobbyAllowlist } from "@opengame/shared/lobby-configuration";
 import { BOARD_FORMATS, BOARD_KEEPS, COLUMN_AGGS, SCORE_AGGS, WHERE_OPS, crossCheckBoards, parseBoardShape, type BoardShape } from "@opengame/shared/game-boards";
 

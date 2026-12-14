@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.2
+
+- `opengame-lo-fi-3d-realism` 1.0.3 — Adds a mouse input helper for simultaneous buttons, automatic startup and a route and portrait check at play distance.
+- `opengame-retro-pc-realism` 1.0.2 — Adds independent mouse button transitions and checks for navigable scenery, signal direction and radio sound.
+- `opengame-retro-cel-shaded` 1.0.1 — Adds footprint and travelling crest helpers, an orbit test for solid scenery and guidance for multi-stage journeys.
+- `opengame-all-in-one` 1.0.42 — Includes Lo-fi 3D realism 1.0.3, Retro PC realism 1.0.2 and Retro cel shading 1.0.1.
+
 ## 1.12.1
 
 - `opengame-lo-fi-3d-realism` 1.0.2 draws the outer wall of each pipe and lights it from the outside.

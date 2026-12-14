@@ -13,6 +13,7 @@ test("a sponsor email keeps everything after the first equals sign", () => {
 
 test("a genre is a slug; auto is not a value, since leaving the flag out is Auto", () => {
   assert.equal(publishAnswers({ genre: "racing-sports" }).genre, "racing-sports");
+  assert.equal(publishAnswers({ genre: "multi-genre" }).genre, "multi-genre");
   assert.equal(publishAnswers({}).genre, undefined);
   assert.throws(() => publishAnswers({ genre: "auto" }), /Leave it out/);
 });

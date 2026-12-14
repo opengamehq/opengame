@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.28
+
+- Installs the three updated retro game workshops with automatic boot, independent mouse controls and tests for movement around scenery.
+
 ## 0.13.27
 
 - `opengame deploy` now finishes on a network that can reach opengame.io but

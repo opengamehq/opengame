@@ -61,7 +61,9 @@ function pointer(event) {
 }
 ```
 
-On the first input, time a relay sound to a horizontal spot expanding into a field. Let the vertical hold settle as the original mascot looks toward a source of light. Match the blink, reveal and exit to distinct sounds. Let confirm skip from any beat and fade active sounds together. Keep the grain stable enough to see expressions and avoid repeated flashes. In other engines port the coordinate calculation to a final colour pass and the identical mapping to touch and mouse events. Inspect a grid, a dark doorway, a moving face, a caption and a bright card. Test taps near every edge. Call `glass.dispose()` when leaving the game.
+Start the visual sequence as soon as its assets are ready. A hosting page may have its own Play button. Go straight from power-on to a skippable ident and title. Never hold the picture on a second start prompt. When browser audio is suspended, resume on a permitted gesture and join the cue at the current visual time. Discard the cue if its scene has ended. Test with autoplay blocked and with audio available at load.
+
+Time a relay sound to a horizontal spot expanding into a field. Let the vertical hold settle as the original mascot looks toward a source of light. Match the blink, reveal and exit to distinct sounds. Let confirm skip from any beat and fade active sounds together. Keep the grain stable enough to see expressions and avoid repeated flashes. In other engines port the coordinate calculation to a final colour pass and the identical mapping to touch and mouse events. Inspect a grid, a dark doorway, a moving face, a caption and a bright card. Test taps near every edge. Call `glass.dispose()` when leaving the game.
 
 ## A playable chapter
 
@@ -72,3 +74,15 @@ Show a pump, a dry sluice and a trapped crew from the same gantry. Draw attentio
 Map the beats in the **playable** build. Record when an unfamiliar player first acts, experiments, notices a consequence and makes a choice. A perfect-input clear time proves reachability alone. If a player can follow a marker from start to results without thinking, redesign the weakest decision. Never pad the clock with slower walking, repeated errands, additional health or forced waiting.
 
 Review an uncaptioned ten-second clip. Can a viewer tell where to go from a silhouette, a glance, a light change or a sound? Keep optional help and the current task on pause. Remove standing instruction strips, duplicated objectives, trophy toasts and floating labels. Keep subtitles available for spoken lines. Check one missed cue with the sound muted and one without colour.
+
+## Field test
+
+Pick two distant destinations and approach them in both orders. Keep the active landmark, short verb, distance and bearing legible after the opening cue fades. A field glass view should carry the same direction as the normal view. Repeat at the same place with the objective behind you, after a vehicle exit and after a checkpoint reload.
+
+Use the same placement data for the visible objects and walkable space. Give trunks, consoles, railings and poles footprints even if their foliage or cables are decorative. Slide along rounded bases. Test a diagonal approach, a gap between two props, an adjacent use target and a route home after the layout changes. A navigation test must move through the real controller.
+
+For a period radio, compare the original take to a narrow mono send around 375–3180 Hz with soft limiting and a short reflection. Match perceived levels and check consonants with engines running. Keep local speech distinct from the receiver.
+
+### Mouse chords
+
+A mouse reports pointer down on the first button and pointer up on the last release. For mouse input use [button transitions](../helpers/buttons.mjs) on canvas mousedown and window mouseup. Keep touch and pen on their pointer path and avoid duplicate compatibility clicks. Pass event.button to down and up. Suppress the context menu on the play canvas when secondary is bound. Read once per simulation step. Reset on blur, hidden document, pause and lost capture. Test a quick action tap while holding focus, both release orders and a blur during the chord with actual browser events.

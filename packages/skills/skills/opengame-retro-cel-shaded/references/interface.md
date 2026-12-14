@@ -61,7 +61,9 @@ function pointer(event) {
 }
 ```
 
-On the first input, time a relay sound to a horizontal spot expanding into a field. Let the vertical hold settle as the original mascot looks toward a source of light. Match the blink, reveal and exit to distinct sounds. Let confirm skip from any beat and fade active sounds together. Keep the grain stable enough to see expressions and avoid repeated flashes. In other engines port the coordinate calculation to a final colour pass and the identical mapping to touch and mouse events. Inspect a grid, a dark doorway, a moving face, a caption and a bright card. Test taps near every edge. Call `glass.dispose()` when leaving the game.
+Start the visual sequence as soon as its assets are ready. A hosting page may have its own Play button. Go straight from power-on to a skippable ident and title. Never hold the picture on a second start prompt. When browser audio is suspended, resume on a permitted gesture and join the cue at the current visual time. Discard the cue if its scene has ended. Test with autoplay blocked and with audio available at load.
+
+Time a relay sound to a horizontal spot expanding into a field. Let the vertical hold settle as the original mascot looks toward a source of light. Match the blink, reveal and exit to distinct sounds. Let confirm skip from any beat and fade active sounds together. Keep the grain stable enough to see expressions and avoid repeated flashes. In other engines port the coordinate calculation to a final colour pass and the identical mapping to touch and mouse events. Inspect a grid, a dark doorway, a moving face, a caption and a bright card. Test taps near every edge. Call `glass.dispose()` when leaving the game.
 
 ## A playable chapter
 
@@ -72,3 +74,13 @@ On a headland, let the player see a ferry stranded below a dry canal. Put a smal
 Map the beats in the **playable** build. Record when an unfamiliar player first acts, experiments, notices a consequence and makes a choice. A perfect-input clear time proves reachability alone. If a player can follow a marker from start to results without thinking, redesign the weakest decision. Never pad the clock with slower walking, repeated errands, additional health or forced waiting.
 
 Review an uncaptioned ten-second clip. Can a viewer tell where to go from a silhouette, a glance, a light change or a sound? Keep optional help and the current task on pause. Remove standing instruction strips, duplicated objectives, trophy toasts and floating labels. Keep subtitles available for spoken lines. Check one missed cue with the sound muted and one without colour.
+
+## Orbit test
+
+At a landing, give one destination and one action. While carrying something, switch the bearing to its receiver. Point toward a reachable turn if water or a closed gate blocks the route. Keep a short contextual button prompt within use range. Check every change of state using the player's view.
+
+Model the footprint of the entire landmark, including its supports. In [contact.mjs](../helpers/contact.mjs), pass the two end posts and the sum of the character and post radii to `pushOut`. Use short movement substeps compared with that radius. Include the roof in camera clearance. Lift and shorten the camera arm before it intersects a landmark, then ease the return. Walk into each end, turn a full circle against it and look for hidden geometry, detached shadows or a covered hero.
+
+For a moving gust or wave, animate a tapered brush stroke from the same travel distance used by `crossed`. Pass the previous and current distance, target projection along the path and body radius. Filter by lateral width and walls first. Keep a set of affected actors per cast, even across successive frames. Check point blank, mid-distance, the visible tip and a miss beyond it. Play the impact sound at contact. The launch pose alone cannot tell you whether the effect connects.
+
+Preserve the brightness of expressive voices. Try a 16 kHz mono intermediate, gentle saturation, a short outdoor reflection and a roll-off around 6 kHz. Compare it with the dry line in the full music mix.

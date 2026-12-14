@@ -1,5 +1,9 @@
 # opengame-retro-pc-realism changelog
 
+## 1.0.2
+
+Adds independent mouse button transitions and checks for navigable scenery, signal direction and radio sound.
+
 ## 1.0.1
 
 Moving platforms stop riders and cargo at closed walls and overhead obstacles. The motion helper checks deck travel even when a rider stands still.

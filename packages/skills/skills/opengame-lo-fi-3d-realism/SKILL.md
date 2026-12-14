@@ -2,13 +2,14 @@
 name: opengame-lo-fi-3d-realism
 description: Build or restyle an original game in any engine with late 1990s PlayStation realism. Use when a game calls for PS1-era graphics, gritty survival horror, low-resolution textured people, infiltration, perspective wobble, vertex lighting or a dithered 3D picture. Includes original poseable people, creatures, a hand lamp, weathered materials, a shoulder camera and a Three.js display pass.
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Lo-fi 3D realism
 
 Use the [screen workshop](references/interface.md) for title, inventory, HUD, saves and results. Its [drawing helpers](helpers/interface.mjs) include a live settings gauge and a chapter transition.
 Preserve the period display from boot to results. Use the [curved CRT pass](helpers/tube.mjs) and [calibration steps](references/interface.md#curved-glass) unless the brief calls for a flat picture.
+A first visitor should know which errand matters, where the first turn lies and what changes on arrival. Test the [street route and portrait checks](references/interface.md#street-test) with [independent mouse buttons](helpers/buttons.mjs).
 Build [a playable chapter](references/interface.md#a-playable-chapter) around linked decisions and consequences. Check a first visit without constant written guidance before repeating any objective.
 
 Start with a **playable close encounter**. A bell sounds in a shuttered street.

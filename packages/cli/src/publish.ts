@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { GENRE_SLUGS, LIMITS } from "@opengame/shared";
+import { GAME_GENRE_SLUGS as GENRE_SLUGS, LIMITS } from "@opengame/shared";
 import { BANNER_STYLE_CHOICES, EXIT, SUBMISSION_OPEN, deploymentPath, gameDetailsApiPath, gameDetailsSchema, submissionSchema, xPostUrl,
   type CreatorGame, type OperationSummary, type Submission } from "@opengame/protocol";
 import { trustedBrowserUrl } from "./browser";

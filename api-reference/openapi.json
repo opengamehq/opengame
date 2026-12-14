@@ -1511,7 +1511,8 @@
               "racing-sports",
               "fighting",
               "puzzle-casual",
-              "party-social-sandbox"
+              "party-social-sandbox",
+              "multi-genre"
             ]
           },
           "kind": {
@@ -42886,9 +42887,10 @@
                       "racing-sports",
                       "fighting",
                       "puzzle-casual",
-                      "party-social-sandbox"
+                      "party-social-sandbox",
+                      "multi-genre"
                     ],
-                    "description": "Left out: the genre the release was deployed with, or review's when the deploy left it to Auto."
+                    "description": "Only admins can choose multi-genre until Jam 1 closes. Omit to keep the deployed genre or use review's choice for Auto."
                   },
                   "subgenre": {
                     "type": [

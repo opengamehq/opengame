@@ -61,7 +61,9 @@ function pointer(event) {
 }
 ```
 
-On the first input, time a relay sound to a horizontal spot expanding into a field. Let the vertical hold settle as the original mascot looks toward a source of light. Match the blink, reveal and exit to distinct sounds. Let confirm skip from any beat and fade active sounds together. Keep the grain stable enough to see expressions and avoid repeated flashes. In other engines port the coordinate calculation to a final colour pass and the identical mapping to touch and mouse events. Inspect a grid, a dark doorway, a moving face, a caption and a bright card. Test taps near every edge. Call `glass.dispose()` when leaving the game.
+Start the visual sequence as soon as its assets are ready. A hosting page may have its own Play button. Go straight from power-on to a skippable ident and title. Never hold the picture on a second start prompt. When browser audio is suspended, resume on a permitted gesture and join the cue at the current visual time. Discard the cue if its scene has ended. Test with autoplay blocked and with audio available at load.
+
+Time a relay sound to a horizontal spot expanding into a field. Let the vertical hold settle as the original mascot looks toward a source of light. Match the blink, reveal and exit to distinct sounds. Let confirm skip from any beat and fade active sounds together. Keep the grain stable enough to see expressions and avoid repeated flashes. In other engines port the coordinate calculation to a final colour pass and the identical mapping to touch and mouse events. Inspect a grid, a dark doorway, a moving face, a caption and a bright card. Test taps near every edge. Call `glass.dispose()` when leaving the game.
 
 ## A playable chapter
 
@@ -72,3 +74,15 @@ A mail clerk carries the district's last battery. The lift and the nursery are o
 Map the beats in the **playable** build. Record when an unfamiliar player first acts, experiments, notices a consequence and makes a choice. A perfect-input clear time proves reachability alone. If a player can follow a marker from start to results without thinking, redesign the weakest decision. Never pad the clock with slower walking, repeated errands, additional health or forced waiting.
 
 Review an uncaptioned ten-second clip. Can a viewer tell where to go from a silhouette, a glance, a light change or a sound? Keep optional help and the current task on pause. Remove standing instruction strips, duplicated objectives, trophy toasts and floating labels. Keep subtitles available for spoken lines. Check one missed cue with the sound muted and one without colour.
+
+## Street test
+
+Name the next action and a visible place or object. A small compass mark points to the next reachable turn. Plot the same walk on the paper map, using the current door states. Clear a stale use prompt as soon as the goal changes. Offer the relevant button on approach. If progress needs a hold, show the hold and its progress. Test from the wrong side of a locked door and after reloading a checkpoint.
+
+Cast worn people from a specific place. Vary the cheek planes, hairline, sleeves, wet hems, occupational details and asymmetry of the gait. Paint eyelids and bruising into the diffuse plate. Check the nearest face and a full standing silhouette after snapping and display filtering. A row of identical mask heads with bright dots for eyes fails the close encounter.
+
+Listen to the dialogue over movement and a loud effect. For a worn recording try a 12 kHz mono intermediate, soft saturation, an upper roll-off near 4.3 kHz and a quiet early reflection. Retain the dry take. Compare intelligibility at matched loudness before baking.
+
+### Mouse chords
+
+A mouse reports pointer down on the first button and pointer up on the last release. For mouse input use [button transitions](../helpers/buttons.mjs) on canvas mousedown and window mouseup. Keep touch and pen on their pointer path and avoid duplicate compatibility clicks. Pass event.button to down and up. Suppress the context menu on the play canvas when secondary is bound. Read once per simulation step. Reset on blur, hidden document, pause and lost capture. Test a quick action tap while holding focus, both release orders and a blur during the chord with actual browser events.

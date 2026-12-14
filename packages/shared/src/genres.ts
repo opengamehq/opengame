@@ -1,24 +1,14 @@
 /**
- * The ten genres, typed.
- *
- * Every game on OpenGame carries exactly one of these, and every surface that offers,
- * filters on or shows a genre reads them from here: Studio, the submit wizard, the jam,
- * the gallery, game pages and the review console. The list was settled on 26 Sep 2026.
- *
- * The values live in `genres.json` for the reason `limits.ts` gives about `limits.json`:
- * one file that TypeScript and Python both read, with no build step between them. The
- * database holds the same ten as `taxonomy_terms`, written by
- * `supabase/migrations/20260926120000_ten_top_level_genres.sql`, and
- * `tests/genres.test.ts` fails if that file and this one disagree. A picker still takes a
- * term's uuid from the database, because that is what a game row points at; it takes the
- * list, the order, the names and the help text from here.
+ * GENRES holds the ten Jam 1 tracks used for suggestions and Studio references.
+ * GAME_GENRES also includes explicit listing choices. Both use taxonomy_terms
+ * slugs, with the database supplying the UUID a game row points at.
  */
 
 import raw from "../genres.json" with { type: "json" };
 
-export interface Genre {
+export interface Genre<Slug extends string = GenreSlug> {
   /** Stable id: the URL, `taxonomy_terms.slug`, `jam_tracks.key`. */
-  slug: GenreSlug;
+  slug: Slug;
   /** Sentence case, as a person reads it. */
   label: string;
   /** What falls under it, for help text. */
@@ -68,7 +58,14 @@ if (GENRES.map((g) => g.slug).join() !== GENRE_SLUGS.join()) {
   throw new Error("packages/shared/genres.json and GENRE_SLUGS disagree about the ten genres.");
 }
 
-const BY_SLUG = new Map<string, Genre>(GENRES.map((g) => [g.slug, g]));
+export const MULTI_GENRE = "multi-genre";
+/** The legacy jam form posts the UUID directly, unlike a platform manifest. */
+export const MULTI_GENRE_TERM_ID = "b75dbb57-4e3f-4fd3-b4bb-2e37b3800896";
+export const GAME_GENRE_SLUGS = [...GENRE_SLUGS, MULTI_GENRE] as const;
+export type GameGenreSlug = (typeof GAME_GENRE_SLUGS)[number];
+export const GAME_GENRES = [...GENRES, ...raw.manualGenres] as Genre<GameGenreSlug>[];
+
+const BY_SLUG = new Map<string, Genre<GameGenreSlug>>(GAME_GENRES.map((g) => [g.slug, g]));
 const LEGACY = raw.legacy as Record<string, GenreSlug>;
 
 /* Each subgenre slug, with the genre it sits under. A slug claimed twice, or one that is also
@@ -105,10 +102,14 @@ export function isSubgenreOf(genre: string, subgenre: string): boolean {
 }
 
 export function isGenreSlug(value: unknown): value is GenreSlug {
+  return isGameGenreSlug(value) && value !== MULTI_GENRE;
+}
+
+export function isGameGenreSlug(value: unknown): value is GameGenreSlug {
   return typeof value === "string" && BY_SLUG.has(value);
 }
 
-export function genreBySlug(slug: string): Genre | null {
+export function genreBySlug(slug: string): Genre<GameGenreSlug> | null {
   return BY_SLUG.get(slug) ?? null;
 }
 
@@ -135,6 +136,11 @@ export function currentGenre(slug: string): GenreSlug | null {
   /* `hasOwn`, because a slug is somebody's typing and "constructor" would otherwise hand
      back Object's own function typed as a genre. */
   return Object.hasOwn(LEGACY, slug) ? LEGACY[slug]! : null;
+}
+
+/** Listing reads include explicit choices alongside the old slugs that still appear on games. */
+export function currentGameGenre(slug: string): GameGenreSlug | null {
+  return isGameGenreSlug(slug) ? slug : currentGenre(slug);
 }
 
 /** Lowercase, apostrophes dropped, every other run of punctuation one space. */

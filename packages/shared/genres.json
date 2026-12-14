@@ -637,6 +637,17 @@
       ]
     }
   ],
+  "manualGenres": [
+    {
+      "slug": "multi-genre",
+      "label": "Multi-Genre",
+      "includes": [
+        "Games that combine several genres"
+      ],
+      "cues": [],
+      "subgenres": []
+    }
+  ],
   "legacy": {
     "action": "action-adventure",
     "adventure": "action-adventure",

@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.42
+
+Includes Lo-fi 3D realism 1.0.3, Retro PC realism 1.0.2 and Retro cel shading 1.0.1.
+
 ## 1.0.41
 
 Includes Lo-fi 3D realism 1.0.2 with the fix for pipe surfaces.

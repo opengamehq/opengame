@@ -1,5 +1,9 @@
 # Lo-fi 3D realism
 
+## 1.0.3
+
+Adds a mouse input helper for simultaneous buttons, automatic startup and a route and portrait check at play distance.
+
 ## 1.0.2
 
 - Pipes now show and light their outer surfaces with standard front-sided Three.js materials.

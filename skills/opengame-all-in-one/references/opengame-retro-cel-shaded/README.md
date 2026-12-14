@@ -1,10 +1,11 @@
-> Carried from `opengame-retro-cel-shaded` 1.0.0. Read it when: Build or restyle an original game in the hand-inked 3D style of early cel-shaded console games. Covers sculpted silhouettes, expressive faces, coloured shadow bands, outline control, animated skies, water, city scenes, HUD lettering, motion and sound. Includes editable Three.js cast, scenery, shaders and frame checks. Use when the game calls for retro cel shading, Dreamcast or PS2 cartoon graphics, an inked action comic, a colourful skate game or a storybook adventure.
+> Carried from `opengame-retro-cel-shaded` 1.0.1. Read it when: Build or restyle an original game in the hand-inked 3D style of early cel-shaded console games. Covers sculpted silhouettes, expressive faces, coloured shadow bands, outline control, animated skies, water, city scenes, HUD lettering, motion and sound. Includes editable Three.js cast, scenery, shaders and frame checks. Use when the game calls for retro cel shading, Dreamcast or PS2 cartoon graphics, an inked action comic, a colourful skate game or a storybook adventure.
 
 
 # Retro cel shading
 
 Use the [screen workshop](references/interface.md) for title, inventory, HUD, saves and results. Its [drawing helpers](helpers/interface.mjs) include a live settings gauge and a chapter transition.
 Preserve the period display from boot to results. Use the [curved CRT pass](helpers/tube.mjs) and [calibration steps](references/interface.md#curved-glass) unless the brief calls for a flat picture.
+Test the [landmark orbit and travelling stroke](references/interface.md#orbit-test). The [contact helpers](helpers/contact.mjs) keep posts solid and time a moving effect to first contact.
 Build [a playable chapter](references/interface.md#a-playable-chapter) around linked decisions and consequences. Check a first visit without constant written guidance before repeating any objective.
 
 Build a picture that could hold still on an animation cel. Choose the shape

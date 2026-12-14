@@ -176,9 +176,9 @@ test("the retro workshops are optional craft skills with their own routes and he
   const { skills } = await collectSkills();
   const router = skills.find(s => s.name === "opengame-router").files["SKILL.md"];
   const workshops = {
-    "opengame-lo-fi-3d-realism": ["figure", "form", "garment", "interface", "masonry", "night", "plates", "portrait", "print", "shoulder", "tube"],
-    "opengame-retro-pc-realism": ["climate", "figure", "form", "garment", "interface", "motion", "pickup", "portrait", "street", "weather", "workshop", "tube"],
-    "opengame-retro-cel-shaded": ["cast", "coast", "harbor", "ink", "interface", "proof", "tube"],
+    "opengame-lo-fi-3d-realism": ["buttons", "figure", "form", "garment", "interface", "masonry", "night", "plates", "portrait", "print", "shoulder", "tube"],
+    "opengame-retro-pc-realism": ["buttons", "climate", "figure", "form", "garment", "interface", "motion", "pickup", "portrait", "street", "weather", "workshop", "tube"],
+    "opengame-retro-cel-shaded": ["contact", "cast", "coast", "harbor", "ink", "interface", "proof", "tube"],
   };
   for (const [name, helpers] of Object.entries(workshops)) {
     const skill = skills.find(s => s.name === name);

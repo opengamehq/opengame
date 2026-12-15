@@ -1,5 +1,9 @@
 # opengame-jam changelog
 
+## 1.1.7
+
+After the close an entered game can still be updated and published; the judges play the version that was live at the close. (15 Dec 2026)
+
 ## 1.1.6
 
 A game already entered joins or leaves sponsor tracks with `opengame jam sponsors` (CLI 0.13.14), with no new release: name every track it should be in, with the email and, for Meshy, the post; leaving a track needs `--yes`, asked of the person first. (1 Dec 2026)

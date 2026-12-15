@@ -3,6 +3,7 @@ import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { LIMITS, gameKindOrDefault, kindEntersJam } from "@opengame/shared";
+import { pollDelayMs, retryWaitMs } from "@opengame/shared/poll-backoff";
 import { ERRORS, EXIT, RELEASE_STATUS, SUBMISSION_OPEN, deploymentPath, heldMessage, submissionStatus, jamFormSchema, submissionDestinationSchema, repairFindingSchema, returnedMessage, submissionSchema, validateJamAnswers,
   type GameManifest, type JamAnswers, type JamForm, type RepairFinding, type Submission } from "@opengame/protocol";
 import { terminalDeploymentChecklist } from "./deployment-progress";
@@ -381,8 +382,10 @@ async function waitForCertification(api: Api, token: string, initial: Submission
   let current = initial;
   await output.face();
   output.emit({ type: "progress", stage: "certify", message: "Waiting for you to confirm the details in the browser" });
+  /* A person is confirming in the browser and then looks back at this terminal, so the pace
+     stays the interval, only jittered (pollDelayMs), rather than backing off while they read. */
   while (current.state === "needs_certification" && Date.now() < deadline) {
-    await sleep(LIMITS.platform.operations.pollIntervalMs);
+    await sleep(Math.min(pollDelayMs(LIMITS.platform.operations.pollIntervalMs, 0, LIMITS.platform.operations.pollIntervalMs), Math.max(0, deadline - Date.now())));
     // Renewed from the certify page after the wording changed: keep waiting on the new one.
     current = await follow(api, token, submission((await api.json(`/api/v1/submissions/${current.id}`, { token })).submission, api.origin), releaseId);
   }
@@ -450,11 +453,18 @@ export async function followReview(api: Api, token: string, start: Submission, o
     return true;
   };
   if ((SUBMISSION_OPEN as readonly string[]).includes(current.state)) { await output.face(); say(current); if (held(current)) return current; }
+  /* The review's own pace, jittered so the terminals following reviews do not ask together
+     (pollDelayMs), and longer when the server asked for longer with Retry-After. */
+  let wait = pollDelayMs(LIMITS.platform.review.statusPollMs, 0, LIMITS.platform.review.statusPollMs);
   while ((SUBMISSION_OPEN as readonly string[]).includes(current.state) && Date.now() < deadline) {
-    await sleep(Math.min(LIMITS.platform.review.statusPollMs, Math.max(0, deadline - Date.now())));
+    await sleep(Math.min(wait, Math.max(0, deadline - Date.now())));
+    wait = pollDelayMs(LIMITS.platform.review.statusPollMs, 0, LIMITS.platform.review.statusPollMs);
     const next = await readSubmission(api, token, current.id).catch(error => {
       // One failed read of a review still moving is not the review failing.
-      if (error instanceof CliError && error.exitCode === 5) return current;
+      if (error instanceof CliError && error.exitCode === 5) {
+        wait = retryWaitMs(error.retryAfterSeconds, wait, Date.now(), deadline);
+        return current;
+      }
       throw error;
     });
     if (!next) break;

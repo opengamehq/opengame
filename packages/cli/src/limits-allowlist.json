@@ -69,6 +69,7 @@
     "platform.deployProgress.byteWeight",
     "platform.deployProgress.fileWeight",
     "platform.deployProgress.minimumSamples",
+    "platform.deployProgress.pollMaxMs",
     "platform.deployProgress.rateMinimumSeconds",
     "platform.deployProgress.rateSamplesMin",
     "platform.deployProgress.rateStaleMs",

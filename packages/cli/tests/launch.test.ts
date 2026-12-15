@@ -123,10 +123,10 @@ test("a piped token is read once and serves both the check and the command", asy
   } finally { await api.close(); await home.remove(); }
 });
 
-/* After entriesCloseAt the server says `deploysFrozen`, and `deploy` stops before it builds
-   or uploads anything, with the shared sentence and exit 3. Other commands, and a dry run,
-   carry on: the close refuses deploys, not reading your games. */
-test("after the close, deploy stops on the server's word and nothing else does", async () => {
+/* Until 15 Dec 2026 a status answering `deploysFrozen: true` stopped `deploy` here before it
+   built anything. The jam's close no longer freezes deploys, the server answers false
+   always, and this release ignores the field: even a server that says true is not obeyed. */
+test("deploy goes on whatever the status says about deploysFrozen", async () => {
   const api = await fakeApi((req, res) => { if (req.url === "/api/v1/status") reply(res, 200, { launched: true, access: true, deploysFrozen: true }); });
   const home = await tempDir("og-launch-");
   try {
@@ -135,13 +135,9 @@ test("after the close, deploy stops on the server's word and nothing else does",
       const init = await spawnCli(["init", project.dir, "--json"], { env: env(api.origin, { XDG_CONFIG_HOME: home.dir }) });
       assert.equal(init.code, 0, init.stdout + init.stderr);
       const run = await spawnCli(["deploy", project.dir, "--no-build", "--json"], { env: env(api.origin, { XDG_CONFIG_HOME: home.dir, OPENGAME_TOKEN: token }) });
-      assert.equal(run.code, 3, run.stdout + run.stderr);
-      const error = last(run.stdout);
-      assert.equal(error.code, "entries_closed");
-      assert.match(String(error.message), /^Entries closed on 18 December, 11:59 pm PT/);
-      assert.equal(error.retry, "never");
-      assert.deepEqual(api.seen.map(row => `${row.method} ${row.url}`).filter(line => !line.endsWith("/api/v1/status")), [],
-        "a deploy after the close reached the API beyond the status route");
+      assert.doesNotMatch(run.stdout + run.stderr, /entries_closed/);
+      assert.ok(api.seen.some(row => !String(row.url).endsWith("/api/v1/status")),
+        "the deploy stopped at the status route");
     } finally { await project.remove(); }
   } finally { await api.close(); await home.remove(); }
 });

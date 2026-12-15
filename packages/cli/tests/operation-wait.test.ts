@@ -12,7 +12,7 @@ const id = "33333333-3333-4333-8333-333333333333";
 const cursor = "a".repeat(64);
 const op = { id, gameId, state: "checking", releaseId: null, error: null };
 
-async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "legacy" | "timeout") {
+async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "legacy" | "timeout" | "quiet" | "busy" | "late") {
   let reads = 0;
   const times: number[] = [];
   const api = await fakeApi((req, res) => {
@@ -25,9 +25,9 @@ async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "
     times.push(Date.now()); reads++;
     if (reads === 1) {
       assert.equal(request.search, "");
-      return reply(res, 200, { operation: { ...op, ...(mode === "legacy" ? {} : { waitCursor: cursor }) } });
+      return reply(res, 200, { operation: { ...op, ...(mode === "legacy" || mode === "quiet" || mode === "late" ? {} : { waitCursor: cursor }) } });
     }
-    if (mode === "legacy") assert.equal(request.search, "");
+    if (mode === "legacy" || mode === "quiet" || mode === "late") assert.equal(request.search, "");
     else {
       assert.equal(request.searchParams.get("after"), cursor);
       assert.ok(/^\d+$/.test(request.searchParams.get("waitMs")!));
@@ -37,14 +37,21 @@ async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "
     if (mode === "fatal") return reply(res, 503, { error: "temporarily_unavailable", retry: "never", message: "Contact support." });
     if (mode === "reconnect" && reads === 2) { res.destroy(); return; }
     if (mode === "timeout") return reply(res, 200, { operation: { ...op, waitCursor: cursor } });
+    // An older server with nothing new once more, then the answer.
+    if (mode === "quiet" && reads < 3) return reply(res, 200, { operation: op });
+    if (mode === "quiet") return reply(res, 200, { operation: { ...op, state: "ready", releaseId: "44444444-4444-4444-8444-444444444444" } });
+    // Ready only in the watch's last seconds, which the old two-second pace always reached.
+    if (mode === "late" && Date.now() - times[0]! < 5_500) return reply(res, 200, { operation: op });
+    if (mode === "late") return reply(res, 200, { operation: { ...op, state: "ready", releaseId: "44444444-4444-4444-8444-444444444444" } });
+    if (mode === "busy" && reads === 2) return reply(res, 503, { error: "temporarily_unavailable" }, { "retry-after": "4" });
     return reply(res, 200, { operation: { ...op, state: "ready", releaseId: "44444444-4444-4444-8444-444444444444", ...(mode === "legacy" ? {} : { waitCursor: "b".repeat(64) }) } });
   });
   const root = await tempDir("og-status-wait-");
   try {
     await mkdir(join(root.dir, ".opengame"));
     await writeFile(join(root.dir, ".opengame/project.json"), JSON.stringify({ version: 1, origin: api.origin, gameId }));
-    const result = await spawnCli(["status", root.dir, "--watch", "--timeout", mode === "timeout" ? "1.23456" : "7", "--jsonl"], {
-      env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: 12000,
+    const result = await spawnCli(["status", root.dir, "--watch", "--timeout", mode === "timeout" ? "1.23456" : mode === "quiet" ? "20" : "7", "--jsonl"], {
+      env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }), deadlineMs: mode === "quiet" ? 25000 : 12000,
     });
     assert.equal(result.hung, false);
     assert.ok(!result.stdout.includes(token));
@@ -61,6 +68,31 @@ test("bundled watch reconnects with authenticated cursor GETs and preserves imme
     if (mode === "legacy") assert.ok(times[1] - times[0] >= 1900);
     assert.ok(seen.every(request => request.method === "GET"), "watch never creates or replays mutations");
   }
+});
+
+test("a watch on an older server waits longer after each read that changed nothing, never less than the interval", async () => {
+  const { result, reads, times } = await runStatus("quiet");
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.equal(reads, 3);
+  const gaps = times.slice(1).map((at, index) => at - times[index]!);
+  // Two seconds, then four, each up to half as long again (pollDelayMs): at most nine of the twenty.
+  assert.ok(gaps[0]! >= 1_900 && gaps[0]! <= 3_400, `first wait ${gaps[0]} ms`);
+  assert.ok(gaps[1]! >= 3_900, `second wait ${gaps[1]} ms doubles`);
+});
+
+test("backing off never costs a watch the last read its old interval made before the deadline", async () => {
+  for (let run = 0; run < 3; run++) {
+    const { result, all } = await runStatus("late");
+    assert.equal(result.code, 0, result.stdout + result.stderr);
+    assert.equal((all.at(-1)!.data as { state: string }).state, "ready");
+  }
+});
+
+test("a watch honours the server's Retry-After on a failed read", async () => {
+  const { result, reads, times } = await runStatus("busy");
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.equal(reads, 3);
+  assert.ok(times[2]! - times[1]! >= 3_900, `waited ${times[2]! - times[1]!} ms of the four seconds asked`);
 });
 
 test("revocation and nonretryable server failures stop watch without retrying", async () => {

@@ -9,6 +9,7 @@
     "./limits.json": "./limits.values.json",
     "./limits.browser.json": "./limits.browser.json",
     "./browser": "./src/browser.ts",
+    "./poll-backoff": "./src/poll-backoff.ts",
     "./limits-browser": "./src/limits-browser.ts",
     "./analytics": "./src/analytics.ts",
     "./game-events": "./src/game-events.js",

@@ -5,7 +5,8 @@ import { sha256Hex } from "./sha256";
  * The launch clock: the one place that says when OpenGame opens and when entries close.
  *
  * The owner's call of 4 Nov 2026 ("Clock, with a hold"): everything goes live by itself at
- * launchAt and nothing new deploys after 19 Dec 2026 12:00 am PT. Since 11 Nov 2026 launchAt
+ * launchAt and nothing new deploys after 19 Dec 2026 12:00 am PT. On 15 Dec 2026 the owner took
+ * the second half back: the close ends the jam's entries and freezes nothing. Since 11 Nov 2026 launchAt
  * is 18 Nov 2026 12:00 am PT, the jam's kickoff (the owner: "lets just have everything go live and
  * be unveiled on November 18th 12am PT automatically"). The 17th is gone: the site, sign-in,
  * the CLI, uploads, the blog and the jam open at one instant. On 17 Nov 2026 the owner moved
@@ -54,8 +55,8 @@ export const COMMITTED_ENTRIES_CLOSE_AT = new Date(launch.entriesCloseAt);
  * launch.json now hold the same value and `tests/launch-clock.test.ts` fails if they part.
  * The name stays because the jam's row (`config.kickoff_at`), the database's clock
  * (`jamKickoffAt`, 20261108120000 and 20261112060700) and every caller read it; the
- * exported names are an interface, and two names for one instant cost nothing. The close is
- * shared: entries and deploys both stop at entriesCloseAt.
+ * exported names are an interface, and two names for one instant cost nothing. The close
+ * stops the jam's entries; since 15 Dec 2026 it no longer stops deploys (`deploysFrozen`).
  */
 export const COMMITTED_JAM_KICKOFF_AT = new Date(launch.jamKickoffAt);
 
@@ -266,21 +267,37 @@ export function isLaunched(now: Date = new Date(), heldUntil: Date | null = null
   return now.getTime() >= opensAt(heldUntil, clock).getTime();
 }
 
-/** Every deploy path is open from launch until the close instant. The name is older than the
- * jam's own kickoff: jam ENTRIES also wait for `jamOpensAt`. */
+/** Whether the launch jam takes entries: from launch until the close instant. Entries also
+ * wait for `jamOpensAt`. Until 15 Dec 2026 this was also when every deploy path was open. */
 export function entriesOpen(now: Date = new Date(), heldUntil: Date | null = null, clock: LaunchClock = launchClock()): boolean {
-  return isLaunched(now, heldUntil, clock) && !deploysFrozen(now, clock);
+  return isLaunched(now, heldUntil, clock) && !entriesClosed(now, clock);
 }
 
-/** After the close, every deploy path refuses, fixes included, until reopened by a reviewed
- * change to launch.json and the clock migration. There is no switch for it on purpose. */
-export function deploysFrozen(now: Date = new Date(), clock: LaunchClock = launchClock()): boolean {
+/** Whether the launch jam has closed to entries: from entriesCloseAt. What /jam, the entry
+ * page, the prize call and the welcome mail read. It closes the jam and nothing else: games
+ * are deployed, published and updated after it as before it. */
+export function entriesClosed(now: Date = new Date(), clock: LaunchClock = launchClock()): boolean {
   return now.getTime() >= clock.entriesCloseAt.getTime();
 }
 
 /**
- * The one sentence every deploy path answers with after the close, the CLI, Drop, GitHub
- * import and remix alike (plan item 4). Kept here so the Python pipeline's copy
- * (in the validation pipeline) is the only other spelling, and a test pins that one to this.
+ * Whether deploys are refused for the clock's sake: never, since 15 Dec 2026.
+ *
+ * From 4 Nov 2026 every deploy path refused from the close, fixes included. The owner, 15 Dec
+ * 2026: after Game Jam #1 closes, anybody can deploy, publish and make versions live as
+ * before it, creators updating the games they entered included, and judges play the version
+ * live at the close, which the database records (20261215210233). The function stays because
+ * the exported names are an interface, and the status route's `deploysFrozen`, which every
+ * published CLI reads, answers what this does. Ask `entriesClosed` for the jam.
  */
-export const ENTRIES_CLOSED_MESSAGE = `Entries closed on ${launch.closeCopy}, so no game can be deployed or updated now. Published games stay live.`;
+export function deploysFrozen(_now: Date = new Date(), _clock: LaunchClock = launchClock()): boolean {
+  return false;
+}
+
+/**
+ * The sentence for `entries_closed`. No server sends that code since 15 Dec 2026, when the
+ * close stopped freezing deploys; it stays in the protocol's table for CLIs that know it, so
+ * the words have to be true if one ever hears it. Kept here so the Python pipeline's copy is
+ * the only other spelling, and a test pins that one to this.
+ */
+export const ENTRIES_CLOSED_MESSAGE = `Game Jam #1 stopped taking entries on ${launch.closeCopy}. Games can still be deployed, updated and published on OpenGame.`;

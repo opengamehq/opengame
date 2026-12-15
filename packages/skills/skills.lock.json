@@ -6,9 +6,9 @@
       "digestPublished": "a50e00ea58215787fc93e4129fd115a5608dfe725d8ce33c86a222efa8a9973b"
     },
     "opengame-api": {
-      "version": "1.0.9",
-      "digest": "6df87ba0676eba8a281495cff3749713edd1103963a873f51304742a52cf2d92",
-      "digestPublished": "6df87ba0676eba8a281495cff3749713edd1103963a873f51304742a52cf2d92"
+      "version": "1.0.10",
+      "digest": "0ad2fb796cff8289e03c72609c21b266c707e72c9a43844751661b4ce59e7835",
+      "digestPublished": "0ad2fb796cff8289e03c72609c21b266c707e72c9a43844751661b4ce59e7835"
     },
     "opengame-assets": {
       "version": "1.1.0",
@@ -41,9 +41,9 @@
       "digestPublished": "1501121c0e0b6c651701fe2978a1bf34490424579f69ab231dfd622a4ed873af"
     },
     "opengame-deploy": {
-      "version": "1.1.27",
-      "digest": "6d817b715ba0d36e6cda98651814c31a50e12ba6cf7211fa2a957c613784fb73",
-      "digestPublished": "d4290ce7781ee43ad64834cdf2e74a5b3ab0b486d9de8af9566bffce3166ff5a"
+      "version": "1.1.28",
+      "digest": "006314f6badbdc6fa878ca7d35f420285aab61760a4dc01499170d66980926dc",
+      "digestPublished": "8a698af62ee982ac05980aa906d7ac0717a53f91894470707ff30699f2206929"
     },
     "opengame-depth": {
       "version": "1.1.0",
@@ -66,9 +66,9 @@
       "digestPublished": "ab55b90104023d452b2c0af3bb24bb5b7173237782c72da254d33a0805780a3a"
     },
     "opengame-jam": {
-      "version": "1.1.6",
-      "digest": "927ab0bbd6c442d1624707bcd3337d83a9ae2c1c716550ac6b041f9af4012e69",
-      "digestPublished": "927ab0bbd6c442d1624707bcd3337d83a9ae2c1c716550ac6b041f9af4012e69"
+      "version": "1.1.7",
+      "digest": "8362333b187a8a9a58ef218c08d01cc3a4d3761035e2e4b15d8f86efcec0000f",
+      "digestPublished": "8362333b187a8a9a58ef218c08d01cc3a4d3761035e2e4b15d8f86efcec0000f"
     },
     "opengame-lighting": {
       "version": "1.1.0",
@@ -211,9 +211,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.42",
-      "digest": "fe23f0a6b0a2f7fd6bf3afc39a83451e20a7d705478b5c230effaf2fbd916bf6",
-      "digestPublished": "341b537aac5bd481b5ba3cb3d70d42fe92b18f42ec517335b3b92ec0660a0591"
+      "version": "1.0.43",
+      "digest": "8a0b1de81576aeab53afd9b7e55243bfa1dd0b8d1616c76354c7f34a8d717b8a",
+      "digestPublished": "4c699f4d533a9b55f0131d5772c09485ae32eebf4bbdbdc3a4afb8309a9a7b57"
     }
   }
 }

@@ -860,43 +860,19 @@ test("a person's terminal types the login code in, one character at a time; plai
   assert.deepEqual(lines, [event.message]);
 });
 
-/* After the close the server says `deploysFrozen`. A new deploy stops before it builds, with
-   the shared sentence; a deploy saved here before the close is resumed, because the server
-   answers its saved key as the same deploy (packages/cli launch.ts, the launch clock). */
-test("after the close a new deploy stops at once and a saved one resumes", async () => {
+/* Until 15 Dec 2026 a status saying `deploysFrozen` stopped a new deploy before it built. The
+   jam's close no longer freezes deploys, so a new deploy reaches the server. */
+test("a status saying deploysFrozen does not stop a new deploy", async () => {
   const h = await harness((req, res) => {
     if (req.url === "/api/v1/status") return json(res, 200, { launched: true, access: true, deploysFrozen: true });
     if (req.url === "/api/v1/deploys") return json(res, 200, { operation: op(1, "queued"), uploaded: true });
     if (req.url === `/api/v1/operations/${id(1)}/upload`) return json(res, 200, { operation: op(1, "queued") });
-    // The saved archive is gone, so the CLI asks first; the server still says uploading.
-    if (req.url === `/api/v1/operations/${id(1)}`) return json(res, 200, { operation: op(1, "uploading") });
+    if (req.url === `/api/v1/operations/${id(1)}`) return json(res, 200, { operation: op(1, "queued") });
   });
   h.env.OPENGAME_TEST_SKIP_LAUNCH_CHECK = undefined;
   try {
     const fresh = await h.cli("deploy", h.root, "--no-wait");
-    assert.equal(fresh.code, 3, JSON.stringify(fresh.events));
-    assert.ok(fresh.events.some(event => event.code === "entries_closed"), JSON.stringify(fresh.events));
-    assert.equal(h.seen.filter(request => request.url === "/api/v1/deploys").length, 0, "a new deploy reached the server after the close");
-
-    await withProject(h.root, h.origin, async (state, save) => {
-      state.deploy = { key: "before-the-close", operationId: id(1), terminal: false, request: { byteSize: 64, fileCount: 1, sha256: "a".repeat(64), manifest, metadataRevision: null, metadata: "preserve" } };
-      await save();
-    });
-    const resumed = await h.cli("deploy", h.root, "--no-wait");
-    assert.ok(!resumed.events.some(event => event.code === "entries_closed"), JSON.stringify(resumed.events));
-    assert.equal(h.seen.find(request => request.url === "/api/v1/deploys")?.key, "before-the-close");
-
-    /* The most common folder after a deploy before the close: its bytes reached the server and
-       it is queued. Another `opengame deploy` there is a NEW deploy, not a resume, so it stops
-       before it builds, as the deploy's own rule says (project.ts, `resumesSavedDeploy`). */
-    await withProject(h.root, h.origin, async (state, save) => {
-      state.deploy = { key: "queued-before-the-close", operationId: id(1), terminal: false, uploaded: true, request: { byteSize: 64, fileCount: 1, sha256: "a".repeat(64), manifest, metadataRevision: null, metadata: "preserve" } };
-      await save();
-    });
-    const creates = h.seen.filter(request => request.url === "/api/v1/deploys").length;
-    const again = await h.cli("deploy", h.root, "--no-wait");
-    assert.equal(again.code, 3, JSON.stringify(again.events));
-    assert.ok(again.events.some(event => event.code === "entries_closed"), JSON.stringify(again.events));
-    assert.equal(h.seen.filter(request => request.url === "/api/v1/deploys").length, creates, "a new deploy reached the server after the close");
+    assert.ok(!fresh.events.some(event => event.code === "entries_closed"), JSON.stringify(fresh.events));
+    assert.equal(h.seen.filter(request => request.url === "/api/v1/deploys").length, 1, "the deploy reached the server");
   } finally { await h.close(); }
 });

@@ -69,7 +69,7 @@ An error has `"type": "error"`, `"ok": false`, a `code`, a `message`, an `exitCo
 
 Keep the CLI current: when `notices` has `cli_update_available`, tell the creator and run its `command`. An old CLI can misreport a command, and OpenGame refuses such a command from it with exit 6.
 
-Promise a release goes live only when the result does. `data.noReview` with `settled: true`, or the error `release_not_reviewed`, means it remains a private preview, as a new build of an entered game is after a jam closes. Tell the creator in the message's words.
+Promise a release goes live only when the result does. `data.noReview` with `settled: true`, or the error `release_not_reviewed`, means it remains a private preview. Tell the creator in the message's words.
 
 ## Sign in with the creator
 

@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { GAME_GENRE_SLUGS as GENRE_SLUGS, LIMITS } from "@opengame/shared";
+import { pollDelayMs } from "@opengame/shared/poll-backoff";
 import { BANNER_STYLE_CHOICES, EXIT, SUBMISSION_OPEN, deploymentPath, gameDetailsApiPath, gameDetailsSchema, submissionSchema, xPostUrl,
   type CreatorGame, type OperationSummary, type Submission } from "@opengame/protocol";
 import { trustedBrowserUrl } from "./browser";
@@ -267,11 +268,15 @@ export async function publishGame(api: Api, token: string, gameId: string, optio
       await output.face();
       output.emit({ type: "progress", stage: "deploy:checking", message: "Waiting for your newest deploy's checks." });
       const deadline = Math.min(reviewDeadline, Date.now() + LIMITS.platform.operations.watchTimeoutMs);
+      /* Backs off while the checks stand still and starts again when they move (pollDelayMs). */
+      let quiet = 0;
       while (newer && IN_FLIGHT.includes(newer.state) && Date.now() < deadline) {
-        await sleep(LIMITS.platform.operations.pollIntervalMs);
+        await sleep(Math.min(pollDelayMs(LIMITS.platform.operations.pollIntervalMs, quiet, LIMITS.platform.deployProgress.pollMaxMs), Math.max(0, deadline - Date.now())));
+        const was = newer.state;
         game = await readGame(api, token, gameId);
         refuseRemoved(game);
         newer = newerDeploy(game);
+        quiet = newer?.state === was ? quiet + 1 : 0;
       }
       if (newer && IN_FLIGHT.includes(newer.state)) throw stillComing(game, newer, `${short(newer.releaseId)} is still being checked after ${Math.round(LIMITS.platform.operations.watchTimeoutMs / 60_000)} minutes, so it has not gone to review yet.`);
       const latest = game.latestOperation;
@@ -482,7 +487,8 @@ async function liveVersion(api: Api, token: string, gameId: string, releaseId: s
  * publish can read it), so it is read again rather than called a missing permission. */
 async function newestReview(api: Api, token: string, gameId: string, release: string | null, deadline: number, output: Output, page?: string): Promise<Submission> {
   let said = false;
-  for (;;) {
+  // Each read here found nothing yet, so each wait is longer than the last (pollDelayMs).
+  for (let quiet = 0; ; quiet++) {
     const game = await readGame(api, token, gameId);
     refuseRemoved(game);
     const review = game.submission;
@@ -494,7 +500,7 @@ async function newestReview(api: Api, token: string, gameId: string, release: st
       throw new CliError("release_not_waiting", `Release ${release!.slice(0, 8)} is not this game's newest review, which is release ${review.releaseId.slice(0, 8)} (${terminalText(reviewLine(review))}). Run opengame publish without --release to publish that one.`, EXIT.input, { next: "opengame publish" });
     }
     if (!said && release) { said = true; await output.face(); output.emit({ type: "progress", stage: "review:starting", message: "Waiting for review to start." }); }
-    await sleep(LIMITS.platform.operations.pollIntervalMs);
+    await sleep(Math.min(pollDelayMs(LIMITS.platform.operations.pollIntervalMs, quiet, LIMITS.platform.deployProgress.pollMaxMs), Math.max(0, deadline - Date.now())));
   }
 }
 

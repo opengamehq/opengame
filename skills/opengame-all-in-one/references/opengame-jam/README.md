@@ -1,11 +1,11 @@
-> Carried from `opengame-jam` 1.1.6. Read it when: Enter a game in an OpenGame jam. Finds the open jams, their tracks and rules, checks the game against them, deploys one exact release, and enters it with the person's own answers, with opengame publish or on the deploy's page. Use when the person says enter the jam, submit to the jam, which track should I pick, am I eligible, what are the jam rules, or mentions the OpenGame Global AI Game Jam.
+> Carried from `opengame-jam` 1.1.7. Read it when: Enter a game in an OpenGame jam. Finds the open jams, their tracks and rules, checks the game against them, deploys one exact release, and enters it with the person's own answers, with opengame publish or on the deploy's page. Use when the person says enter the jam, submit to the jam, which track should I pick, am I eligible, what are the jam rules, or mentions the OpenGame Global AI Game Jam.
 
 
 # Enter an OpenGame jam
 
 The jam kicked off on 18 November, and entries close on 18 December, 11:59 pm PT. After the
-close, a game entered in the jam keeps the version that was live then, and a new build cannot
-replace it, in the jam or in the gallery.
+close, the judges play the version of an entered game that was live then. The game can still
+be updated and published after the close, and those updates are not judged.
 
 Any signed-in account can enter the jam. Run `opengame login` first.
 

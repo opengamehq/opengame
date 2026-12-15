@@ -6,6 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { LargeAssetAllowance } from "@opengame/shared/large-assets";
 import { LIMITS, compiledCredentialPatterns, tidiedOrNull, tidyDescription, tidyTitle } from "@opengame/shared";
+import { pollDelayMs, retryWaitMs } from "@opengame/shared/poll-backoff";
 import { ERRORS, DEAD_UPLOAD_CODES, LISTING, OPERATION_STATUS, RELEASE_STATUS, SUBMISSION_OPEN, findingLabel, submissionStatus, operationNext, operationOutcome, creatorGamePath, deploymentPath, withoutCover,
   incrementalArchiveBytes, type CreatorGame, type GameManifest, type OperationSummary, type RepairFinding, type Submission, PLACEHOLDER_DESCRIPTION } from "@opengame/protocol";
 import { terminalDeploymentChecklist } from "./deployment-progress";
@@ -837,37 +838,58 @@ async function watch(api: Api, token: string, initial: Operation, output: Output
     message: output.json ? value.progress?.message ?? OPERATION_STATUS[value.state].message
       : terminalDeploymentChecklist({ state: value.state, stage: value.progress?.code, checks: value.checks }) });
   if (!terminal(op) && op.state !== "uploading") say(op);
+  /* How long to leave the server alone. A cursor the server moved is read again at once: that
+     read is a held wait (waitMs), answered when something changes, so it costs nothing while
+     nothing does, and a hold that ran its length unchanged is read again at once too. Everything
+     else waits: an older server with no cursor, a cursor answered unchanged early (a stale
+     proxy, a wait cut short) and a failed read. Those waits double while nothing said changes,
+     up to deployProgress.pollMaxMs nominal, and are jittered (pollDelayMs), so a deadline rush of
+     terminals does not ask on one beat; a Retry-After the server sends is honoured when it asks
+     for longer. A change starts the doubling again. Backing off never costs the watch the last
+     read the plain interval would have made before its deadline (lastRead). */
+  const { pollIntervalMs } = LIMITS.platform.operations;
+  const capMs = LIMITS.platform.deployProgress.pollMaxMs;
+  const lastRead = (floor: number, paced: number) =>
+    paced < deadline || floor >= deadline ? paced : Math.max(floor, deadline - WATCH_LAST_READ_MS);
   let misses = 0;
-  let readNotBefore = 0;
+  let quiet = 0;
+  let readNotBefore = op.waitCursor ? 0 : Date.now() + pollDelayMs(pollIntervalMs, 0, capMs);
   while (!terminal(op) && op.state !== "uploading" && Date.now() < deadline) {
-    // Older servers omit the cursor and retain the original polling contract.
     // A cursor is only a change marker: reconnects carry the bearer token again.
-    const delay = !op.waitCursor || misses ? LIMITS.platform.operations.pollIntervalMs : Math.max(0, readNotBefore - Date.now());
-    const step = nextWatchWait(Date.now(), deadline, delay);
+    const step = nextWatchWait(Date.now(), deadline, Math.max(0, readNotBefore - Date.now()));
     if (step.waitMs) await sleep(step.waitMs);
     if (!step.read) break;
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    const path = `/api/v1/operations/${op.id}` + (op.waitCursor
-      ? `?after=${op.waitCursor}&waitMs=${Math.min(LIMITS.platform.operations.waitTimeoutMs, remaining)}` : "");
+    const heldMs = Math.min(LIMITS.platform.operations.waitTimeoutMs, remaining);
+    const path = `/api/v1/operations/${op.id}` + (op.waitCursor ? `?after=${op.waitCursor}&waitMs=${heldMs}` : "");
     let next: Operation;
     const readStarted = Date.now();
     try {
       next = operation((await api.json(path, { token, signal: AbortSignal.timeout(remaining) })).operation, op.id);
       misses = 0;
-      // A stale proxy or prematurely answered wait must not turn reconnect into a busy loop.
-      readNotBefore = next.waitCursor === op.waitCursor ? readStarted + LIMITS.platform.operations.pollIntervalMs : 0;
     } catch (error) {
       // One failed read of a deploy that is still running is not the deploy
       // failing. Keep following it through a few, and stop on the fourth in a row.
       if (Date.now() >= deadline) break;
       if (error instanceof CliError && error.exitCode === 5 && error.retry !== "never" && error.retry !== "after-fix" && ++misses <= WATCH_MISSES) {
-        if (error.retryAfterSeconds) await sleep(Math.min(error.retryAfterSeconds * 1000, Math.max(0, deadline - Date.now())));
+        const now = Date.now();
+        readNotBefore = lastRead(now + retryWaitMs(error.retryAfterSeconds, pollIntervalMs, now, Infinity),
+          now + retryWaitMs(error.retryAfterSeconds, pollDelayMs(pollIntervalMs, misses - 1, capMs), now, Infinity));
         continue;
       }
       throw error;
     }
-    if (describe(next) !== describe(op) && !terminal(next)) say(next);
+    const news = describe(next) !== describe(op);
+    // A hold the server kept for most of what was asked is not a stale answer.
+    const heldFull = Boolean(op.waitCursor) && Date.now() - readStarted >= heldMs / 2;
+    quiet = news || heldFull ? 0 : quiet + 1;
+    if (news && !terminal(next)) say(next);
+    // Older servers omit the cursor and keep the original polling contract.
+    const from = !next.waitCursor ? Date.now() : readStarted;
+    readNotBefore = next.waitCursor && next.waitCursor !== op.waitCursor ? 0
+      // A stale proxy or prematurely answered wait must not turn reconnect into a busy loop.
+      : lastRead(from + pollIntervalMs, from + pollDelayMs(pollIntervalMs, quiet, capMs));
     // Only what remember() records can change the project file. Skipping the
     // lock on an unchanged poll keeps status --watch quick beside a running deploy.
     const changed = next.state !== op.state || next.gameId !== op.gameId || JSON.stringify(next.metadata) !== JSON.stringify(op.metadata);
@@ -879,6 +901,8 @@ async function watch(api: Api, token: string, initial: Operation, output: Output
 
 /** Consecutive failed reads a watch rides out before it reports exit 5. */
 export const WATCH_MISSES = 3;
+/** How long before its deadline a backed-off watch makes the read its interval still allowed. */
+const WATCH_LAST_READ_MS = 1_000;
 
 /** How long the CLI waits before each round of resuming an upload whose connection dropped. */
 const RESUME_WAITS_S = [5, 15, 30, 60] as const;

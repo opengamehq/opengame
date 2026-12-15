@@ -16,7 +16,7 @@ import { RANGE_NOT_SUPPORTED, RETIRED_RANGE_OPTIONS } from "./analytics-contract
 import { contractHelp } from "./contract-help";
 import { ENGINE_IDS, sourceSettingsDiagnostics, THREADED_TARGET } from "./engines";
 import { safeReadFile } from "./safe-fs";
-import { launchNotice, refuseNewDeployAfterClose, requireLaunched } from "./launch";
+import { launchNotice, requireLaunched } from "./launch";
 
 /* Each command's own modules are imported where main() runs that command, not here. Every
    `opengame` run is a new process, and an import at the top of this file is evaluated by all
@@ -598,14 +598,13 @@ async function main() {
   for (const key of Object.keys(flags)) {
     if (!GLOBAL.includes(key) && !supported.includes(key) && !(command === "submit" && EVIDENCE.test(key))) throw new CliError("unsupported_flag", `The ${command} command does not use --${key}. Run opengame ${command} --help.`, undefined, { next: `opengame ${command} --help` });
   }
-  let launch = { deploysFrozen: false };
   /* `media check` reads files on this machine and asks the server nothing, so it does not
      wait on the launch question either: it answers as fast as the files can be read. */
   const localOnly = command === "media" && positional[0] === "check";
   if (LOCAL_BEFORE_LAUNCH.has(command)) {
     const opens = await launchNotice(Boolean(flags["token-stdin"]));
     if (opens) output.emit({ type: "notice", code: "not_launched", message: `${opens} You can set up and check your game on this machine now; deploying it opens then.` });
-  } else if (!BEFORE_LAUNCH.has(command) && !localOnly) launch = await requireLaunched(Boolean(flags["token-stdin"]));
+  } else if (!BEFORE_LAUNCH.has(command) && !localOnly) await requireLaunched(Boolean(flags["token-stdin"]));
   /* The command's name, from a fixed list, on every request it makes from here; none for a
      command that runs on this machine alone (packages/protocol/src/client-usage.ts). Set after
      the launch check above, which every command makes first, so that request is not counted
@@ -700,9 +699,6 @@ async function main() {
       next: `opengame dev ${folderArgument(root)}`,
       message: `No blockers in ${inspection.result.fileCount} files${manifest.build?.command && !flags.build ? " from your last build" : ""}. Server packaging checks still run before a preview.\nNext: opengame dev ${folderArgument(root)} to play it locally, then opengame deploy ${folderArgument(root)} for a private preview.` } });
     return;
-  }
-  if (command === "deploy" && launch.deploysFrozen && !flags["dry-run"]) {
-    await refuseNewDeployAfterClose(root, typeof flags["idempotency-key"] === "string" ? flags["idempotency-key"] : undefined);
   }
   if (command === "deploy" || command === "status") { await (await import("./deploy")).deployCommand(command, root, flags, output); return; }
   throw unknownCommand(command);

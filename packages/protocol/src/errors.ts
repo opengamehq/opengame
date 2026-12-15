@@ -214,11 +214,11 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      through early does, which is why the sentence is the whole message and names no fix. */
   not_launched: say({ exit: 7, retry: "later" }, `OpenGame opens for creators on ${KICKOFF_COPY}.`, 403),
   uploads_closed: say({ exit: 3, retry: "later" }, "Uploads are not open yet, so this upload did not start. Your login and your games still work. Try again once uploads open.", 403),
-  /* The jam's close, which is also the platform's: after entriesCloseAt every deploy path
-     refuses every deploy, fixes included (plan, `freeze`). `never`, because no wait and no
-     retry reopens it; only a reviewed change to the launch clock does. Exit 3 for the
-     reason uploads_closed gives: nothing about the game or the login is wrong. The sentence
-     is the shared clock's, so the CLI, Drop, remix and the pipeline say the same words. */
+  /* The jam's close. From 4 Nov to 15 Dec 2026 it was also the platform's, and every deploy
+     path refused with this after entriesCloseAt. Since 15 Dec 2026 the close freezes no
+     deploy (20261215210233), so no server sends it now. The code stays for every CLI and
+     client that knows it, and its sentence (the shared clock's) is written to be true if one
+     ever hears it. Exit 3 for the reason uploads_closed gives. */
   entries_closed: say({ exit: 3, retry: "never" }, ENTRIES_CLOSED_MESSAGE, 403),
   /* opengame.json's `owner` names a different account than the one deploying. */
   owner_mismatch: say(game, "This project’s opengame.json names a different OpenGame account as its owner. Change owner to your own @handle, or deploy from your own copy.", 409),

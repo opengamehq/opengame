@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.43
+
+Includes OpenGame API 1.0.10, Deploy 1.1.28 and Jam 1.1.7: games entered in a jam can be updated after it closes. (15 Dec 2026)
+
 ## 1.0.42
 
 Includes Lo-fi 3D realism 1.0.3, Retro PC realism 1.0.2 and Retro cel shading 1.0.1.

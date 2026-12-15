@@ -1,4 +1,4 @@
-> Carried from `opengame-api` 1.0.9. Read it when: Call the OpenGame creator API directly over HTTPS. Covers the base URL, creator tokens and scopes, the OpenAPI document, the error shape and retry fields, deploying without the CLI, and checking whether OpenGame is open. Use when the person wants to deploy from their own tool or CI without the CLI, asks about the OpenGame REST API, api/v1, openapi.json or a creator token, or an API call returned an error code you need to read.
+> Carried from `opengame-api` 1.0.10. Read it when: Call the OpenGame creator API directly over HTTPS. Covers the base URL, creator tokens and scopes, the OpenAPI document, the error shape and retry fields, deploying without the CLI, and checking whether OpenGame is open. Use when the person wants to deploy from their own tool or CI without the CLI, asks about the OpenGame REST API, api/v1, openapi.json or a creator token, or an API call returned an error code you need to read.
 
 
 # Call the OpenGame creator API
@@ -95,8 +95,8 @@ Some answers to know:
 - `not_launched` (403): the creator API is closed to this caller. Sign in.
 - `not_member` or `account_inactive` (403): the account has no access, or is suspended.
 - `uploads_closed` (403): new uploads are not open to this account; nothing started.
-- `entries_closed` (403, `retry` is `never`): entries have closed, so no game can be
-  deployed or updated. Published games stay live. Do not retry; tell the person.
+- `entries_closed` (403, `retry` is `never`): sent by no server since 15 Dec 2026, when the
+  jam's close stopped freezing deploys. Games can be deployed and updated after the close.
 - `upload_expired`: start a new deploy with a new `Idempotency-Key`.
 - A path that is not a route gets 404 `not_found`; a method a route does not take gets
   405 with no JSON body, so check the status before parsing.

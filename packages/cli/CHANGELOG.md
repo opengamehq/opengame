@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.29
+
+- `opengame status --watch`, `opengame deploy`, `opengame publish` and
+  `opengame submit` ask for news less often while nothing changes. The wait
+  doubles after each unchanged answer, up to 15 seconds, and is never shorter
+  than before. Each wait also varies a little, so many terminals watching at
+  once spread out. When the server asks for a longer pause with
+  `Retry-After`, the CLI waits that long.
+
 ## 0.13.28
 
 - Installs the three updated retro game workshops with automatic boot, independent mouse controls and tests for movement around scenery.

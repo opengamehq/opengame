@@ -1800,6 +1800,7 @@
       "fileWeight": 0.25,
       "scaleMin": 0.25,
       "scaleMax": 8,
+      "pollMaxMs": 15000,
       "rateStaleMs": 30000,
       "rateMinimumSeconds": 3,
       "rateWindowSeconds": 30,

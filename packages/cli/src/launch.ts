@@ -3,7 +3,6 @@ import { LIMITS } from "@opengame/shared";
 import { activeToken } from "./credentials";
 import { Api, ApiError } from "./http";
 import { CliError } from "./output";
-import { readProject, resumesSavedDeploy } from "./project";
 
 /**
  * Before the creator platform opens, the first thing a stranger who installed this sees is
@@ -32,21 +31,18 @@ import { readProject, resumesSavedDeploy } from "./project";
  * OPENGAME_TEST_SKIP_LAUNCH_CHECK is how this package's own test suite runs local commands
  * with no server at all. It hides a sentence and nothing else, for the reason above.
  *
- * THE CLOSE IS THE SERVER'S TOO. After entriesCloseAt every new deploy is refused, fixes
- * included (the launch clock). The status answer says so (`deploysFrozen`), and this returns
- * it, so `deploy` can stop before it builds and uploads anything only to be refused at the
- * end (`refuseNewDeployAfterClose`). Asked of the server rather than of the clock bundled
- * into this release, because a reopening is a change to the server's clock that an installed
- * CLI would never hear of.
+ * THE CLOSE IS NOT A REFUSAL. Until 15 Dec 2026 the status answer's `deploysFrozen` stopped
+ * `deploy` here after entriesCloseAt. The jam's close no longer freezes deploys, the
+ * server answers false always, and this release does not read the field at all.
  */
-export async function requireLaunched(tokenStdin: boolean): Promise<{ deploysFrozen: boolean }> {
-  if (process.env.OPENGAME_TEST_SKIP_LAUNCH_CHECK === "1") return { deploysFrozen: false };
+export async function requireLaunched(tokenStdin: boolean): Promise<void> {
+  if (process.env.OPENGAME_TEST_SKIP_LAUNCH_CHECK === "1") return;
   const api = new Api();
   try {
     const active = await activeToken(api.origin, tokenStdin);
     let status: Record<string, unknown>;
     try { status = await api.json("/api/v1/status", { token: active?.token, anyVersion: true }); }
-    catch (error) { if (error instanceof ApiError && error.status === 404) return { deploysFrozen: false }; throw error; }
+    catch (error) { if (error instanceof ApiError && error.status === 404) return; throw error; }
     /* Signed out, the way through is a login, since any signed-in account is let in before
        launch: so it says that first, and names the command (J-opus-G2). Signed in and still
        shut, the day is the whole answer. */
@@ -54,7 +50,6 @@ export async function requireLaunched(tokenStdin: boolean): Promise<{ deploysFro
       if (!active) throw new CliError("not_launched", `Sign in first: run opengame login, then run this again. ${notLaunchedMessage(status.creatorsOpenAt)}`, undefined, { next: "opengame login" });
       throw new CliError("not_launched", notLaunchedMessage(status.creatorsOpenAt));
     }
-    return { deploysFrozen: status.deploysFrozen === true };
   } finally { await api.close(); }
 }
 
@@ -101,19 +96,4 @@ const OPENING_DAY = () => openingDay ??= new Intl.DateTimeFormat("en-GB", { day:
 export function notLaunchedMessage(creatorsOpenAt: unknown): string {
   const at = typeof creatorsOpenAt === "string" ? Date.parse(creatorsOpenAt) : NaN;
   return Number.isFinite(at) ? `OpenGame opens for creators on ${OPENING_DAY().format(new Date(at))}.` : ERRORS.not_launched!.message!;
-}
-
-/**
- * After the close, `opengame deploy` stops before it builds, unless it would resume a deploy
- * saved in this folder (`resumesSavedDeploy`, the deploy's own rule). That one goes on,
- * because the server answers its saved key as the same deploy (a postmark, not a new entry)
- * and refuses only a new one. A dry run uploads nothing and is never asked.
- */
-export async function refuseNewDeployAfterClose(root: string, key: string | undefined): Promise<void> {
-  const api = new Api();
-  let resumable = false;
-  try { resumable = resumesSavedDeploy((await readProject(root, api.origin)).deploy, key); }
-  catch { resumable = false; }
-  finally { await api.close(); }
-  if (!resumable) throw new CliError("entries_closed", ERRORS.entries_closed!.message!);
 }

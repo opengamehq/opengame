@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "@babylonjs/core": "9.39.0"
+    "@babylonjs/core": "9.40.0"
   },
   "devDependencies": {
     "vite": "7.3.7"

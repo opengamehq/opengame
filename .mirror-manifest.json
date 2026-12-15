@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "ead60228fc7d2ca17083a3565fe90781f067d2d2"
+    "commit": "0c7b931281b068754888861531be8dbc8b4fa6e8"
   },
-  "digest": "e1f0391eb09566e6177cbb3620a48642e65d95074e1a87f9482c612328f81c39",
+  "digest": "54fe940295f72d5e000211b7458ffc7d5a1f354a923e851ff9df654e86ab9539",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -9611,7 +9611,7 @@
     {
       "path": "templates/babylonjs/package.json",
       "bytes": 355,
-      "sha256": "8f9a607142ff0bbf40697b9fe65ff3b00273e25f9aad3528b95bd9dbf9278d9a",
+      "sha256": "4b85bc58ffe697bef3faf59874422c03fa73643f46cc58acf46fe2d20df4516f",
       "executable": false
     },
     {

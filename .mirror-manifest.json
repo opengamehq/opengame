@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "a6899dc8945f9bffe44e050f8114ab0282f1b0ba"
+    "commit": "b1e08e9751db7dafa952d801e77df89622ec8192"
   },
-  "digest": "6e33079135364611c6b1a01dd3fea6260faf83abd64f502cbe7c6c1ce2db7099",
+  "digest": "d4ea4e5fdc85550ff8b2ec7f0f44275893fe5cf4e2672d70399ac75bc2822d97",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -196,8 +196,8 @@
     },
     {
       "path": "infra/worker/src/game-audio.ts",
-      "bytes": 436990,
-      "sha256": "093ec5cef2e2dfbf95ce4b7faa0ecac91ffdf8ed72ab9a7de61060df637211f1",
+      "bytes": 438173,
+      "sha256": "0c17e4cc6d53f93c160967fa74b9290059681e766a34f3b70527c3546e84578e",
       "executable": false
     },
     {
@@ -3400,20 +3400,20 @@
     },
     {
       "path": "packages/shared/limits.browser.json",
-      "bytes": 54571,
-      "sha256": "9c3fdf17a6f046b7c88aafacfbd2acaa698e45b4a021a8eda643f060e68c54ed",
+      "bytes": 54604,
+      "sha256": "595ce789d8e74f27c0a3c553f0d1c847cf376a074215fe68ffdfa2a4c143e5e6",
       "executable": false
     },
     {
       "path": "packages/shared/limits.json",
-      "bytes": 74251,
-      "sha256": "d6d526104d85e584b4647098719352413b8342a81acde4ee0ff731e0517f2dfe",
+      "bytes": 74284,
+      "sha256": "8934d26c1277bfb2d0fb7bbdb916d0a786389e81973e940f3ff9bde15916475e",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
-      "bytes": 74251,
-      "sha256": "d6d526104d85e584b4647098719352413b8342a81acde4ee0ff731e0517f2dfe",
+      "bytes": 74284,
+      "sha256": "8934d26c1277bfb2d0fb7bbdb916d0a786389e81973e940f3ff9bde15916475e",
       "executable": false
     },
     {

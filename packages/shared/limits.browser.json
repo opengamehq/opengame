@@ -1050,6 +1050,7 @@
       "raiseAfterLooksMax": 240,
       "encoderSizeStep": 0,
       "hardwareFloorEdge": 1920,
+      "hardwareFloorFpsMin": 24,
       "wideFill": 1,
       "gameBehindShare": 0.9,
       "gameGainMin": 0.03,

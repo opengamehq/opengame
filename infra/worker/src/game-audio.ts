@@ -26,10 +26,10 @@ export const GAME_AUDIO_VERSION = "audio-44-first-portal-press";
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
 const RECORDING = (({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, hardwareFloorEdge, wideFill, gameBehindShare, gameGainMin, gameJudgeLooks, gameNoiseFactor, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
+  fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, hardwareFloorEdge, hardwareFloorFpsMin, wideFill, gameBehindShare, gameGainMin, gameJudgeLooks, gameNoiseFactor, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
   hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }) =>
   ({ edge, shortEdge, compactEdge, compactShortEdge, fpsMax, bitsPerSecond, compactBitsPerSecond, audioBitsPerSecond, keyframeSeconds, flushMs,
-    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, hardwareFloorEdge, wideFill, gameBehindShare, gameGainMin, gameJudgeLooks, gameNoiseFactor, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
+    fpsMin, softwareFpsMax, captureBudgetMs, behindShareMax, lowerAfterLooks, raiseAfterLooks, stopAfterLooks, layerScanMs, domMinIntervalMs, domCostFactor, domSliceMs, domSliceIdleMs, domDeadlineMs, domStallMaxMs, domStallsMax, domStepMaxMs, domStepSlowMs, domBackoffMs, domRefreshMs, heldCheapMs, heldCheckMs, shedFpsMin, queueMs, streamWhenBehind, streamDryLooks, streamShareMin, streamDrainMs, settleMs, stuckAfterLooks, raiseSizeAfterLooks, raiseAfterLooksMax, encoderSizeStep, hardwareFloorEdge, hardwareFloorFpsMin, wideFill, gameBehindShare, gameGainMin, gameJudgeLooks, gameNoiseFactor, drainTimeoutMs, reshapeMs, reshapeDomMs, partsMax, partsElements, partCostFactor, partRefreshMs, partHeatMs,
     hevcEdge, hevcShortEdge, hevcScreenPx, hevcBitsPerSecond, hevcCompactBitsPerSecond }))(limits.play.recording);
 
 /** The frame-rate sample (`limits.analytics.frameRate`), less the page's own cap. */
@@ -5691,7 +5691,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       look();
     });
   };
-  const reshape = async (session, edges = session.edges, bitrate = session.config.bitrate, why = null) => {
+  const reshape = async (session, edges = session.edges, bitrate = session.config.bitrate, why = null, fps = 0) => {
     session.reshaping = true;
     try {
       let plain = session.plain === true;
@@ -5720,6 +5720,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       session.size = size;
       session.plain = plain;
       session.settleUntil = performance.now() + rec.settleMs;
+      // A rate that goes with the new picture (A DESKTOP KEEPS ITS 1080p) is taken only now that
+      // the encoder has it, so a picture refused leaves the rate the session had.
+      if (fps > 0) session.fps = fps;
       if (why) tellStep(session, why);
       stageCanvas(session, size.width, size.height);
       session.lastKey = -1;
@@ -5890,11 +5893,15 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // size (measured on 11 Dec 2026 under THE GAME'S FRAMES FIRST), so a smaller picture saves the
   // game little and costs the player the clip. On a desktop with a hardware encoder the copy now
   // takes the picture no smaller than hardwareFloorEdge on its long side (1440p to 1080p still
-  // happens) and, once there, is taken less often instead, as at the bottom below. A phone and a
-  // software encoder, which pay for every pixel, step down as before, and 0 turns this off.
-  // An encoder behind takes no size at all unless encoderSizeStep says so, and then as it did.
-  const sizeFloorOf = (session, why) => why === 'cost' && session.hardware && !session.compact ? rec.hardwareFloorEdge : 0;
-  const smallerSize = (session, why) => SIZE_STEPS().find((edges) => edges[0] < session.edges[0] && edges[0] >= sizeFloorOf(session, why));
+  // happens) and, once there, is taken less often instead, as at the bottom below, but never
+  // under hardwareFloorFpsMin, the fewest a second a gallery video may play at. A copy still too
+  // costly at that rate is no load or heavy moment, and is likely one that grows with the
+  // picture (a game drawn in HTML): it takes the smaller picture after all, at fpsMin, where it
+  // can still be public. A phone and a software encoder, which pay for every pixel, step down as
+  // before, and a floor edge of 0 turns this off. An encoder behind takes no size at all unless
+  // encoderSizeStep says so, and then as it did.
+  const sizeFloorOf = (session, why, past) => why === 'cost' && !past && session.hardware && !session.compact ? rec.hardwareFloorEdge : 0;
+  const smallerSize = (session, why, past) => SIZE_STEPS().find((edges) => edges[0] < session.edges[0] && edges[0] >= sizeFloorOf(session, why, past));
   const bitrateFor = (codec, edge) => edge >= rec.hevcEdge ? rec.hevcBitsPerSecond
     : edge >= rec.edge ? (codec.startsWith('hvc1') ? rec.hevcCompactBitsPerSecond : rec.bitsPerSecond) : rec.compactBitsPerSecond;
   // Every step is told to the page with why it was taken ('cost': the copy; 'encoder': pictures
@@ -6157,12 +6164,22 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if ((forCost || rec.encoderSizeStep > 0) && !session.floor && smallerSize(session, why)) { session.strained = 0; session.costlyRun = 0; session.laggingRun = 0; lowerSize(session, why); return; }
       if (!forCost) { session.strained = 0; session.laggingRun = 0; return; }
       // The bottom. A copy that still costs the game more than its budget is taken less often,
-      // down to shedFpsMin pictures a second, and the recording goes on.
-      if (session.costlyRun >= rec.stopAfterLooks && session.fps > rec.shedFpsMin) {
-        session.costlyRun = 0;
-        session.strained = 0;
-        session.fps = Math.max(rec.shedFpsMin, Math.floor(session.fps * 0.8));
-        tellStep(session, 'cost');
+      // down to shedFpsMin pictures a second, and the recording goes on. Held at a desktop's
+      // 1080p, no lower than hardwareFloorFpsMin, and past that the smaller picture at fpsMin.
+      if (session.costlyRun >= rec.stopAfterLooks) {
+        const held = !session.floor && !session.reshaping && !!smallerSize(session, 'cost', true) && !smallerSize(session, 'cost');
+        if (held && session.fps <= rec.hardwareFloorFpsMin) {
+          session.costlyRun = 0;
+          session.strained = 0;
+          lowerSize(session, 'cost', true, rec.fpsMin);
+          return;
+        }
+        if (session.fps > rec.shedFpsMin) {
+          session.costlyRun = 0;
+          session.strained = 0;
+          session.fps = Math.max(held ? rec.hardwareFloorFpsMin : rec.shedFpsMin, Math.floor(session.fps * 0.8));
+          tellStep(session, 'cost');
+        }
       }
       return;
     }
@@ -6212,12 +6229,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // The next smaller picture, at the rate the session has now, through the same drain and
   // reconfigure as a change of the stage's shape (reshape); the page starts a new clip there. A
   // smaller picture the encoder will not take makes the one it has the bottom (AT THE BOTTOM).
-  const lowerSize = (session, why) => {
+  const lowerSize = (session, why, past, fps = 0) => {
     if (session.reshaping) return;
-    const next = smallerSize(session, why);
+    const next = smallerSize(session, why, past);
     if (!next) { session.floor = true; return; }
     if (session.raised) session.sizeSettled = true;
-    void reshape(session, next, bitrateFor(session.config.codec, next[0]), why).then((changed) => {
+    void reshape(session, next, bitrateFor(session.config.codec, next[0]), why, fps).then((changed) => {
       if (changed) session.sizeWhy = why;
       else if (!session.stopped) session.floor = true;
     });

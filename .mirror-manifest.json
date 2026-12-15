@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "b1e08e9751db7dafa952d801e77df89622ec8192"
+    "commit": "390a444b3884007f17fc91d0daabb201bffe3ea7"
   },
-  "digest": "d4ea4e5fdc85550ff8b2ec7f0f44275893fe5cf4e2672d70399ac75bc2822d97",
+  "digest": "e1f0391eb09566e6177cbb3620a48642e65d95074e1a87f9482c612328f81c39",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -190,8 +190,8 @@
     },
     {
       "path": "infra/worker/src/contracts.ts",
-      "bytes": 36557,
-      "sha256": "ef90eb79ae3ab72ca1966de26c01a64695355f0476c191783a778aacc5c8f8be",
+      "bytes": 38247,
+      "sha256": "70271f0ca9a176dc897b6e4a592bcbc7e1d288a1e26482efa10eb7067bff856e",
       "executable": false
     },
     {
@@ -3550,8 +3550,8 @@
     },
     {
       "path": "packages/shared/src/gallery.ts",
-      "bytes": 17168,
-      "sha256": "a3f5dd3f3ea60f0744ccdbf6fd3125a4f1c6abc050bdb79a0020d31bc48d0137",
+      "bytes": 17623,
+      "sha256": "90e5719d84bcf95b0a462fb07ec19a5077f51bec9666e7382b609f4972b8cd95",
       "executable": false
     },
     {
@@ -3718,8 +3718,8 @@
     },
     {
       "path": "packages/shared/src/runtime-contracts.ts",
-      "bytes": 6673,
-      "sha256": "284c4064fa54833efe7da11febebe14de6ebbddde3a6169f6a244b90a5ac8cb2",
+      "bytes": 6933,
+      "sha256": "bd0b0534c4dba39dfa02a8b085132daf2d89b55c762945332e5c8668b99a20e3",
       "executable": false
     },
     {

@@ -36,9 +36,11 @@ export interface ContractCapabilities {
    *  OpenGame's own (2027-03 and every contract after it). What such a game still may not reach is
    *  `gamePolicy.blockedServices`, which the checks refuse because a CSP cannot. */
   openNetwork: boolean;
-  /** `camera=(self)` rather than `camera=()`, and the site delegates `camera` to the frame
-   *  (2027-05, 2027-06, 2027-09, 2027-10). Only an owner's named decision pins a version to one. The browser's
-   *  answer is per site rather than per game, which is why only an owner opts a game in. */
+  /** Recorded with `camera=(self)` rather than `camera=()`: the owner camera pin's twins
+   *  (2027-05, 2027-06, 2027-09, 2027-10), which only an owner's named decision pins a version
+   *  to. Since 14 Dec 2026 every contract is SERVED with `camera=(self)` and every public frame
+   *  is delegated `camera` whatever this says (og-games grantCamera), so it no longer decides
+   *  whether a game may ask for the camera; it names the twins the pin moves a game to. */
   camera: boolean;
   /** `frame-src 'self'` rather than `frame-src 'none'`, and `'self'` in frame-ancestors: the
    *  game may put pages of its own origin in a frame, and nothing else (2027-07 to 2027-10).
@@ -96,7 +98,8 @@ export function openNetworkContract(version: unknown): boolean {
   return contractCapabilities(version)?.openNetwork === true;
 }
 
-/** Whether a game on this contract may ask for the camera, so its frame is given `camera`.
+/** Whether this contract is one of the owner camera pin's twins (`camera` above). Every game
+ *  may ask for the camera since 14 Dec 2026, so this is not that question any more.
  *  False for a version this table does not know, like every other power here. */
 export function cameraContract(version: unknown): boolean {
   return contractCapabilities(version)?.camera === true;

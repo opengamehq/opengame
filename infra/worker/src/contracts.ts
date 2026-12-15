@@ -463,7 +463,31 @@ function limitsTrusted(kind: "style" | "font"): string {
   return (trusted?.[kind] ?? []).join(" ");
 }
 
-const CONTRACTS: Record<string, RuntimeContract> = {
+/**
+ * Every game may ask for the camera, since 14 Dec 2026, whatever contract it is on.
+ *
+ * A creator reported that their game's hand control could not start on opengame.io: the
+ * same build worked outside the frame, and the browser refused the webcam before the player
+ * was ever asked, because the frame's allow list named the microphone and gamepad and not the
+ * camera. The decision that day was every game, with no opt-in. So the camera is now what the microphone has been since 2026-10: `(self)` on every
+ * contract, the site delegates it to every public frame, and the browser's own prompt is the
+ * player's control. The console still denies both to an unreviewed build.
+ *
+ * It is applied here, at the one place every served contract passes through, rather than in
+ * each contract's function, because each function is the record of what that contract was
+ * reviewed with and the migration that recorded it says the same (`camera=()` on most). The
+ * rows are immutable, and the database finds a camera twin and a threaded twin by that very
+ * entry, so neither is rewritten; `npm run check:contracts` lays the same grant over the
+ * recorded row before comparing. The camera twins (2027-05, 2027-06, 2027-09, 2027-10) stay
+ * as contracts and as the owner camera pin's targets, and now serve exactly what their bases
+ * serve with the camera, which is what they always were.
+ */
+function grantCamera(contracts: Record<string, RuntimeContract>): Record<string, RuntimeContract> {
+  return Object.fromEntries(Object.entries(contracts).map(([version, contract]) =>
+    [version, { ...contract, permissionsPolicy: withCamera(contract.permissionsPolicy) }]));
+}
+
+const CONTRACTS: Record<string, RuntimeContract> = grantCamera({
   "2026-10": contract2026_10(),
   "2026-11": contract2026_11(),
   "2027-01": contract2027_01(),
@@ -476,7 +500,7 @@ const CONTRACTS: Record<string, RuntimeContract> = {
   "2027-08": contract2027_08(),
   "2027-09": contract2027_09(),
   "2027-10": contract2027_10(),
-};
+});
 
 /** The contract new versions are published under. */
 export const CURRENT_CONTRACT = "2027-03";

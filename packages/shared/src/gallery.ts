@@ -237,11 +237,19 @@ export function galleryProblem(
         "Export to one of those and add it again.",
       );
     }
-    case "media.too_large":
+    case "media.too_large": {
+      const bytes = facts.bytes ?? 0;
+      const max = slotBytesMax(slot);
+      const maxLabel = megabytes(max);
+      let actualLabel = megabytes(bytes);
+      if (bytes > max && actualLabel === maxLabel) {
+        actualLabel = `${(Math.ceil((bytes / (1024 * 1024)) * 10) / 10).toFixed(1)} MB`;
+      }
       return say(
-        `This ${thing} is ${megabytes(facts.bytes ?? 0)}. ${noun} can be up to ${megabytes(slotBytesMax(slot))}.`,
+        `This ${thing} is ${actualLabel}. ${noun} can be up to ${maxLabel}.`,
         `Export it smaller and add it again.`,
       );
+    }
     case "media.too_small":
       return say(
         `This ${thing} is ${size ?? "too small"}. ${noun} need to be at least ${min}.`,
@@ -257,11 +265,16 @@ export function galleryProblem(
         `This image is ${size ?? "the wrong size"}. Share images need to be exactly ${px(GALLERY.shareImage.width, GALLERY.shareImage.height)}.`,
         "Export it at exactly that size, or leave it out and the card is built from your banner.",
       );
-    case "media.too_long":
+    case "media.too_long": {
+      const ms = facts.durationMs ?? 0;
+      const shown = ms > v.secondsMax * 1000 && Math.floor(ms / 1000) <= v.secondsMax
+        ? clock(Math.ceil(ms / 1000) * 1000)
+        : clock(ms);
       return say(
-        `This video runs ${clock(facts.durationMs ?? 0)}. Gallery videos can be up to ${v.secondsMax} seconds.`,
+        `This video runs ${shown}. Gallery videos can be up to ${v.secondsMax} seconds.`,
         "Trim it, or record a shorter cut.",
       );
+    }
     case "media.too_short":
       return say(
         `This video runs ${clock(facts.durationMs ?? 0)}. Gallery videos need at least ${v.secondsMin} seconds.`,

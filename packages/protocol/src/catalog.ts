@@ -64,6 +64,12 @@ export const operationSummarySchema = z.object({
    * of "goes to review" and "goes live by itself". Additive: absent while the release goes to
    * review, and from older servers. `.catch`, so a copy that cannot read it carries on without it. */
   noReview: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600), settled: z.boolean() }).optional().catch(undefined),
+  /** Around a jam's close, what a deploy that began before it and then stopped means for the jam,
+   * in the words its page shows: still eligible if the same build is deployed again in the grace,
+   * an upload to finish, or a build begun in time that needs a change (lib/platform/close-notice.ts).
+   * A CLI prints it under the deploy's own failure. Additive: absent away from a close, and from
+   * older servers. `.catch`, so a copy that cannot read it carries on without it. */
+  closeNotice: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600) }).optional().catch(undefined),
 }).refine(value => value.state !== "ready" || Boolean(value.gameId && value.releaseId));
 export type OperationSummary = z.infer<typeof operationSummarySchema>;
 

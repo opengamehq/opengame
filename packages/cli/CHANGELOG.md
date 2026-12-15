@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.30
+
+- Around a jam's close, a deploy that began before entries closed and then
+  stopped says what that means for the jam, under the failure line: that it
+  is still eligible if you deploy the same build again, unchanged, before
+  the grace ends, or that a fixed build made after the close is too late
+  when a check failed it. An upload interrupted after the close says it
+  still counts and by when to run `opengame deploy` to finish it.
+
 ## 0.13.29
 
 - `opengame status --watch`, `opengame deploy`, `opengame publish` and

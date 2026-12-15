@@ -39,6 +39,25 @@ test("a refused deploy streams its findings and exits 1 with the first one attac
   } finally { await h.close(); }
 });
 
+/* Around a jam's close the server says what a stopped deploy that began in time means for the jam
+   (its close notice), and the failure line carries it, so "stopped" is never
+   the last word on a deploy that still counts. Mutation: drop `op.closeNotice` from report(). Red here. */
+test("a deploy stopped around the jam's close ends with the server's word on the jam", async () => {
+  const still = "This deploy began on 18 December, 11:58 pm PT, before Game Jam 1 closed, so it is still eligible. Deploy the same build again, unchanged, by 19 December, 11:59 pm PT, and it counts from when this one began. A changed build deployed now is too late for the jam.";
+  const h = await harness((req, res) => {
+    if (req.url === "/api/v1/deploys") return json(res, 200, { operation: op(1, "failed", { error: "scan_exhausted", findings: [],
+      closeNotice: { code: "still_eligible", message: still } }), uploaded: true });
+  });
+  try {
+    const { code, events } = await h.cli("deploy", h.root);
+    const error = events.at(-1);
+    assert.equal(code, 5, JSON.stringify(error));
+    assert.equal(error.code, "scan_exhausted");
+    assert.match(error.message, /does not need to change/, "the outcome is still said first");
+    assert.ok(error.message.endsWith(`\n${still}`), error.message);
+  } finally { await h.close(); }
+});
+
 test("a refusal that is only our outage exits 5 and says the game is fine", async () => {
   // The findings come from the real mapper and the codes are the ones
   // pipeline-ready's finalize writes. An outage leaves its receipts "provider

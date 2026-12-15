@@ -752,9 +752,13 @@ async function report(op: Operation, command: string, api: Api, output: Output,
     // The file too, when the sentence does not already name it.
     const file = lead?.evidence.file?.replace(/:\d+(:\d+)?$/, "");
     const named = file && !lead!.evidence.observed.includes(file) ? `${file}: ` : "";
-    const message = outcome.code === "deploy_checks_failed" && lead
+    const said = outcome.code === "deploy_checks_failed" && lead
       ? `A check refused this upload. ${named}${lead.evidence.observed}${lead.fix ? ` ${lead.fix}` : ""}${findings.length > 1 ? ` ${findings.length - 1} more ${findings.length === 2 ? "finding is" : "findings are"} listed above.` : ""}`
       : outcome.message;
+    /* Around a jam's close, the server's word on what this stopped deploy means for the jam: still
+       eligible when the same build is deployed again in time, or, for a check that refused it, that
+       a fixed build after the close is too late. A failure line alone read as the entry gone. */
+    const message = op.closeNotice ? `${said}\n${op.closeNotice.message}` : said;
     throw new CliError(outcome.code, message, outcome.exit,
       { ...(lead ? { finding: lead } : {}), ...(outcome.next ? { next: outcome.next } : {}), retry: outcome.retry });
   }
@@ -1079,10 +1083,15 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        after it. Older servers send nothing. */
     let jamSaid = false;
     let reviewSaid = false;
+    let closeSaid: string | undefined;
     const sayJam = (op: Operation) => {
       /* The server's own answer that this build will not go to review (a jam's close that holds
          the game), said once, the moment any answer carries it: before that, the terminal had
          nothing but "goes to review" while the deploy's page said the build stays a preview. */
+      /* Kept for an upload that is interrupted after this answer (the resume loop below), and
+         cleared by an answer without one: a deploy started again from changed files is not the
+         one the notice was about. */
+      closeSaid = op.closeNotice?.message;
       if (!reviewSaid && op.noReview) {
         reviewSaid = true;
         // Settled is final; anything else passes by itself (the day's allowance, a pause), so it is a wait.
@@ -1458,6 +1467,11 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     for (let round = 0; ; round++) {
       try { result = await uploadOrRestart(round ? ownKey : undefined); break; }
       catch (error) {
+        /* An upload given up on around a jam's close ends with the server's word that it still
+           counts, and by when to run it again, under the failure itself. */
+        if (resumableDrop(error) && round >= rounds && closeSaid) throw new CliError(error.code, `${error.message}\n${closeSaid}`, error.exitCode,
+          { retry: error.retry, next: error.next, ...(error.retryAfterSeconds !== undefined ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
+            ...(error.finding ? { finding: error.finding } : {}), ...(error.details ? { details: error.details } : {}) });
         if (!resumableDrop(error) || round >= rounds) throw error;
         const wait = RESUME_WAITS_S[round]!;
         const cause = error.code === "temporarily_unavailable" ? "OpenGame was too busy to take the upload" : "The connection dropped during the upload";

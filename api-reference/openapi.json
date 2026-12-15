@@ -4317,6 +4317,25 @@
               "settled"
             ],
             "additionalProperties": false
+          },
+          "closeNotice": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -4730,6 +4749,25 @@
             ],
             "additionalProperties": false,
             "description": "Why this release will not go to review, so cannot go live by itself, in the words its deploy page shows: for a ready deploy, the reason the server did not send it (a jam's close that holds the game, a QA game, the day's review allowance); for a deploy still being checked, a jam's close that already holds the game, when its build stays a private preview whatever its checks find. `settled` is true when nothing changes it by itself. Absent while the release goes to review, and from older servers."
+          },
+          "closeNotice": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
           },
           "buildId": {
             "type": "string",
@@ -5587,6 +5625,25 @@
                       "code",
                       "message",
                       "settled"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "closeNotice": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[a-z_]{1,40}$"
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 600
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
                     ],
                     "additionalProperties": false
                   }
@@ -12059,6 +12116,25 @@
                 ],
                 "additionalProperties": false,
                 "description": "Why this release will not go to review, so cannot go live by itself, in the words its deploy page shows: for a ready deploy, the reason the server did not send it (a jam's close that holds the game, a QA game, the day's review allowance); for a deploy still being checked, a jam's close that already holds the game, when its build stays a private preview whatever its checks find. `settled` is true when nothing changes it by itself. Absent while the release goes to review, and from older servers."
+              },
+              "closeNotice": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{1,40}$"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
               },
               "buildId": {
                 "type": "string",

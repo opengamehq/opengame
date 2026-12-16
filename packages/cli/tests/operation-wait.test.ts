@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { nextWatchWait } from "../src/deploy";
+import { lastWatchRead, nextWatchWait } from "../src/deploy";
 import { cleanEnv, events, fakeApi, reply, spawnCli, tempDir, token } from "./shell";
 
 const gameId = "11111111-1111-4111-8111-111111111111";
@@ -86,6 +86,18 @@ test("backing off never costs a watch the last read its old interval made before
     assert.equal(result.code, 0, result.stdout + result.stderr);
     assert.equal((all.at(-1)!.data as { state: string }).state, "ready");
   }
+});
+
+test("a backed-off pace inside the deadline's last second is moved to the read that still has time to answer", () => {
+  const deadline = 1_007_000;
+  // The jittered pace lands 15 ms before the deadline: the read would be aborted unanswered.
+  assert.equal(lastWatchRead(deadline - 2_700, deadline - 15, deadline), deadline - 1_000);
+  assert.equal(lastWatchRead(deadline - 2_700, deadline + 800, deadline), deadline - 1_000);
+  // Never sooner than the plain interval, and a pace with room to spare is kept.
+  assert.equal(lastWatchRead(deadline - 400, deadline - 15, deadline), deadline - 400);
+  assert.equal(lastWatchRead(deadline - 2_700, deadline - 1_001, deadline), deadline - 1_001);
+  // The interval itself reaches the deadline: no read was owed.
+  assert.equal(lastWatchRead(deadline, deadline + 800, deadline), deadline + 800);
 });
 
 test("a watch honours the server's Retry-After on a failed read", async () => {

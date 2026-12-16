@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "3399b7d4673f0f1ecea927e06e00929671e1a740"
+    "commit": "1632fcfd4cae51711aa3f96abc9ea7fbeda70676"
   },
-  "digest": "a6a9f96e6f1a1c9f716ed7734d9c0fe8974230d533716b61bb09e4e79e6d9bda",
+  "digest": "01e249f315683dd54f4f60f548a33e908cc036d66b7765b5aa9ac934eb697500",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -346,8 +346,8 @@
     },
     {
       "path": "packages/cli/src/deploy.ts",
-      "bytes": 124215,
-      "sha256": "16fde2cf694af1d7b11f0b4f22a28901d3963806a1476e76a102c9f888310d32",
+      "bytes": 124742,
+      "sha256": "eade6e06b57e67ea59d4e9fc20617cbd42e6c903726b138cf0ceb5164e5c2299",
       "executable": false
     },
     {
@@ -2152,8 +2152,8 @@
     },
     {
       "path": "packages/cli/tests/operation-wait.test.ts",
-      "bytes": 8841,
-      "sha256": "034e4344b94518aa270460eaed28b970f6e86a8bfbd677bb3097c149cc301991",
+      "bytes": 9702,
+      "sha256": "3a34d677a94d94c82064944f9d07c124be7c0989b9b80d182bdc0ae9ddb21f0f",
       "executable": false
     },
     {

@@ -853,8 +853,7 @@ async function watch(api: Api, token: string, initial: Operation, output: Output
      read the plain interval would have made before its deadline (lastRead). */
   const { pollIntervalMs } = LIMITS.platform.operations;
   const capMs = LIMITS.platform.deployProgress.pollMaxMs;
-  const lastRead = (floor: number, paced: number) =>
-    paced < deadline || floor >= deadline ? paced : Math.max(floor, deadline - WATCH_LAST_READ_MS);
+  const lastRead = (floor: number, paced: number) => lastWatchRead(floor, paced, deadline);
   let misses = 0;
   let quiet = 0;
   let readNotBefore = op.waitCursor ? 0 : Date.now() + pollDelayMs(pollIntervalMs, 0, capMs);
@@ -907,6 +906,14 @@ async function watch(api: Api, token: string, initial: Operation, output: Output
 export const WATCH_MISSES = 3;
 /** How long before its deadline a backed-off watch makes the read its interval still allowed. */
 const WATCH_LAST_READ_MS = 1_000;
+
+/** When a backed-off watch reads next: `paced`, unless that falls in the deadline's last
+ * WATCH_LAST_READ_MS while the plain interval (`floor`) would have read before the deadline.
+ * A read sent a few milliseconds before the deadline is aborted by it, so a jittered pace
+ * that landed there lost the read as surely as one that landed after. Never before `floor`. */
+export function lastWatchRead(floor: number, paced: number, deadline: number): number {
+  return paced < deadline - WATCH_LAST_READ_MS || floor >= deadline ? paced : Math.max(floor, deadline - WATCH_LAST_READ_MS);
+}
 
 /** How long the CLI waits before each round of resuming an upload whose connection dropped. */
 const RESUME_WAITS_S = [5, 15, 30, 60] as const;

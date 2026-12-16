@@ -6,7 +6,7 @@
       "plural": "Games",
       "help": "Something to play, with goals, rules or a way to win",
       "basedOn": false,
-      "jam": true
+      "events": "always"
     },
     {
       "slug": "world",
@@ -14,7 +14,7 @@
       "plural": "Worlds",
       "help": "A place to explore or hang out in, with nothing you have to win",
       "basedOn": false,
-      "jam": true
+      "events": "default_on"
     },
     {
       "slug": "decomp",
@@ -23,7 +23,7 @@
       "help": "An existing game rebuilt from its decompiled code",
       "basedOn": true,
       "basedOnPrompt": "Which game is this a decomp of?",
-      "jam": false
+      "events": "default_off"
     },
     {
       "slug": "mod",
@@ -32,7 +32,7 @@
       "help": "Changes to an existing game, like new levels, rules or art",
       "basedOn": true,
       "basedOnPrompt": "Which game does this mod change?",
-      "jam": false
+      "events": "default_off"
     }
   ]
 }

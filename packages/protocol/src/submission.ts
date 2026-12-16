@@ -93,5 +93,15 @@ export const submissionSchema = z.object({
    * when a check that did not pass is held
    * with it. Null for every other wait, and absent from an older server. */
   hold: z.object({ reason: z.enum(["verification", "placement"]), passed: z.boolean() }).nullable().default(null),
+  /** What became of each event the confirmation asked to enter (`event` / `events` on the
+   * confirm call), in the order asked. Entering is a second step after the publish: a refusal
+   * here never takes the game back. Absent when none was asked, and from an older server. */
+  events: z.array(z.object({
+    slug: z.string(),
+    entered: z.boolean(),
+    entryId: z.string().nullable(),
+    code: z.string().nullable(),
+    message: z.string(),
+  })).optional(),
 });
 export type Submission = z.infer<typeof submissionSchema>;

@@ -9,6 +9,7 @@ export * from "./catalog";
 export * from "./findings";
 export * from "./errors";
 export * from "./jam-form";
+export * from "./events";
 export * from "./submission";
 export * from "./review";
 export * from "./scorecard";

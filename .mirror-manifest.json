@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "1632fcfd4cae51711aa3f96abc9ea7fbeda70676"
+    "commit": "dc983bb922d76bb951722567837743ed3381e4e1"
   },
-  "digest": "01e249f315683dd54f4f60f548a33e908cc036d66b7765b5aa9ac934eb697500",
+  "digest": "3349d13be8f2fa2862a04b800e33ba78603a9fa2ea1a8947565197d66d85ae11",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -178,8 +178,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1784584,
-      "sha256": "c15f68243fadddb8a7a604a142126a2c7ddc399e016f18d50ff0e2bc9c0ef57b",
+      "bytes": 1871839,
+      "sha256": "8816d9f5ea863146440a246f08495c939f664e9fb2dd83ff53c2f884df91c8f8",
       "executable": false
     },
     {
@@ -448,8 +448,8 @@
     },
     {
       "path": "packages/cli/src/limits-allowlist.json",
-      "bytes": 9908,
-      "sha256": "52965d8685b9bebc7574ad518d2d6d84582422be15e1e607b65826b4fd07b7e2",
+      "bytes": 10202,
+      "sha256": "5ba1b1500174b9695af6a23361553595e70c937315fffb41a0205b77740f2876",
       "executable": false
     },
     {
@@ -2884,8 +2884,14 @@
     },
     {
       "path": "packages/protocol/src/errors.ts",
-      "bytes": 70828,
-      "sha256": "e7c7229031a24f4637a621f8f02d2fbcf24eac6b2f3496ff154bc9f20ac6e0cf",
+      "bytes": 74386,
+      "sha256": "f7ec38d411ea6428a662faa4359c7d98b31a0b62c0a1194bfa84a8e3fdaae703",
+      "executable": false
+    },
+    {
+      "path": "packages/protocol/src/events.ts",
+      "bytes": 11220,
+      "sha256": "bbbdb8e2f3d51929a488d85c841383d90d6ff857c1a86918c2d0bb3b5b8f2d95",
       "executable": false
     },
     {
@@ -2920,8 +2926,8 @@
     },
     {
       "path": "packages/protocol/src/index.ts",
-      "bytes": 2477,
-      "sha256": "868922d06cd9e8972282462b61832ea83958deb29abe323283f1944d42b55e01",
+      "bytes": 2503,
+      "sha256": "6140cb37f7c4444a312eb0af73a71533b8c6656558156b98d1e7497cfa2ef731",
       "executable": false
     },
     {
@@ -2968,8 +2974,8 @@
     },
     {
       "path": "packages/protocol/src/submission.ts",
-      "bytes": 5157,
-      "sha256": "260b292f609265283e3393cca112e1a1f323b7af8552ed3017b737f2b7aa0697",
+      "bytes": 5626,
+      "sha256": "5a2fdbd2b5c750784f9063266617d8539f1afd8d90bf88be448ab7631728077f",
       "executable": false
     },
     {
@@ -3406,8 +3412,8 @@
     },
     {
       "path": "packages/shared/game-kinds.json",
-      "bytes": 937,
-      "sha256": "4474d52d9cb3fa88d13ca30cc9f90db08f5f6321b59dfe6804a693cca998ed54",
+      "bytes": 977,
+      "sha256": "ec7e4053d604a3e8ddb7f3a68f79a365d4911edcc2009cd41d386256bd764e78",
       "executable": false
     },
     {
@@ -3436,20 +3442,20 @@
     },
     {
       "path": "packages/shared/limits.browser.json",
-      "bytes": 54630,
-      "sha256": "4ada5c80cf735fe6a50c00286f33cc344e292e8e300d89350bded65c762d5076",
+      "bytes": 54909,
+      "sha256": "c985c9dcf21247e569a4a39ebf0e4c185f26bd7012ad1430cc38177b8518d48f",
       "executable": false
     },
     {
       "path": "packages/shared/limits.json",
-      "bytes": 74310,
-      "sha256": "b3aee49c1c5f65b6f8152c92320b74cabe366c007da6622ceb7a0eef7117124b",
+      "bytes": 74589,
+      "sha256": "1d8831139ce555df3df32666cd8bd2cf4b35c773dc6255962ba1eaa42a878eab",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
-      "bytes": 74310,
-      "sha256": "b3aee49c1c5f65b6f8152c92320b74cabe366c007da6622ceb7a0eef7117124b",
+      "bytes": 74589,
+      "sha256": "1d8831139ce555df3df32666cd8bd2cf4b35c773dc6255962ba1eaa42a878eab",
       "executable": false
     },
     {
@@ -3616,8 +3622,8 @@
     },
     {
       "path": "packages/shared/src/game-kinds.ts",
-      "bytes": 12067,
-      "sha256": "89421e6342bd8a1039c7cfc19fc164fc0e9133451818b8a0d72b3cddb07d505b",
+      "bytes": 16836,
+      "sha256": "026a8bb985fef4b76f13e3b00bb3f7482e985b9484eb23db17592f89bfe66d26",
       "executable": false
     },
     {
@@ -3874,8 +3880,8 @@
     },
     {
       "path": "packages/skills/lib/render.mjs",
-      "bytes": 10577,
-      "sha256": "4feb4abe0b66e8a3e91ac378ad3e6a5771043ab6923c884b37287109e291a9dd",
+      "bytes": 10598,
+      "sha256": "e3015aa30b50bcb8301d306a1faacb4bfcf2d9112f5cdeecf8a15b7ac9ae0c86",
       "executable": false
     },
     {

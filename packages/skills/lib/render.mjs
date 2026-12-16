@@ -138,7 +138,7 @@ export function render(text, context, file = "template") {
     if (name === "genres") return context.genres.map((genre) => `\`${genre.slug}\``).join(", ");
     if (name === "genretable") return context.genres.map((genre) => `| \`${genre.slug}\` | ${genre.label} |`).join("\n");
     if (name === "kindtable") return context.kinds.map((kind) =>
-      `| \`${kind.slug}\` | ${kind.help} | ${kind.basedOn ? "Required" : "Not allowed"} | ${kind.jam ? "Yes" : "No"} |`).join("\n");
+      `| \`${kind.slug}\` | ${kind.help} | ${kind.basedOn ? "Required" : "Not allowed"} | ${kind.events !== "default_off" ? "Yes" : "No"} |`).join("\n");
     const format = FORMATTERS[name];
     if (!format) throw new Error(`${file}: unknown formatter "${name}"`);
     if (!path) throw new Error(`${file}: {{${name}}} needs a limits.json path`);

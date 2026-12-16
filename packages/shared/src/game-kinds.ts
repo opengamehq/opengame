@@ -39,8 +39,9 @@ export interface GameKindInfo {
   basedOn: boolean;
   /** The question that asks which game, for the two kinds with `basedOn`. */
   basedOnPrompt?: string;
-  /** Whether the jam takes it. */
-  jam: boolean;
+  /** What a jam or a fest does with it when its row says nothing else: takes it always, takes it
+   *  unless the row leaves it out, or takes it only when the row says so. See `eventEntryKinds`. */
+  events: "always" | "default_on" | "default_off";
 }
 
 export const GAME_KINDS = raw.kinds as GameKindInfo[];
@@ -80,17 +81,80 @@ export function kindNeedsBasedOn(kind: GameKind): boolean {
 }
 
 /**
- * What a creator reads when a mod or a decomp is offered to the jam, wherever it is refused:
- * the CLI's submit, the jam entry route, the deploy's details step and the entries page.
- * Since 12 Nov 2026 mods and decomps go on the games page, labelled, under Just for fun, and
- * are not eligible for the jam. One sentence so the doors cannot disagree.
+ * Which kinds a jam or a fest takes, and what a creator reads when it does not take theirs.
+ *
+ * The owner, 14 Dec 2026: "all jams/fests should take worlds too ... just not mods / decomps unless
+ * otherwise specified". Each event row says what it takes (`jams.entry_kinds`, 20261216900014):
+ * a game always, a world unless the row leaves worlds out, and a decomp or a mod only when the
+ * row names it. A new event takes games and worlds. `private.event_takes_kind` is the same rule
+ * in SQL, and it is the enforcement; everything here is what a door says before asking it.
  */
-export const JAM_KIND_REFUSAL = "Mods and decomps cannot be entered in the jam. They still go on OpenGame, under Just for fun.";
+export const DEFAULT_EVENT_ENTRY_KINDS: readonly GameKind[] = GAME_KINDS.filter((k) => k.events !== "default_off").map((k) => k.slug);
 
-/** Whether the jam takes a kind. */
-export function kindEntersJam(kind: GameKind): boolean {
-  return BY_SLUG.get(kind)!.jam;
+/** The kinds an event may be set to take or leave out: every kind but the game it always takes. */
+export const EVENT_OPTIONAL_KINDS: readonly GameKind[] = GAME_KINDS.filter((k) => k.events !== "always").map((k) => k.slug);
+
+/**
+ * An event's kinds as stored or sent, read the one way: in the order of the four, with a game
+ * always among them. Missing, empty or unreadable is the default, games and worlds, which is
+ * what the column holds for any row that never said otherwise; the database answers for the
+ * rest, so a reader that loses the column words a sentence wrongly and never admits an entry.
+ */
+export function eventEntryKinds(value: unknown): GameKind[] {
+  const given = Array.isArray(value) ? value.filter(isGameKind) : [];
+  if (given.length === 0) return [...DEFAULT_EVENT_ENTRY_KINDS];
+  return GAME_KINDS.filter((k) => k.events === "always" || given.includes(k.slug)).map((k) => k.slug);
 }
+
+/** Whether an event with these kinds takes this one. */
+export function eventTakesKind(entryKinds: unknown, kind: GameKind): boolean {
+  return eventEntryKinds(entryKinds).includes(kind);
+}
+
+const pluralOf = (k: GameKindInfo) => k.plural.toLowerCase();
+const listed = (words: string[]) => (words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+/** "games only", "games and worlds", "games, worlds and mods", for a sentence about what an event takes. */
+export function eventKindsPhrase(entryKinds: unknown): string {
+  const plurals = eventEntryKinds(entryKinds).map((kind) => pluralOf(BY_SLUG.get(kind)!));
+  return plurals.length === 1 ? `${plurals[0]} only` : listed(plurals);
+}
+
+/**
+ * The sentence after it: what the event leaves out still goes on OpenGame, worlds first, then
+ * mods before decomps, as every refusal has worded it since 12 Nov 2026. A mod or a decomp goes
+ * under Just for fun, so the sentence says so when those are all it leaves out. Null when the
+ * event takes all four.
+ */
+export function eventKindsLeftOut(entryKinds: unknown): string | null {
+  const taken = eventEntryKinds(entryKinds);
+  const left = [
+    ...GAME_KINDS.filter((k) => !k.basedOn && !taken.includes(k.slug)),
+    ...GAME_KINDS.filter((k) => k.basedOn && !taken.includes(k.slug)).reverse(),
+  ];
+  if (left.length === 0) return null;
+  const words = listed(left.map(pluralOf));
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} still go on OpenGame${left.every((k) => k.basedOn) ? ", under Just for fun" : ""}.`;
+}
+
+/**
+ * What a creator reads wherever an event refuses a kind: the jam entry route, the deploy's
+ * details step, the entries page, an event's rules and the console. One builder so the doors
+ * cannot disagree, and `private.event_kinds_refusal` writes the same words. `event` names it
+ * ("Game Jam #1"), or says what it is ("jam", "fest"), and is "event" when the caller knows
+ * neither.
+ */
+export function eventKindRefusal(entryKinds: unknown, event: { name?: string | null; kind?: string | null } = {}): string {
+  const subject = event.name?.trim() || `This ${event.kind === "jam" || event.kind === "fest" ? event.kind : "event"}`;
+  const left = eventKindsLeftOut(entryKinds);
+  return `${subject} takes ${eventKindsPhrase(entryKinds)}.${left ? ` ${left}` : ""}`;
+}
+
+/**
+ * The same refusal for a door that cannot say which event it was: the protocol's message for
+ * `kind_not_in_jam`, which the server's own detail replaces whenever it sends one.
+ */
+export const EVENT_KIND_REFUSAL = "This event does not take this kind. A jam or fest takes games and worlds unless its page says otherwise, and mods and decomps only when its page says so. What it leaves out still goes on OpenGame.";
 
 /**
  * The label a card or a page shows, or null for a game. See the top of this file for why
@@ -241,4 +305,17 @@ export function parseGameKind(kind: unknown, basedOn: unknown): ParsedKind {
  */
 export function reasonIsBlank(value: string | null | undefined): boolean {
   return !HAS_LETTER_OR_NUMBER.test((value ?? "").replace(HIDDEN, ""));
+}
+
+/*
+ * The jam's old two answers, for the published CLI. The CLI this repository carries is held at
+ * the version before events until Game Jam #1 closes (installed CLIs must keep working the same
+ * until then), and it still asks whether "the jam" takes a kind and words the refusal itself.
+ * Both read the default event kinds, which is what Game Jam #1's row holds (games and worlds),
+ * so the CLI and the server cannot disagree about it. Delete both when the events CLI ships.
+ */
+export const JAM_KIND_REFUSAL = "Mods and decomps cannot be entered in the jam. They still go on OpenGame, under Just for fun.";
+/** Whether Game Jam #1, which takes the default kinds, takes a kind. */
+export function kindEntersJam(kind: GameKind): boolean {
+  return DEFAULT_EVENT_ENTRY_KINDS.includes(kind);
 }

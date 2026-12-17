@@ -135,6 +135,7 @@ export async function publishCommand(root: string, flags: Flags, output: Output)
   const api = new Api();
   try {
     const answers = publishAnswers(flags);
+    unlistedAlone(flags);
     const active = await activeToken(api.origin, Boolean(flags["token-stdin"]));
     if (!active) throw new CliError("not_signed_in", "Run opengame login, or supply OPENGAME_TOKEN.", 3, { next: "opengame login" });
     const token = active.token;
@@ -151,9 +152,42 @@ export async function publishCommand(root: string, flags: Flags, output: Output)
     const wanted = answers.related === undefined && !requested ? await manifestRelated(root) : undefined;
     const fromFile = wanted ? await publishFromManifest(api, token, id, wanted, output) : undefined;
     if (fromFile) answers.related = fromFile;
+    const unlist = flags.unlisted ? await publishUnlisted(api, token, id, output) : null;
     const result = await publishGame(api, token, id, { release, answers, wait: Boolean(flags.wait), output, ...(fromFile ? { relatedFromFile: true } : {}) });
+    await unlist?.();
     output.emit({ type: "result", command: "publish", data: result });
   } finally { await api.close(); }
+}
+
+/** The jam's flags ask for a jam entry, and a jam lists only public games, so --unlisted beside
+ * one is refused before anything is sent (the database refuses the entry too). */
+export function unlistedAlone(flags: Record<string, string | boolean>): void {
+  if (!flags.unlisted) return;
+  const jam = ["track", "models", "sponsor", "sponsor-email", "sponsor-post"].find(name => flags[name] !== undefined);
+  if (jam) throw new CliError("conflicting_flags", `Use --unlisted or --${jam}, not both. A jam lists only public games, so an unlisted game cannot enter one.`, EXIT.input);
+}
+
+/**
+ * --unlisted. A game that is not live yet is made unlisted before it publishes, so it goes live
+ * unlisted and is never listed for a moment. A live game is already on the lists, so it is
+ * unlisted only once its publish has gone through: the returned step, which the caller runs after
+ * `publishGame`, so a publish that is refused leaves the game as it was. The choice is the game's
+ * (opengame listing), so it is kept for the next publish too, and a publish without the flag never
+ * makes an unlisted game public. Null when there is nothing left to do after.
+ */
+export async function publishUnlisted(api: Api, token: string, gameId: string, output: Output): Promise<(() => Promise<void>) | null> {
+  const { readListing, setListing } = await import("./listing");
+  const now = await readListing(api, token, gameId);
+  if (now.listing === "unlisted") return null;
+  const unlist = async () => {
+    const saved = await setListing(api, token, gameId, "unlisted");
+    output.emit({ type: "notice", code: "listing_unlisted", message: saved.visibility === "published"
+      ? "This game is unlisted now: only people with the link can play it."
+      : "This game goes live unlisted: only people with the link can play it. Run opengame listing public to put it on the gallery later." });
+  };
+  if (now.visibility === "published") return unlist;
+  await unlist();
+  return null;
 }
 
 /** The result `publish` prints, and `deploy --publish` adds its deploy's fields to. `version`

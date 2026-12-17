@@ -296,6 +296,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // opengame stats --csv: the file is somebody's, or cannot be written.
   csv_exists: input, csv_unwritable: input,
   invalid_jam: input, jam_choice_required: input,
+  /* CLI 0.14 against a server from before the event routes: the game's page still enters it,
+     and no retry changes which routes that server has. */
+  events_unavailable: { exit: 5, retry: "after-fix" },
   jam_answers_required: say(input, "This release goes live as a jam entry, so it needs the jam's answers: its track and the models you used. Run opengame jams <slug> to see them. Nothing was published.", 409),
   /* `page:` on the rows below is what the website says, from the Confirm details form and
      the workspace's release list (16 Nov 2026). The CLI's sentence names a command, and the
@@ -332,7 +335,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   jam_entry_judged: say({ ...input, retry: "never" }, "The jam has closed and the version of this game that was live then is the one that is judged, so this release cannot replace it, in the jam or on the marketplace. It stays a private preview.", 409),
   // Its rules require that you own every asset and built it after kickoff, which a decomp or
   // a mod of somebody else's game cannot (game-kinds.json). Refused by the CLI from the local
-  // manifest, by the submit route from the release, and by a trigger on jam_entries.
+  // manifest, by the submit route from the release, and by a trigger on jam_entries. Game Jam #1
+  // keeps this sentence until it closes; each later event's refusal is its own
+  // (`eventKindRefusal`), sent by the server whenever it can say which event.
   kind_not_in_jam: say(input, JAM_KIND_REFUSAL, 409),
   // Team and admin accounts publish straight to the gallery and never enter a jam. The database
   // refuses the entry, and the site sends these accounts to the gallery before they can ask, so
@@ -381,6 +386,27 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   submission_quota_exhausted: say(limited, "The submission allowance for today (UTC) is used. Nothing was submitted; try again after midnight UTC.", 429),
   gpu_quota_exhausted: say(limited, "The playtest allowance for the last 24 hours is used. Nothing was queued; submit again when the next run frees up.", 429),
   at_entry_limit: say(input, "You already have the most entries this jam takes. Withdraw one on your jam entries page before entering another game.", 409),
+  /* Jams and fests as events (CLI 0.14). Each is said after the publish, so the game is
+     already live in the marketplace when one of these is read: entering is a second step,
+     and none of them takes the game back. */
+  theme_confirmation_required: say(input, "This event only takes games that fit its theme. Check that the game does, then confirm it with --theme-ok.", 409),
+  event_not_open: say(input, "That event is not taking entries. Run opengame jams to see the ones that are.", 409),
+  event_not_found: say(input, "There is no open jam or fest with that name. Run opengame jams to see the ones that are.", 404),
+  event_cross_entry_refused: say(input, "This game is already in another event, and one of the two takes no game entered elsewhere. Withdraw it from the other event first, or enter a different game.", 409),
+  entries_paused: say({ exit: 5, retry: "later" }, "Entries to this event are paused for now. The game stays live in the marketplace. Try again later.", 409),
+  /* An older CLI sending --jam to an event that asks for a theme confirmation cannot send one. */
+  event_client_outdated: say({ exit: 6, retry: "after-fix" }, "This version of the CLI cannot confirm a theme, so it cannot enter this event. Update the CLI and run the command again.", 426),
+  /* The open marketplace's caps (limits.json platform.publish). Checked when the deploy for a
+     new game begins, so a refused game costs no review. Each answer carries limit, used and
+     resetsAt, and the CLI says when the next slot frees. */
+  publish_month_limited: say(limited, "You have published the most new games one account can in 30 days. Nothing was uploaded and no review ran. Updates to a live game and private previews still work.", 429),
+  publish_day_limited: say(limited, "You have published the most new games one account can in 24 hours. Nothing was uploaded and no review ran. Updates to a live game and private previews still work.", 429),
+  live_games_limit: say(input, "This account has the most live games it can hold. Unpublish one to free a place, or write to team@opengame.io to ask for more.", 409),
+  duplicate_build: say(input, "This build is already live on OpenGame. Deploy it as an update to that game instead.", 409),
+  /* Another account's live game, byte for byte (20261216900006): held for the console's
+     Duplicates queue rather than refused, since the uploader may be its real author. */
+  duplicate_held: say({ exit: 3, retry: "later" }, "This build is the same as a game another account has live, so the team checks it before it can be published. You will hear by email either way.", 409),
+  publishing_paused: say({ exit: 3, retry: "later" }, "Publishing is paused for this account. The answer says why and when it lifts. Write to team@opengame.io if you think that is wrong.", 403),
   /* `input`, not `limited`, since 5 Nov 2026: the jam takes a build whose deploy began at or
      after its kickoff, so waiting never makes this release an entry and running the same
      command again is refused again. The fix is a new deploy once the jam opens. */
@@ -533,8 +559,9 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   game_removed: say(input, "This folder is linked to a game that was removed, so it takes no new releases. It shows as Unavailable under Your games on the website.", 409),
   // Waiting is the fix.
   deploy_rate_limited: say(limited, "The hourly deploy allowance is used. Try again later.", 429),
-  /* Five deploys in any 24 hours (platform.deploy.perAccountPerDay, 20261105180200). */
-  deploy_day_limited: say(limited, `You have started ${LIMITS.platform.deploy.perAccountPerDay} deploys in the last 24 hours, the most one account can. Nothing was uploaded. Try again later.`, 429),
+  /* Deploys in any 24 hours (20261105180200). The number is not in the sentence: it is ten until
+     Game Jam #1 closes and five after, and the refusal carries it as `limit` beside `used`. */
+  deploy_day_limited: say(limited, "You have started the most deploys one account can in 24 hours. Nothing was uploaded. Try again later.", 429),
   /* Only a granted large-asset lane has a daily scan allowance since 4 Nov 2026. */
   scan_budget_exhausted: say(limited, "This lane's daily scan allowance is used. Try again tomorrow.", 429),
   // The platform's own daily ceiling on granted large-asset uploads (20261023129200), which
@@ -712,4 +739,11 @@ export interface PlatformErrorBody {
   /** The token a refusal is about, by its public id and name, never its secret. */
   token?: { id: string; name: string };
   requestId?: string;
+  /** On a limit refusal (LIMIT_REFUSAL_CODES): the cap, the count against it, and when the
+   * next slot frees as an ISO instant, or null for a limit that never resets. */
+  limit?: number | null;
+  used?: number | null;
+  resetsAt?: string | null;
+  /** On `duplicate_build`: the live game this build already is. */
+  game?: { title: string; url: string };
 }

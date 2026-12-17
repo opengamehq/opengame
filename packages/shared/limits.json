@@ -1390,6 +1390,21 @@
     "gameFeedbackNote": {
       "min": 1,
       "max": 2000
+    },
+    "eventEntryRemovalMessage": {
+      "min": 1,
+      "max": 600
+    },
+    "accountPublishingPauseReason": {
+      "min": 8,
+      "max": 600
+    },
+    "accountPublishCapRaiseReason": {
+      "min": 8,
+      "max": 600
+    },
+    "prizePayoutNote": {
+      "max": 300
     }
   },
   "studio": {

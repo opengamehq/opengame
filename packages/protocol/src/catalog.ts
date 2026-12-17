@@ -303,6 +303,41 @@ export const gameUpdateDeletedSchema = z.object({ outcome: z.enum(["deleted", "c
 export function gameTakeDownApiPath(gameId: string, act: "unpublish" | "restore"): string {
   return `/api/v1/games/${encodeURIComponent(gameId)}/${act}`;
 }
+/**
+ * Who can find a game once it is live. `public` is on the gallery, the creator's profile and the
+ * jam lists; `unlisted` is playable by anybody with its link and counted like any other game,
+ * and on none of those lists or in search. Private is not a listing: a game that is not
+ * published is private, and Unpublish is what makes a live one so. The choice is the creator's
+ * and is kept across an unpublish, so it can be made on the private preview before the first
+ * publish (20261217180856).
+ */
+export const GAME_LISTINGS = ["public", "unlisted"] as const;
+export type GameListing = (typeof GAME_LISTINGS)[number];
+export const gameListingValueSchema = z.enum(GAME_LISTINGS);
+/** GET reads a game's listing; POST changes it: what `opengame listing` sends. */
+export function gameListingApiPath(gameId: string): string {
+  return `/api/v1/games/${encodeURIComponent(gameId)}/listing`;
+}
+export const gameListingRequestSchema = z.strictObject({ listing: gameListingValueSchema });
+/** What both answer: the creator's choice, and whether the lists show the game now. */
+export const gameListingSchema = z.object({
+  gameId: z.uuid(),
+  publicId: z.string().min(1),
+  /** The creator's choice. */
+  listing: gameListingValueSchema,
+  /** Whether the gallery lists the game at this moment: false while it is unlisted, private, or
+   * held off the lists by OpenGame (a QA game) whatever the choice. */
+  listed: z.boolean(),
+  /** Where the game stands: `published` is live, anything else is private. */
+  visibility: z.string(),
+  /** False for a GET, and for a POST that asked for the listing the game already had. */
+  changed: z.boolean(),
+  /** The address to share: the game's page, which opens for anybody with it either way. */
+  url: z.string(),
+  /** What the listing means for this game, in the website's own words. */
+  message: z.string(),
+});
+export type GameListingAnswer = z.infer<typeof gameListingSchema>;
 /** Delete a game for good: what `opengame delete` sends, with the title typed out. */
 export function gameDeleteApiPath(gameId: string): string {
   return `/api/v1/games/${encodeURIComponent(gameId)}/delete`;

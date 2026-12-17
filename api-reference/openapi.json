@@ -214,6 +214,8 @@
               "restore_incomplete",
               "take_down_unreachable",
               "restore_unverified",
+              "listing_jam_entry",
+              "unlisted_not_in_jam",
               "invalid_details",
               "invalid_models",
               "invalid_related",
@@ -8978,6 +8980,62 @@
           "related",
           "max",
           "url"
+        ],
+        "additionalProperties": false
+      },
+      "GameListing": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "listing": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted"
+            ]
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "publicId",
+          "listing",
+          "listed",
+          "visibility",
+          "changed",
+          "url",
+          "message"
         ],
         "additionalProperties": false
       },
@@ -22473,6 +22531,399 @@
         ]
       }
     },
+    "/api/v1/games/{id}/listing": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "readGameListing",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Read whether a game is public or unlisted",
+        "description": "The creator's choice for who can find the game, and whether the gallery lists it now. `public` is on the gallery, your profile and the jam lists. `unlisted` is playable by anybody with its link, with its plays, visits and every other figure counted as for any game, and on none of those lists or in search engines. Private is not a listing: a game that is not published is private, which `visibility` says. `listed` can be false for a public choice while OpenGame keeps a game off the lists. What `opengame listing` prints. Requires the `read` or `deploy` scope for this game.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game's listing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameListing"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "listing": "public",
+                  "listed": true,
+                  "visibility": "published",
+                  "changed": false,
+                  "url": "https://opengame.io/g/tq7m4x2k9p",
+                  "message": "It is on the gallery and your profile."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential has neither `read` nor `deploy`, or is pinned to another game. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot read this game. Use a token with the read permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account, it is deleted, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not finish the request. `platform_unconfigured`: a fault on OpenGame's side. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/listing' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "setGameListing",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Make a game public or unlisted",
+        "description": "Choose who can find the game, as Visibility on its page in settings does, through the same function. It can be chosen before the first publish, so a game published after it goes live unlisted and is never listed for a moment, and it is kept across an unpublish and a put back. To make a live game private, unpublish it. Refused for a game with a live jam entry, since a jam lists only public games. Each change writes an audit record; a request for the listing the game already has changes nothing and answers `changed: false`. Requires the `submit` scope on this game, since it decides who finds the game; the `deploy` scope makes private previews only. A browser session must send `Origin` set to the OpenGame origin. What `opengame listing public` and `opengame listing unlisted` send, and `opengame publish --unlisted` before it publishes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "listing"
+                ],
+                "properties": {
+                  "listing": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "unlisted"
+                    ],
+                    "description": "`public` puts the game on the gallery and your profile once it is live; `unlisted` keeps it to people with the link.",
+                    "examples": [
+                      "unlisted"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "listing": "unlisted"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved, or already so (`changed: false`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameListing"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "listing": "unlisted",
+                  "listed": false,
+                  "visibility": "published",
+                  "changed": true,
+                  "url": "https://opengame.io/g/tq7m4x2k9p",
+                  "message": "Only people with the link can play it. It is not on the gallery, your profile or a jam list."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the body is not `listing` as `public` or `unlisted`. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send { \"listing\": \"public\" } or { \"listing\": \"unlisted\" }."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, or a browser request came from another site. `words_refused`: this account cannot change its games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot change who can find a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account, it is deleted, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`listing_jam_entry`: the game has a live jam entry, and a jam entry stays public. While the jam takes entries, withdraw the entry and then unlist the game. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "listing_jam_entry",
+                  "message": "Nothing changed. This game is entered in a jam, and a jam entry stays public so the jam’s page can show it. While the jam takes entries, you can withdraw the entry and then unlist the game. After it closes, the entry stays public.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over 1024 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not save the listing, so nothing changed. Try again in a moment. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/listing' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"listing\": \"unlisted\"\n}'"
+          }
+        ]
+      }
+    },
     "/api/v1/games/{id}/details": {
       "get": {
         "tags": [
@@ -28830,7 +29281,7 @@
             }
           },
           "409": {
-            "description": "`withdraw_closed`: the jam has stopped taking entries, so its entries stay as they are. `withdraw_live`: the game is live as this entry, and while the jam runs a live game keeps its place for an account that may not publish outside the jam, so unpublish it first and then withdraw. Nothing changed. `reenter_closed`, `at_entry_limit`, `jam_entry_taken`, `jam_entry_review_open`, `kind_not_in_jam` and `team_not_in_jam` are re-entry's, and are not sent here.",
+            "description": "`withdraw_closed`: the jam has stopped taking entries, so its entries stay as they are. `withdraw_live`: the game is live as this entry, and while the jam runs a live game keeps its place for an account that may not publish outside the jam, so unpublish it first and then withdraw. Nothing changed. `reenter_closed`, `at_entry_limit`, `jam_entry_taken`, `jam_entry_review_open`, `kind_not_in_jam`, `team_not_in_jam` and `unlisted_not_in_jam` are re-entry's, and are not sent here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28995,7 +29446,7 @@
             }
           },
           "409": {
-            "description": "`reenter_closed`: the jam is not taking entries right now. `at_entry_limit`: all of this account's entries are standing. `jam_entry_taken`: a later entry of this game is standing. `jam_entry_review_open`: another deployment is already in review, so this entry's review cannot reopen. `kind_not_in_jam`: the game is now a kind the event does not take: an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so. `team_not_in_jam`: team and admin accounts never enter a jam. Nothing changed. `withdraw_closed` and `withdraw_live` are withdrawal's, and are not sent here.",
+            "description": "`reenter_closed`: the jam is not taking entries right now. `at_entry_limit`: all of this account's entries are standing. `jam_entry_taken`: a later entry of this game is standing. `jam_entry_review_open`: another deployment is already in review, so this entry's review cannot reopen. `kind_not_in_jam`: the game is now a kind the event does not take: an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so. `team_not_in_jam`: team and admin accounts never enter a jam. `unlisted_not_in_jam`: the game is unlisted, and a jam lists only public games. Nothing changed. `withdraw_closed` and `withdraw_live` are withdrawal's, and are not sent here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43855,7 +44306,7 @@
             }
           },
           "409": {
-            "description": "A refusal the message explains: `release_not_ready`, `release_token_revoked`, `release_superseded` (a newer release is already in review or live), `release_publishing`, `review_open_elsewhere`, `qa_destination_game_mismatch` (the game already uses the other destination, including a release its deploy already sent to the usual review), `jam_entry_in_review`, `jam_closed`, `jam_not_open` (the release's deploy began before the jam opened, so deploy again once it opens), `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam` (the release is a kind the event does not take: an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), `team_not_in_jam` (team and admin accounts never enter a jam, so submit without jam answers and the release goes to the gallery), `jam_entry_judged` (the jam has closed and this game's entry is the version being judged, so no other version of it can go live), `submission_destination_mismatch` (`jam: null` for a jam, or, from a CLI before 0.3.4, jam answers for a release its deploy already sent to review, where the message says where the entry is made), `idempotency_conflict`, or `handle_required` (claim a handle at `url`).",
+            "description": "A refusal the message explains: `release_not_ready`, `release_token_revoked`, `release_superseded` (a newer release is already in review or live), `release_publishing`, `review_open_elsewhere`, `qa_destination_game_mismatch` (the game already uses the other destination, including a release its deploy already sent to the usual review), `jam_entry_in_review`, `jam_closed`, `jam_not_open` (the release's deploy began before the jam opened, so deploy again once it opens), `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam` (the release is a kind the event does not take: an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), `team_not_in_jam` (team and admin accounts never enter a jam, so submit without jam answers and the release goes to the gallery), `unlisted_not_in_jam` (the game is unlisted, and a jam lists only public games: make it public first), `jam_entry_judged` (the jam has closed and this game's entry is the version being judged, so no other version of it can go live), `submission_destination_mismatch` (`jam: null` for a jam, or, from a CLI before 0.3.4, jam answers for a release its deploy already sent to review, where the message says where the entry is made), `idempotency_conflict`, or `handle_required` (claim a handle at `url`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -44517,7 +44968,7 @@
             }
           },
           "409": {
-            "description": "A refusal the message explains: `review_pending` (review has not passed it yet, so wait and send it again), `publish_not_possible` (nothing confirmed could put this release live, and the message says why), `jam_answers_required`, `marketplace_closed`, `submission_destination_mismatch` (jam answers for a release the jam is not offered to, `jam: null` for a release already entered in a jam, or another track or sponsors for one entered already), `jam_closed`, `jam_not_open`, `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam`, `team_not_in_jam` (team and admin accounts never enter a jam), `jam_entry_judged`, `jam_entry_in_review`, `certification_replaced` (a newer release replaced this one), `models_locked` (the entry is being judged, so its models stay), `game_removed`, `restore_refused` (the game is off the gallery and cannot go back up from the creator's side yet, so this release was not published; Your games says why), or `legacy_game_words`.",
+            "description": "A refusal the message explains: `review_pending` (review has not passed it yet, so wait and send it again), `publish_not_possible` (nothing confirmed could put this release live, and the message says why), `jam_answers_required`, `marketplace_closed`, `submission_destination_mismatch` (jam answers for a release the jam is not offered to, `jam: null` for a release already entered in a jam, or another track or sponsors for one entered already), `jam_closed`, `jam_not_open`, `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam`, `team_not_in_jam` (team and admin accounts never enter a jam), `unlisted_not_in_jam` (the game is unlisted, and a jam lists only public games), `jam_entry_judged`, `jam_entry_in_review`, `certification_replaced` (a newer release replaced this one), `models_locked` (the entry is being judged, so its models stay), `game_removed`, `restore_refused` (the game is off the gallery and cannot go back up from the creator's side yet, so this release was not published; Your games says why), or `legacy_game_words`.",
             "content": {
               "application/json": {
                 "schema": {

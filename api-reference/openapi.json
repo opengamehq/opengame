@@ -169,6 +169,17 @@
               "jam_not_open",
               "at_entry_limit",
               "gpu_quota_exhausted",
+              "event_not_found",
+              "event_not_open",
+              "theme_confirmation_required",
+              "event_cross_entry_refused",
+              "entries_paused",
+              "event_client_outdated",
+              "publish_month_limited",
+              "publish_day_limited",
+              "live_games_limit",
+              "duplicate_build",
+              "publishing_paused",
               "submission_not_found",
               "review_pending",
               "publish_not_possible",
@@ -3088,6 +3099,51 @@
                 "type": "null"
               }
             ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "entered": {
+                  "type": "boolean"
+                },
+                "entryId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "entered",
+                "entryId",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -3633,6 +3689,1166 @@
           "models",
           "sponsors",
           "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "EventSummary": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "jam",
+              "fest"
+            ]
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "urlName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "open",
+              "judging",
+              "announced"
+            ]
+          },
+          "acceptingEntries": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "endsAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "winnersBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "brief": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "brief"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requiresThemeConfirmation": {
+            "type": "boolean"
+          },
+          "prizePoolCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prizes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "rank": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "amountCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "rank",
+                    "label",
+                    "amountCents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "awards": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "blurb": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "prizeCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "measure": {
+                      "type": "string",
+                      "enum": [
+                        "judged",
+                        "plays",
+                        "x_views",
+                        "showcase_video"
+                      ]
+                    },
+                    "hashtags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "blurb",
+                    "prizeCents",
+                    "measure",
+                    "hashtags"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prizesPerPerson": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entriesPerCreator": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entriesUsed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entriesLeft": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entered": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "gameId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "gameId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "allowsCrossEntry": {
+            "type": "boolean"
+          },
+          "entryKinds": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "game",
+                    "world",
+                    "decomp",
+                    "mod"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "rulesUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "theme",
+                    "sponsor",
+                    "award"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "judges": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "standing",
+                        "guest"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "handle",
+                    "displayName",
+                    "role"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "number",
+          "name",
+          "urlName",
+          "phase",
+          "acceptingEntries",
+          "startsAt",
+          "endsAt",
+          "winnersBy",
+          "theme",
+          "requiresThemeConfirmation",
+          "prizePoolCents",
+          "prizes",
+          "awards",
+          "prizesPerPerson",
+          "entriesPerCreator",
+          "entriesUsed",
+          "entriesLeft",
+          "entered",
+          "allowsCrossEntry",
+          "entryKinds",
+          "url",
+          "rulesUrl",
+          "tracks",
+          "judges"
+        ],
+        "additionalProperties": false
+      },
+      "EventTeaser": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "jam",
+              "fest"
+            ]
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startsAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "phase": {
+            "type": "string",
+            "const": "teaser"
+          }
+        },
+        "required": [
+          "kind",
+          "number",
+          "name",
+          "startsAt",
+          "phase"
+        ],
+        "additionalProperties": false
+      },
+      "GameEventEntry": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entryId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entered": {
+            "type": "boolean"
+          },
+          "event": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "endsAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rulesUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "endsAt",
+              "rulesUrl"
+            ],
+            "additionalProperties": false
+          },
+          "entriesUsed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entriesPerCreator": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "entryId",
+          "entered",
+          "event",
+          "entriesUsed",
+          "entriesPerCreator",
+          "url",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "AccountLimits": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "publish_month",
+                    "publish_day",
+                    "live_games",
+                    "deploy_day",
+                    "deploy_hour",
+                    "reviews_day",
+                    "gpu_day",
+                    "storage_bytes",
+                    "github_imports"
+                  ]
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "used": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "left": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "resetsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "exempt": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "limit",
+                "used",
+                "left",
+                "resetsAt",
+                "exempt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "liftsAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "liftsAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "apiVersion",
+          "items",
+          "paused"
+        ],
+        "additionalProperties": false
+      },
+      "GameEventChoices": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "jam",
+                        "fest"
+                      ]
+                    },
+                    "number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "urlName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "phase": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "judging",
+                        "announced"
+                      ]
+                    },
+                    "acceptingEntries": {
+                      "type": "boolean"
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "winnersBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "theme": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "brief": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "brief"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "requiresThemeConfirmation": {
+                      "type": "boolean"
+                    },
+                    "prizePoolCents": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "prizes": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "amountCents": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "rank",
+                              "label",
+                              "amountCents"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "awards": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "blurb": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "prizeCents": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "measure": {
+                                "type": "string",
+                                "enum": [
+                                  "judged",
+                                  "plays",
+                                  "x_views",
+                                  "showcase_video"
+                                ]
+                              },
+                              "hashtags": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "blurb",
+                              "prizeCents",
+                              "measure",
+                              "hashtags"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "prizesPerPerson": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "entriesPerCreator": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "entriesUsed": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "entriesLeft": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "entered": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "gameId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "gameId",
+                          "title"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "allowsCrossEntry": {
+                      "type": "boolean"
+                    },
+                    "entryKinds": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "game",
+                              "world",
+                              "decomp",
+                              "mod"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "rulesUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "theme",
+                              "sponsor",
+                              "award"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "judges": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "handle": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "standing",
+                                  "guest"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "handle",
+                              "displayName",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "kind",
+                    "number",
+                    "name",
+                    "urlName",
+                    "phase",
+                    "acceptingEntries",
+                    "startsAt",
+                    "endsAt",
+                    "winnersBy",
+                    "theme",
+                    "requiresThemeConfirmation",
+                    "prizePoolCents",
+                    "prizes",
+                    "awards",
+                    "prizesPerPerson",
+                    "entriesPerCreator",
+                    "entriesUsed",
+                    "entriesLeft",
+                    "entered",
+                    "allowsCrossEntry",
+                    "entryKinds",
+                    "url",
+                    "rulesUrl",
+                    "tracks",
+                    "judges"
+                  ],
+                  "additionalProperties": false
+                },
+                "pickable": {
+                  "type": "boolean"
+                },
+                "refusal": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "at_entry_limit",
+                        "event_cross_entry_refused",
+                        "barred",
+                        "entries_paused",
+                        "event_not_open",
+                        "kind_not_in_jam"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "entriesUsed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "entriesLeft": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "enteredEntryId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "graceUntil": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "receivedAt": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "event",
+                "pickable",
+                "refusal",
+                "entriesUsed",
+                "entriesLeft",
+                "enteredEntryId",
+                "graceUntil",
+                "receivedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "choices"
         ],
         "additionalProperties": false
       },
@@ -6175,6 +7391,51 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slug": {
+                          "type": "string"
+                        },
+                        "entered": {
+                          "type": "boolean"
+                        },
+                        "entryId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "code": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "slug",
+                        "entered",
+                        "entryId",
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -14051,7 +15312,7 @@
                       "max": 2,
                       "remaining": 1,
                       "jamSlug": "global-ai-game-jam-2026",
-                      "jamName": "Game Jam #1"
+                      "jamName": "OpenGame Jam #1"
                     }
                   },
                   "package": null,
@@ -14342,7 +15603,7 @@
                       "max": 2,
                       "remaining": 1,
                       "jamSlug": "global-ai-game-jam-2026",
-                      "jamName": "Game Jam #1"
+                      "jamName": "OpenGame Jam #1"
                     }
                   }
                 }
@@ -14910,7 +16171,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: this key was already used for a different request, so send a new one. `game_removed`: the game was removed and takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in the jam a decomp or a mod, so withdraw the entry first. `handle_required`: claim a handle at `url`, then send it again. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: this key was already used for a different request, so send a new one. `game_removed`: the game was removed and takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`, then send it again. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14978,6 +16239,9 @@
                   "error": "deploy_rate_limited",
                   "message": "The hourly deploy allowance is used. The next one frees up in about 38 minutes.",
                   "retry": "later",
+                  "limit": 30,
+                  "used": 30,
+                  "resetsAt": "2027-01-12T19:30:00.000Z",
                   "retryAfterSeconds": 2280
                 }
               }
@@ -15204,7 +16468,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: the key was used for a different request, or for a ZIP deploy. Use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in the jam a decomp or a mod, so withdraw the entry first. `handle_required`: claim a handle at `url`. `upload_attempts_exhausted`, `upload_size_mismatch` or `build_conflict` from the first page: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: the key was used for a different request, or for a ZIP deploy. Use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`. `upload_attempts_exhausted`, `upload_size_mismatch` or `build_conflict` from the first page: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17409,7 +18673,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in the jam a decomp or a mod, so withdraw the entry first. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17752,7 +19016,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in the jam a decomp or a mod, so withdraw the entry first. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20067,7 +21331,7 @@
                       "certifiedAt": "2026-10-21T14:41:05Z",
                       "jam": {
                         "slug": "global-ai-game-jam-2026",
-                        "name": "Game Jam #1",
+                        "name": "OpenGame Jam #1",
                         "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
                         "tracks": [
                           {
@@ -27731,7 +28995,7 @@
             }
           },
           "409": {
-            "description": "`reenter_closed`: the jam is not taking entries right now. `at_entry_limit`: all of this account's entries are standing. `jam_entry_taken`: a later entry of this game is standing. `jam_entry_review_open`: another deployment is already in review, so this entry's review cannot reopen. `kind_not_in_jam`: the game is now a decomp or a mod. `team_not_in_jam`: team and admin accounts never enter a jam. Nothing changed. `withdraw_closed` and `withdraw_live` are withdrawal's, and are not sent here.",
+            "description": "`reenter_closed`: the jam is not taking entries right now. `at_entry_limit`: all of this account's entries are standing. `jam_entry_taken`: a later entry of this game is standing. `jam_entry_review_open`: another deployment is already in review, so this entry's review cannot reopen. `kind_not_in_jam`: the game is now a kind the event does not take: an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so. `team_not_in_jam`: team and admin accounts never enter a jam. Nothing changed. `withdraw_closed` and `withdraw_live` are withdrawal's, and are not sent here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35642,6 +36906,9 @@
                   "error": "deploy_rate_limited",
                   "message": "The hourly deploy allowance is used. The next one frees up in about 38 minutes.",
                   "retry": "later",
+                  "limit": 30,
+                  "used": 30,
+                  "resetsAt": "2027-01-12T19:30:00.000Z",
                   "retryAfterSeconds": 2280
                 }
               }
@@ -42435,7 +43702,7 @@
                     "certifiedAt": "2026-10-21T14:41:05Z",
                     "jam": {
                       "slug": "global-ai-game-jam-2026",
-                      "name": "Game Jam #1",
+                      "name": "OpenGame Jam #1",
                       "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
                       "tracks": [
                         {
@@ -42499,7 +43766,7 @@
                     "certifiedAt": null,
                     "jam": {
                       "slug": "global-ai-game-jam-2026",
-                      "name": "Game Jam #1",
+                      "name": "OpenGame Jam #1",
                       "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
                       "tracks": [
                         {
@@ -42588,7 +43855,7 @@
             }
           },
           "409": {
-            "description": "A refusal the message explains: `release_not_ready`, `release_token_revoked`, `release_superseded` (a newer release is already in review or live), `release_publishing`, `review_open_elsewhere`, `qa_destination_game_mismatch` (the game already uses the other destination, including a release its deploy already sent to the usual review), `jam_entry_in_review`, `jam_closed`, `jam_not_open` (the release's deploy began before the jam opened, so deploy again once it opens), `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam` (the jam takes games and worlds, and this release is a decomp or a mod), `team_not_in_jam` (team and admin accounts never enter a jam, so submit without jam answers and the release goes to the gallery), `jam_entry_judged` (the jam has closed and this game's entry is the version being judged, so no other version of it can go live), `submission_destination_mismatch` (`jam: null` for a jam, or, from a CLI before 0.3.4, jam answers for a release its deploy already sent to review, where the message says where the entry is made), `idempotency_conflict`, or `handle_required` (claim a handle at `url`).",
+            "description": "A refusal the message explains: `release_not_ready`, `release_token_revoked`, `release_superseded` (a newer release is already in review or live), `release_publishing`, `review_open_elsewhere`, `qa_destination_game_mismatch` (the game already uses the other destination, including a release its deploy already sent to the usual review), `jam_entry_in_review`, `jam_closed`, `jam_not_open` (the release's deploy began before the jam opened, so deploy again once it opens), `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam` (the release is a kind the event does not take: an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), `team_not_in_jam` (team and admin accounts never enter a jam, so submit without jam answers and the release goes to the gallery), `jam_entry_judged` (the jam has closed and this game's entry is the version being judged, so no other version of it can go live), `submission_destination_mismatch` (`jam: null` for a jam, or, from a CLI before 0.3.4, jam answers for a release its deploy already sent to review, where the message says where the entry is made), `idempotency_conflict`, or `handle_required` (claim a handle at `url`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -42626,6 +43893,21 @@
                 "example": {
                   "error": "content_type",
                   "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "`event_client_outdated`: the jam answers name an open jam or fest, which only a CLI that knows events can enter, as a second step after the publish. Update the CLI with `npm i -g @opengamehq/cli` and run the command again; the message names the event. Nothing was submitted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_client_outdated",
+                  "message": "This version of the CLI cannot confirm a theme, so it cannot enter Puzzle Fest. Update it and run this again.",
+                  "retry": "after-fix"
                 }
               }
             }
@@ -42754,7 +44036,7 @@
                     "certifiedAt": "2026-10-21T14:41:05Z",
                     "jam": {
                       "slug": "global-ai-game-jam-2026",
-                      "name": "Game Jam #1",
+                      "name": "OpenGame Jam #1",
                       "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
                       "tracks": [
                         {
@@ -43146,7 +44428,7 @@
                     "certifiedAt": "2026-10-21T14:41:05Z",
                     "jam": {
                       "slug": "global-ai-game-jam-2026",
-                      "name": "Game Jam #1",
+                      "name": "OpenGame Jam #1",
                       "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
                       "tracks": [
                         {
@@ -43349,11 +44631,11 @@
             "browserSession": []
           }
         ],
-        "summary": "List open jams",
-        "description": "Any creator token or browser session can call this; no scope is needed. Returns up to 10 jams that are upcoming, open or judging, newest start first, with only the tracks they offer, and where a new submission goes.",
+        "summary": "List jams and fests",
+        "description": "Any creator token or browser session can call this; no scope is needed. `events` lists every jam and fest that has opened, open ones first and closing soonest first, then those being judged, then those with winners, each with what this account has entered. `teasers` lists events in their teaser week by kind, number, name and start, and nothing else. An event that has not reached its teaser week is in neither. `jams` and `submissionDestination` are the answer CLIs before 0.14 read, kept as they were.",
         "responses": {
           "200": {
-            "description": "Jams open or about to open, and the submission destination.",
+            "description": "Jams and fests that have opened, the ones about to, and the older fields.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43361,7 +44643,9 @@
                   "required": [
                     "apiVersion",
                     "jams",
-                    "submissionDestination"
+                    "submissionDestination",
+                    "events",
+                    "teasers"
                   ],
                   "properties": {
                     "apiVersion": {
@@ -43375,6 +44659,19 @@
                       "maxItems": 10,
                       "items": {
                         "$ref": "#/components/schemas/JamSummary"
+                      },
+                      "description": "Jam #1's shape, for CLIs before 0.14. Read `events` instead."
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EventSummary"
+                      }
+                    },
+                    "teasers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EventTeaser"
                       }
                     },
                     "submissionDestination": {
@@ -43421,7 +44718,7 @@
                   "jams": [
                     {
                       "slug": "global-ai-game-jam-2026",
-                      "name": "Game Jam #1",
+                      "name": "OpenGame Jam #1",
                       "state": "open",
                       "acceptingEntries": true,
                       "startsAt": "2026-11-18T05:00:00.000Z",
@@ -43444,8 +44741,105 @@
                   "submissionDestination": {
                     "kind": "jam",
                     "slug": "global-ai-game-jam-2026",
-                    "name": "Game Jam #1"
-                  }
+                    "name": "OpenGame Jam #1"
+                  },
+                  "events": [
+                    {
+                      "key": "night",
+                      "kind": "fest",
+                      "number": 3,
+                      "name": "Night Fest",
+                      "urlName": "night",
+                      "phase": "open",
+                      "acceptingEntries": true,
+                      "startsAt": "2027-03-01T17:00:00.000Z",
+                      "endsAt": "2027-03-29T16:00:00.000Z",
+                      "winnersBy": "2027-04-12T16:00:00.000Z",
+                      "theme": {
+                        "title": "Night scenes",
+                        "brief": "Every scene happens at night. Any genre."
+                      },
+                      "requiresThemeConfirmation": true,
+                      "prizePoolCents": 1150000,
+                      "prizes": [
+                        {
+                          "rank": 1,
+                          "label": "1st",
+                          "amountCents": 300000
+                        },
+                        {
+                          "rank": 2,
+                          "label": "2nd",
+                          "amountCents": 250000
+                        },
+                        {
+                          "rank": 3,
+                          "label": "3rd",
+                          "amountCents": 200000
+                        },
+                        {
+                          "rank": 4,
+                          "label": "4th",
+                          "amountCents": 150000
+                        },
+                        {
+                          "rank": 5,
+                          "label": "5th",
+                          "amountCents": 100000
+                        }
+                      ],
+                      "awards": [
+                        {
+                          "key": "most-played",
+                          "name": "Most played",
+                          "blurb": "The entry with the most plays from the open to the close.",
+                          "prizeCents": 50000,
+                          "measure": "plays",
+                          "hashtags": []
+                        }
+                      ],
+                      "prizesPerPerson": 1,
+                      "entriesPerCreator": 2,
+                      "entriesUsed": 1,
+                      "entriesLeft": 1,
+                      "entered": [
+                        {
+                          "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                          "title": "Echo Lap"
+                        }
+                      ],
+                      "allowsCrossEntry": false,
+                      "entryKinds": [
+                        "game",
+                        "world"
+                      ],
+                      "url": "https://opengame.io/fest/night",
+                      "rulesUrl": "https://opengame.io/fest/night/rules",
+                      "tracks": [
+                        {
+                          "key": "most-played",
+                          "name": "Most played",
+                          "kind": "award"
+                        }
+                      ],
+                      "judges": [
+                        {
+                          "handle": "fate",
+                          "displayName": "Fate",
+                          "role": "standing"
+                        }
+                      ]
+                    }
+                  ],
+                  "teasers": [
+                    {
+                      "kind": "fest",
+                      "number": 4,
+                      "name": "Spring Fest",
+                      "startsAt": "2027-03-29T16:00:00.000Z",
+                      "phase": "teaser"
+                    }
+                  ]
                 }
               }
             }
@@ -43611,7 +45005,7 @@
                     "formVersion": 1,
                     "jam": {
                       "slug": "global-ai-game-jam-2026",
-                      "name": "Game Jam #1",
+                      "name": "OpenGame Jam #1",
                       "state": "open",
                       "acceptingEntries": true,
                       "startsAt": "2026-11-18T05:00:00.000Z",
@@ -43810,6 +45204,1117 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/jams/global-ai-game-jam-2026/form' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
+    "/api/v1/jams/{slug}": {
+      "get": {
+        "tags": [
+          "Jams"
+        ],
+        "operationId": "readEvent",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Read one jam or fest",
+        "description": "One event that has opened, with its theme, every prize and award, its rules address and this account's entries in it. Any creator token or browser session can call this; no scope is needed. An event in its teaser week, one not yet scheduled and a name nobody has all answer the same `event_not_found`. What `opengame jams <key>` prints.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The event, as `--jam` takes it: its descriptive name, or kind and number (`fest-3`, `jam-1`).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$|^[a-z0-9]$",
+              "examples": [
+                "night"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "apiVersion",
+                    "event"
+                  ],
+                  "properties": {
+                    "apiVersion": {
+                      "type": "string",
+                      "examples": [
+                        "1"
+                      ]
+                    },
+                    "event": {
+                      "$ref": "#/components/schemas/EventSummary"
+                    }
+                  }
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "event": {
+                    "key": "night",
+                    "kind": "fest",
+                    "number": 3,
+                    "name": "Night Fest",
+                    "urlName": "night",
+                    "phase": "open",
+                    "acceptingEntries": true,
+                    "startsAt": "2027-03-01T17:00:00.000Z",
+                    "endsAt": "2027-03-29T16:00:00.000Z",
+                    "winnersBy": "2027-04-12T16:00:00.000Z",
+                    "theme": {
+                      "title": "Night scenes",
+                      "brief": "Every scene happens at night. Any genre."
+                    },
+                    "requiresThemeConfirmation": true,
+                    "prizePoolCents": 1150000,
+                    "prizes": [
+                      {
+                        "rank": 1,
+                        "label": "1st",
+                        "amountCents": 300000
+                      },
+                      {
+                        "rank": 2,
+                        "label": "2nd",
+                        "amountCents": 250000
+                      },
+                      {
+                        "rank": 3,
+                        "label": "3rd",
+                        "amountCents": 200000
+                      },
+                      {
+                        "rank": 4,
+                        "label": "4th",
+                        "amountCents": 150000
+                      },
+                      {
+                        "rank": 5,
+                        "label": "5th",
+                        "amountCents": 100000
+                      }
+                    ],
+                    "awards": [
+                      {
+                        "key": "most-played",
+                        "name": "Most played",
+                        "blurb": "The entry with the most plays from the open to the close.",
+                        "prizeCents": 50000,
+                        "measure": "plays",
+                        "hashtags": []
+                      }
+                    ],
+                    "prizesPerPerson": 1,
+                    "entriesPerCreator": 2,
+                    "entriesUsed": 1,
+                    "entriesLeft": 1,
+                    "entered": [
+                      {
+                        "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                        "title": "Echo Lap"
+                      }
+                    ],
+                    "allowsCrossEntry": false,
+                    "entryKinds": [
+                      "game",
+                      "world"
+                    ],
+                    "url": "https://opengame.io/fest/night",
+                    "rulesUrl": "https://opengame.io/fest/night/rules",
+                    "tracks": [
+                      {
+                        "key": "most-played",
+                        "name": "Most played",
+                        "kind": "award"
+                      }
+                    ],
+                    "judges": [
+                      {
+                        "handle": "fate",
+                        "displayName": "Fate",
+                        "role": "standing"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_member",
+                  "message": "This account does not have platform access. Sign in with the account you use on OpenGame.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`event_not_found`: no jam or fest that has opened answers to this key. Run `opengame jams` to see the ones that have. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_found",
+                  "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable` or `platform_unconfigured`. Retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/jams/night' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
+    "/api/v1/account/limits": {
+      "get": {
+        "tags": [
+          "Limits"
+        ],
+        "operationId": "readAccountLimits",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Read every cap this account meets",
+        "description": "Each cap with its limit, what the account used, what is left, and when the next slot frees (`resetsAt`, an ISO instant; null for a cap that never resets). A rolling window frees when its oldest counted action leaves it; a UTC day resets at midnight UTC. `exempt` is true when the account holds a capability that lifts the cap. `paused` is set while publishing is paused for this account, with the reason. Any creator token or browser session can call this; no scope is needed. The CLI prints the new-games line from it after a publish.",
+        "responses": {
+          "200": {
+            "description": "The caps.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLimits"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "items": [
+                    {
+                      "key": "publish_month",
+                      "limit": 10,
+                      "used": 3,
+                      "left": 7,
+                      "resetsAt": "2027-01-14T17:12:00.000Z",
+                      "exempt": false
+                    },
+                    {
+                      "key": "publish_day",
+                      "limit": 5,
+                      "used": 1,
+                      "left": 4,
+                      "resetsAt": "2027-01-12T22:04:00.000Z",
+                      "exempt": false
+                    },
+                    {
+                      "key": "live_games",
+                      "limit": 50,
+                      "used": 4,
+                      "left": 46,
+                      "resetsAt": null,
+                      "exempt": false
+                    },
+                    {
+                      "key": "deploy_day",
+                      "limit": 5,
+                      "used": 2,
+                      "left": 3,
+                      "resetsAt": "2027-01-12T19:30:00.000Z",
+                      "exempt": false
+                    }
+                  ],
+                  "paused": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_member",
+                  "message": "This account does not have platform access. Sign in with the account you use on OpenGame.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_found",
+                  "message": "Not found."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable` or `platform_unconfigured`. Retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/account/limits' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
+    "/api/v1/games/{id}/events": {
+      "get": {
+        "tags": [
+          "Jams"
+        ],
+        "operationId": "listGameEvents",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "List the events a game could go into",
+        "description": "Every jam and fest this game could be entered in now, for its creator: open events, and an event that has closed but can still take this build because it reached OpenGame before the close (`graceUntil`). Each says whether it can be picked and, when it cannot, why (`at_entry_limit`, `event_cross_entry_refused`, `barred`, `entries_paused`). Requires the `submit` scope on this game. What `opengame deploy --publish` asks about after a publish.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The choices, closing soonest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameEventChoices"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "choices": [
+                    {
+                      "event": {
+                        "key": "night",
+                        "kind": "fest",
+                        "number": 3,
+                        "name": "Night Fest",
+                        "urlName": "night",
+                        "phase": "open",
+                        "acceptingEntries": true,
+                        "startsAt": "2027-03-01T17:00:00.000Z",
+                        "endsAt": "2027-03-29T16:00:00.000Z",
+                        "winnersBy": "2027-04-12T16:00:00.000Z",
+                        "theme": {
+                          "title": "Night scenes",
+                          "brief": "Every scene happens at night. Any genre."
+                        },
+                        "requiresThemeConfirmation": true,
+                        "prizePoolCents": 1150000,
+                        "prizes": [
+                          {
+                            "rank": 1,
+                            "label": "1st",
+                            "amountCents": 300000
+                          },
+                          {
+                            "rank": 2,
+                            "label": "2nd",
+                            "amountCents": 250000
+                          },
+                          {
+                            "rank": 3,
+                            "label": "3rd",
+                            "amountCents": 200000
+                          },
+                          {
+                            "rank": 4,
+                            "label": "4th",
+                            "amountCents": 150000
+                          },
+                          {
+                            "rank": 5,
+                            "label": "5th",
+                            "amountCents": 100000
+                          }
+                        ],
+                        "awards": [
+                          {
+                            "key": "most-played",
+                            "name": "Most played",
+                            "blurb": "The entry with the most plays from the open to the close.",
+                            "prizeCents": 50000,
+                            "measure": "plays",
+                            "hashtags": []
+                          }
+                        ],
+                        "prizesPerPerson": 1,
+                        "entriesPerCreator": 2,
+                        "entriesUsed": 1,
+                        "entriesLeft": 1,
+                        "entered": [
+                          {
+                            "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                            "title": "Echo Lap"
+                          }
+                        ],
+                        "allowsCrossEntry": false,
+                        "entryKinds": [
+                          "game",
+                          "world"
+                        ],
+                        "url": "https://opengame.io/fest/night",
+                        "rulesUrl": "https://opengame.io/fest/night/rules",
+                        "tracks": [
+                          {
+                            "key": "most-played",
+                            "name": "Most played",
+                            "kind": "award"
+                          }
+                        ],
+                        "judges": [
+                          {
+                            "handle": "fate",
+                            "displayName": "Fate",
+                            "role": "standing"
+                          }
+                        ]
+                      },
+                      "pickable": true,
+                      "refusal": null,
+                      "entriesUsed": 1,
+                      "entriesLeft": 1,
+                      "enteredEntryId": null,
+                      "graceUntil": null,
+                      "receivedAt": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot enter or withdraw a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable` or `platform_unconfigured`. Retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/events' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
+    "/api/v1/games/{id}/events/{key}": {
+      "post": {
+        "tags": [
+          "Jams"
+        ],
+        "operationId": "enterGameInEvent",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Enter a game in a jam or fest",
+        "description": "Enter this live game in one open event. An event with a theme takes the creator's word that the game fits it: send `themeConfirmed: true`. Refused when the event is not open, its entries are paused, the account has used its entries, the game is in another event and either event takes no game entered elsewhere, or the account is a team or admin account. The game stays live in the marketplace whatever the answer. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "The event, as `--jam` takes it: its descriptive name, or kind and number (`fest-3`, `jam-1`). Take it from `key` in `GET /api/v1/jams`.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$|^[a-z0-9]$",
+              "examples": [
+                "night"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "themeConfirmed": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "The creator checked that the game fits the event's theme. Required as `true` by an event with a theme."
+                  }
+                }
+              },
+              "example": {
+                "themeConfirmed": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameEventEntry"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
+                  "entered": true,
+                  "event": {
+                    "key": "night",
+                    "name": "Night Fest",
+                    "endsAt": "2027-03-29T16:00:00.000Z",
+                    "rulesUrl": "https://opengame.io/fest/night/rules"
+                  },
+                  "entriesUsed": 2,
+                  "entriesPerCreator": 2,
+                  "url": "https://opengame.io/fest/night",
+                  "message": "Entered in Night Fest. 2 of 2 entries used. Rules: https://opengame.io/fest/night/rules"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: `themeConfirmed` is not true or false.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send themeConfirmed as true or false."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, or a browser request came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot enter or withdraw a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`event_not_found`: no jam or fest that has opened answers to this key. `game_not_found`: no game with this UUID or public ID is in your account. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_found",
+                  "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over 4,096 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable` or `platform_unconfigured`. Retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/events/night' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"themeConfirmed\": true\n}'"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Jams"
+        ],
+        "operationId": "withdrawGameFromEvent",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Withdraw a game from a jam or fest",
+        "description": "Take this game's entry out of one event while it is open. The game stays live in the marketplace, and the entry's place is free for another game. Requires the `submit` scope on this game. A banned tester or staff member can still withdraw, as every take-down allows. No body.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "The event, as `--jam` takes it: its descriptive name, or kind and number (`fest-3`, `jam-1`). Take it from `key` in `GET /api/v1/jams`.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$|^[a-z0-9]$",
+              "examples": [
+                "night"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Withdrawn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameEventEntry"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "entryId": "7a2f5c8e-1d4b-4f93-b6e0-2c8a5d1f9e37",
+                  "entered": false,
+                  "event": {
+                    "key": "night",
+                    "name": "Night Fest",
+                    "endsAt": "2027-03-29T16:00:00.000Z",
+                    "rulesUrl": "https://opengame.io/fest/night/rules"
+                  },
+                  "entriesUsed": 1,
+                  "entriesPerCreator": 2,
+                  "url": "https://opengame.io/fest/night",
+                  "message": "Withdrew the game from Night Fest. It stays live in the marketplace. 1 of 2 entries used."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: not sent, since withdrawing reads no body. Listed because entering and withdrawing share one handler, and entering does.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send themeConfirmed as true or false."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, or a browser request came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot enter or withdraw a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`event_not_found`: no jam or fest that has opened answers to this key. `jam_entry_not_found`: the game is not entered in it. `game_not_found`: no game with this UUID or public ID is in your account. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_found",
+                  "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over 4,096 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable` or `platform_unconfigured`. Retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request DELETE \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/events/night' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
           }
         ]
       }

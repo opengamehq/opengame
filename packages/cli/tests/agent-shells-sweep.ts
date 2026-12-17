@@ -38,6 +38,7 @@ export const RUNS: Record<string, string[][]> = {
   // Without --yes an agent is refused before anything is sent; with it, the stand-in's 404 ends it.
   rollback: [["rollback", releaseId], ["rollback", releaseId, "--game", "abc123", "--yes"]],
   // The same two shapes: refused without --yes before anything is sent, then the stand-in's 404.
+  listing: [["listing"], ["listing", "unlisted", "--game", "abc123"]],
   unpublish: [["unpublish", "{root}"], ["unpublish", "{root}", "--game", "abc123", "--yes"]],
   restore: [["restore", "{root}"], ["restore", "{root}", "--game", "abc123", "--yes"]],
   details: [["details", "{root}"], ["details", "{root}", "--game", "abc123", "--title", "Night shift"]],

@@ -43,7 +43,7 @@ export type ClientUsageClient = typeof CLIENT_USAGE_CLIENTS[number];
  * subcommands that change what it does. `other` is what anything else is kept as. */
 export const CLI_USAGE_COMMANDS = [
   "deploy", "status", "publish", "submit", "login", "logout", "whoami", "limits", "games",
-  "deployments", "releases", "rollback", "unpublish", "restore", "delete", "details", "handle",
+  "deployments", "releases", "rollback", "unpublish", "restore", "delete", "details", "handle", "listing",
   "jam:withdraw", "jam:reenter", "achievements", "achievements:retire", "stats", "link", "open",
   "pull", "upgrade", "jams",
   /* Game page media (2 Dec 2026). `media check` reads files on the machine and asks nothing,

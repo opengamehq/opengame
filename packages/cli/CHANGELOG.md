@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.31
+
+- `opengame listing` prints whether a game is public or unlisted, and
+  `opengame listing public` or `opengame listing unlisted` changes it. An
+  unlisted game is playable by anybody with its link, and its plays and
+  visits count as usual, but it is on no gallery, profile or jam list, and
+  not in search. A game is private until you publish it, and
+  `opengame unpublish` still makes a live one private.
+- `opengame publish --unlisted`, and `opengame deploy --publish --unlisted`,
+  publish a game unlisted, so it is never listed for a moment. A jam lists
+  only public games, so `--unlisted` beside a jam flag is refused.
+
 ## 0.13.30
 
 - Around a jam's close, a deploy that began before entries closed and then

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "ca5283118e8ccc2814e81f9e804116b6d8fdb39f"
+    "commit": "e9d2a26df440f75073fededa713ec3eada0c3cc9"
   },
-  "digest": "69a1b53d2e21c4741a9b9ad085c144d0eadcb90ab529f15f7e61b398cc760a48",
+  "digest": "a1e674eca58a7549087dc21ce3461534e506933ee6d0528cb23780bcb5e3778d",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -2470,8 +2470,8 @@
     },
     {
       "path": "packages/preflight/src/index.ts",
-      "bytes": 247505,
-      "sha256": "cd99297919b2a14a03362095c48748ca75e215d704334ccdbc287ba6d18fa567",
+      "bytes": 247556,
+      "sha256": "88e1abb524e797ee2b1eabdc6c5fc194ca22d7fafcac97c8fb41cae727879b91",
       "executable": false
     },
     {
@@ -11291,7 +11291,7 @@
     {
       "path": "templates/playcanvas/package.json",
       "bytes": 351,
-      "sha256": "f7a44590ba6655c461dabd1cefe988178ef0be3ad7bbdad5c60cdd4bac04150c",
+      "sha256": "4090d4943ef703872b2cd9f00693c6cdf50ac948df74659e8f9a8c7c07380f10",
       "executable": false
     },
     {

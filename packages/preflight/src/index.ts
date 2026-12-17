@@ -1549,6 +1549,7 @@ function findCredentials(
   blocking: { label: string; re: RegExp }[],
   weak: { label: string; re: RegExp }[],
 ): Finding[] {
+  if (!blocking.length && !weak.length) return [];
   text = text.replace(/\0/g, "");
   const lineAt = lineLocator(text);
   const out: Finding[] = [];

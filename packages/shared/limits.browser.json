@@ -1887,8 +1887,8 @@
       "fpsMin": 24,
       "fpsMax": 60,
       "secondsMin": 5,
-      "secondsMax": 60,
-      "bytesMax": 104857600,
+      "secondsMax": 120,
+      "bytesMax": 209715200,
       "containers": [
         "mp4",
         "mov",
@@ -1909,7 +1909,7 @@
     "recording": {
       "longEdgeMin": 1920,
       "shortEdgeMin": 1080,
-      "secondsMax": 60
+      "secondsMax": 120
     },
     "hover": {
       "secondsMin": 3,

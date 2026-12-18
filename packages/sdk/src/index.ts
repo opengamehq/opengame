@@ -1,5 +1,6 @@
 import { Achievements } from './achievements.js';
 import { discard, readJson } from './response.js';
+import { onPageGameDomain } from './game-domain.js';
 import { runtimeHealth, type RuntimePolicy } from './runtime-health.js';
 export type { Achievement, AchievementUnlock, AchievementResult } from './achievements.js';
 import { installed, install } from './installation.js';
@@ -745,7 +746,7 @@ class Client {
     void (async () => {
       try {
         const signal = AbortSignal.timeout(__SDK_CONFIG__.eventTimeoutMs);
-        const response = await fetch(new URL('/v1/events', __SDK_CONFIG__.eventsApiOrigin), {
+        const response = await fetch(new URL('/v1/events', onPageGameDomain(__SDK_CONFIG__.eventsApiOrigin)), {
           method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true,
           signal, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ events: batch }),
         });

@@ -1,4 +1,5 @@
 import { discard, readJson } from './response.js';
+import { onPageGameDomain } from './game-domain.js';
 
 export type Achievement = { achievementId: string; title: string; description: string; unlocked: boolean; unlockedAt: string | null; source: 'game_reported' };
 export type AchievementUnlock = { achievementId: string; unlocked: true; firstUnlock: boolean; unlockedAt: string; source: 'game_reported' };
@@ -31,7 +32,7 @@ export class Achievements {
     };
     try {
       const signal = AbortSignal.timeout(__SDK_CONFIG__.eventTimeoutMs);
-      const response = await fetch(new URL('/v1/achievements', __SDK_CONFIG__.eventsApiOrigin), {
+      const response = await fetch(new URL('/v1/achievements', onPageGameDomain(__SDK_CONFIG__.eventsApiOrigin)), {
         method: id === undefined ? 'GET' : 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
         signal, headers: { Authorization: `Bearer ${session.token}`, ...(id ? { 'Content-Type': 'application/json' } : {}) },
         ...(id ? { body: JSON.stringify({ achievement: id }) } : {}),

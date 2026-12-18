@@ -2,6 +2,7 @@ import { classifyGameScore, isReservedScoreLabel, validateScoreMeta } from '@ope
 import { BOARD_FORMATS, crossCheckBoards, filterParam, parseBoardShape, resolveSort, validateRunStats, validateRunTags, worse } from '@opengame/shared/game-boards';
 import type { Result } from './index.js';
 import { discard, readJson } from './response.js';
+import { gameHostLabelOf, isGameDomainHost, onPageGameDomain } from './game-domain.js';
 
 import type { ScoreMeta } from './score-meta.js';
 export type { ScoreMeta } from './score-meta.js';
@@ -125,9 +126,10 @@ export class Leaderboards {
     /** The client's feature count (index.ts `feature`). */
     private readonly note: (name: 'score_submit' | 'score_read' | 'player_stats') => void = () => {}) {}
   isHostedOrigin(hostname = this.context().win?.location.hostname): boolean {
-    const suffix = new URL(__SDK_CONFIG__.leaderboards.apiOrigin).hostname.replace(/^api\./, '');
-    return hostname === suffix || Boolean(hostname?.endsWith(`.${suffix}`));
+    return isGameDomainHost(hostname);
   }
+  /** og-api on the game domain this frame was served from (game-domain.ts says why). */
+  private api(state: LeaderboardContext) { return onPageGameDomain(__SDK_CONFIG__.leaderboards.apiOrigin, state.win?.location.hostname); }
   configure(manifest: unknown) { this.suppliedManifest = manifest; }
   cancel(reason: string) { this.generation++; this.cancellation = reason; for (const request of this.requests) request.abort(reason); }
   board(key: string): Leaderboard {
@@ -164,7 +166,7 @@ export class Leaderboards {
       } catch { return fail('unavailable', 'local_storage_unavailable'); }
     }
     if (!this.host(state)) return fail('unavailable', 'unsupported_game_origin');
-    const result = await this.json(new URL('/v1/player/stats', __SDK_CONFIG__.leaderboards.apiOrigin),
+    const result = await this.json(new URL('/v1/player/stats', this.api(state)),
       { headers: { Authorization: `Bearer ${state.token}` }, cache: 'no-store' }, __SDK_CONFIG__.leaderboards.responseBytesMax, generation);
     if (!result.ok) return result;
     if (this.context().disposed || generation !== this.generation || !this.context().enabled) return fail('unavailable', 'session_changed');
@@ -191,11 +193,7 @@ export class Leaderboards {
     return { ok: true, value: { ...state, generation: this.generation } };
   }
   private host(state: LeaderboardContext): string | null {
-    const suffix = new URL(__SDK_CONFIG__.leaderboards.apiOrigin).hostname.replace(/^api\./, '');
-    const hostname = state.win!.location.hostname;
-    if (!hostname.endsWith(`.${suffix}`)) return null;
-    const label = hostname.slice(0, -(suffix.length + 1));
-    return /^[a-z0-9][a-z0-9-]*$/.test(label) ? label : null;
+    return gameHostLabelOf(state.win!.location.hostname);
   }
   private async json(url: URL, init: RequestInit, bytesMax: number, generation = this.generation): Promise<Result<unknown>> {
     if (generation !== this.generation || this.context().disposed) return fail("unavailable", this.cancellation);
@@ -360,7 +358,7 @@ export class Leaderboards {
       } catch { return fail('unavailable', 'local_storage_unavailable'); }
     }
     const host = this.host(state); if (!host) return fail('unavailable', 'unsupported_game_origin');
-    const url = new URL('/v1/scores', __SDK_CONFIG__.leaderboards.apiOrigin);
+    const url = new URL('/v1/scores', this.api(state));
     // A preview's host label is its capability, and a query string is logged in places a
     // header is not. The API already knows the label from this frame's Origin, so a
     // preview read leaves it out; a published game's label is public and stays. Paging,
@@ -442,7 +440,7 @@ export class Leaderboards {
     if (!this.host(state)) return fail('unavailable', 'unsupported_game_origin');
     // stats and tags go only when the run has them, so submit(value, meta) is the body it
     // always was and an og-api from before runs reads it unchanged.
-    const result = await this.json(new URL('/v1/scores', __SDK_CONFIG__.leaderboards.apiOrigin), { method: 'POST', cache: 'no-store',
+    const result = await this.json(new URL('/v1/scores', this.api(state)), { method: 'POST', cache: 'no-store',
       headers: { Authorization: `Bearer ${state.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ board: key, value, meta: meta.meta, stats: run.stats, tags: run.tags }) }, __SDK_CONFIG__.leaderboards.responseBytesMax, state.generation);
     if (!result.ok) return result;

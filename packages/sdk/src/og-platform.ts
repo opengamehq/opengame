@@ -24,8 +24,11 @@
  */
 export { og } from './index.js';
 import { og } from './index.js';
+import { gameHostLabelOf, onPageGameDomain } from './game-domain.js';
 
-export const OG_API = 'https://api.opengame.gg';
+/** og-api on the game domain this page was served from: `api.opengamesandbox.com` there,
+ *  `api.opengame.gg` everywhere else (game-domain.ts says why). */
+export const OG_API = onPageGameDomain('https://api.opengame.gg');
 export const OG_ENABLED: boolean = true;
 /** Compatibility list of parent origins. The SDK validates trust using the
  * current game origin and the message source. */
@@ -93,7 +96,7 @@ export function ogPageUrl(): string | null { return pageUrl; }
 export function ogIsEmbedded(): boolean { return embedded; }
 export function ogHostLabel(): string | null {
   if (typeof location === 'undefined') return null;
-  return /^([a-z0-9-]+)\.opengame\.gg$/.exec(location.hostname)?.[1] ?? null;
+  return gameHostLabelOf(location.hostname);
 }
 export function ogIsFullscreen(): boolean {
   if (typeof document !== 'undefined' && document.fullscreenElement) return true;

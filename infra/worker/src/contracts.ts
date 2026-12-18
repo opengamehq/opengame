@@ -645,6 +645,43 @@ export function policyFor(
 }
 
 /**
+ * The policy for a game served under a second game domain (hostSuffixes in hosts.ts).
+ *
+ * Every contract names OpenGame's own hosts on the primary domain, verbatim, and published
+ * games depend on those strings, so the contracts stay as they are. A game opened on
+ * `<label>.opengamesandbox.com` is the same game, and it has to reach api., rtc. and the
+ * rest on the domain it was opened on, because a network that blocks opengame.gg blocks
+ * those too. So each connect-src source on the primary domain gets its twin on the
+ * request's domain appended beside it, and nothing else in the policy moves. A twin is
+ * one of our own hosts by construction, never a host a game chose.
+ */
+export function twinConnectSrc(csp: string, primary: string, alias: string): string {
+  if (alias === primary) return csp;
+  const escaped = primary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const onPrimary = new RegExp(`^((?:https|wss)://(?:[a-z0-9-]+\\.)*)${escaped}((?::\\d+)?)$`, "i");
+  return csp.split(";").map((part) => {
+    const words = part.trim().split(/\s+/);
+    if (words[0] !== "connect-src") return part;
+    const twins: string[] = [];
+    for (const source of words.slice(1)) {
+      const match = onPrimary.exec(source);
+      if (!match) continue;
+      const twin = `${match[1]}${alias}${match[2]}`;
+      if (!words.includes(twin) && !twins.includes(twin)) twins.push(twin);
+    }
+    return twins.length ? `${part.trimEnd()} ${twins.join(" ")}` : part;
+  }).join(";");
+}
+
+/** The request's game domain when it is not the primary, set per request in index.ts. */
+export function forServedDomain(headers: Headers, env: { HOST_SUFFIX: string; SERVED_HOST_SUFFIX?: string }): Headers {
+  const alias = env.SERVED_HOST_SUFFIX;
+  const csp = headers.get("Content-Security-Policy");
+  if (alias && csp !== null) headers.set("Content-Security-Policy", twinConnectSrc(csp, env.HOST_SUFFIX, alias));
+  return headers;
+}
+
+/**
  * Every response leaves through here, including the interstitial and the tombstone, so a
  * game cannot find a path out of the Worker that skips a header.
  *

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "e478ebbbbf99ea7ba307849733fbe5cff249c8ca"
+    "commit": "97898551ffa9f139fb2562a6e53cd185112318b9"
   },
-  "digest": "9a9425dbadb19c1851330a4fbf9e9bfc14fd314acc03c2dd0e01ec180092cd7e",
+  "digest": "3ff63a84fa375e0bad6c5cd1684ac9e5ec39d111c600934cdc17ab06cd8d57ad",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -190,8 +190,8 @@
     },
     {
       "path": "infra/worker/src/contracts.ts",
-      "bytes": 38247,
-      "sha256": "70271f0ca9a176dc897b6e4a592bcbc7e1d288a1e26482efa10eb7067bff856e",
+      "bytes": 40178,
+      "sha256": "0f5c19e86af5f202e7c7f4d0f3baff052a603f7edc1a6c93edab6b85882e34fd",
       "executable": false
     },
     {
@@ -3196,8 +3196,8 @@
     },
     {
       "path": "packages/sdk/src/achievements.ts",
-      "bytes": 4695,
-      "sha256": "26efd27a1b1e206b2eb0f113f30f8b4ebd6c2432edab22fde1ee1668cf03294e",
+      "bytes": 4766,
+      "sha256": "135b95b544dc545ff568513795247dc733aba0a36e33bc79bd3a1fb64e02fd3e",
       "executable": false
     },
     {
@@ -3219,6 +3219,12 @@
       "executable": false
     },
     {
+      "path": "packages/sdk/src/game-domain.ts",
+      "bytes": 1925,
+      "sha256": "29a3267a4b6a793898e1c86a8dff6bde44085ffde45ba3ccee56de41edc78690",
+      "executable": false
+    },
+    {
       "path": "packages/sdk/src/global/bridge.ts",
       "bytes": 3342,
       "sha256": "27da6015056b8656d9d50687778f5078b9514fc4c7995596c29cfb77068a1fa8",
@@ -3232,8 +3238,8 @@
     },
     {
       "path": "packages/sdk/src/index.ts",
-      "bytes": 54155,
-      "sha256": "bee15afc1d09fef64f83bbda869737b9ff8653e76e707e3baf5925074cf53fec",
+      "bytes": 54226,
+      "sha256": "65b33eeb3f724700063ce45596a21d4f3251cff18b0b119ed319a41610d8e314",
       "executable": false
     },
     {
@@ -3244,8 +3250,8 @@
     },
     {
       "path": "packages/sdk/src/leaderboards.ts",
-      "bytes": 37142,
-      "sha256": "f9dce34e9c7eef5bfd037e449bd36c24e83d68c7f4924c05b40a66e1976d276a",
+      "bytes": 36989,
+      "sha256": "82316f029bf93affd1c41e5b52e3b587d4dde984ed9d7c67df45a8f8dbb9637f",
       "executable": false
     },
     {
@@ -3256,8 +3262,8 @@
     },
     {
       "path": "packages/sdk/src/og-platform.ts",
-      "bytes": 9017,
-      "sha256": "c4372f4d3f7a1f7570d40998552d4ff08648edf552dfd831334d1f5afb5c3b86",
+      "bytes": 9230,
+      "sha256": "9852078bfe9386b3e2fe44cc73dfd14dfc1f44d6a106d307a5d94afa4d311f8c",
       "executable": false
     },
     {
@@ -3412,8 +3418,8 @@
     },
     {
       "path": "packages/sdk/tests/leaderboards.test.mjs",
-      "bytes": 29981,
-      "sha256": "935ef622a8e58a4146c3e8e906de11a6e9d806e3667c38fa47c75ba1b1352d20",
+      "bytes": 30738,
+      "sha256": "171aea8d6282037cdad5ef16c382819b7f464c923bd1e974507c5bc3b3fd85da",
       "executable": false
     },
     {

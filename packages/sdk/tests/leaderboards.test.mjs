@@ -65,6 +65,17 @@ test('hosted methods use one fixed API origin, explicit bearer identity and boun
   assert.equal(JSON.stringify(h.messages).includes('test-only-session'),false); h.og.dispose();
 });
 
+test('a game served from opengamesandbox.com reaches og-api there, under the same host label', async () => {
+  const h = await connected(async (url,init) => init.method==='POST'
+    ? Response.json({ok:true,state:'ok',stored:12.5,best:true}) : Response.json(page()), {origin:'https://game.opengamesandbox.com'});
+  const board = h.og.leaderboard('points');
+  assert.equal((await board.submit(12.5)).value.score,12.5); await board.top();
+  const api = limits.allowedGameOrigins.api.replace(/\.opengame\.gg$/, '.opengamesandbox.com');
+  assert.notEqual(api, limits.allowedGameOrigins.api);
+  for (const call of h.calls) assert.equal(new URL(call.url).origin, api);
+  assert.equal(new URL(h.calls[1].url).searchParams.get('host'),'game'); h.og.dispose();
+});
+
 test('the label imported rows carry is refused before a write leaves the game, and still read', async () => {
   const offline = harness({embedded:false,origin:'http://localhost:4592'}); await offline.og.init({manifest});
   for (const label of ['Before OpenGame','before-opengame','ＢＥＦＯＲＥ OpenGame']) {

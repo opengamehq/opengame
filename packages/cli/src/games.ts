@@ -12,9 +12,14 @@ import { CliError, Output, agentMode, terminalText } from "./output";
 type Flags = Record<string, string | boolean>;
 const invalid = () => new CliError("invalid_response", "The game details could not be read. Try again.", 5);
 
-export async function readGame(api: Api, token: string, id: string): Promise<CreatorGame> {
+/** A game id or public id as typed after --game, refused in these words before anything is sent. */
+export function gameIdentifier(id: string): string {
   if (!gameIdentifierSchema.safeParse(id).success) throw new CliError("invalid_game", "Use a game ID from opengame games with --game.", undefined, { next: "opengame games" });
-  id = id.toLowerCase();
+  return id.toLowerCase();
+}
+
+export async function readGame(api: Api, token: string, id: string): Promise<CreatorGame> {
+  id = gameIdentifier(id);
   try {
     const parsed = creatorGameSchema.safeParse((await api.json(`/api/v1/games/${id}`, { token })).game);
     if (!parsed.success || (parsed.data.id !== id && parsed.data.publicId !== id)) throw invalid();

@@ -96,15 +96,30 @@ export function heldMessage(hold: { passed: boolean; reason?: string } | null | 
 }
 
 /**
- * Whether the gallery lists a published game. A published platform game is unlisted
- * until an owner allows platform games on the gallery (the owner's decision, private
- * only). Said beside "Published" wherever a creator sees it, because "your game is live"
- * alone would send them looking for it on the gallery.
+ * Whether the gallery lists a published game. Unlisted is the creator's choice since migration
+ * 20261217180856 (`GAME_LISTINGS` in catalog.ts), and OpenGame's for a QA game. Said beside "Published"
+ * wherever a creator sees it, because "your game is live" alone would send them looking for it
+ * on the gallery.
  */
 export const LISTING = {
   unlisted: { label: "Unlisted", message: "Only people with the link can play it. It is not on the gallery, your profile or a jam list." },
-  listed: { label: "Listed", message: "It is on the gallery and your profile." },
+  listed: { label: "Public", message: "It is on the gallery and your profile." },
 } as const;
+
+/**
+ * One sentence for a game's listing, as the CLI and the game's page both say it: what players
+ * get now, and for a game that is not live yet, what they will get once it is. `listed` is the
+ * row's own, which can be false for a public choice while OpenGame holds the game off the lists.
+ */
+export function listingMessage(input: { listing: "public" | "unlisted"; visibility: string; listed: boolean }): string {
+  if (input.visibility !== "published") {
+    return input.listing === "unlisted"
+      ? "It is private for now. Once you publish it, only people with the link can play it."
+      : "It is private for now. Once you publish it, it goes on the gallery and your profile.";
+  }
+  if (input.listing === "unlisted") return LISTING.unlisted.message;
+  return input.listed ? LISTING.listed.message : "Only people with the link can play it for now. OpenGame keeps this game off the gallery.";
+}
 
 /** Upload operations exist before a release does. Keep their progress language
  * shared by the terminal and the browser without implying a completed check. */

@@ -57,6 +57,7 @@ const publishFlags = (when: string): Flag[] => [
   { name: "sponsor-email", type: "string", description: `${when}The email of the account you used at each sponsor, as sponsor=email, separated by commas.` },
   { name: "sponsor-post", type: "string", description: `${when}A link to your post on X about the game, for a sponsor track that asks for one, such as Meshy's, as sponsor=link, separated by commas. opengame jams <slug> says which tracks ask.` },
   bannerStyleFlag(`${when}How the banner OpenGame draws for the game is made. Without it, the game's own choice, or your account's default. `),
+  { name: "unlisted", type: "boolean", description: `${when}Publish it unlisted: anybody with the link can play it and its plays count as usual, but it is on no gallery, profile or jam list, and not in search. Without it, the game keeps its own choice (opengame listing), which is public unless you changed it. Not with the jam's flags: a jam lists only public games.` },
 ];
 /* How the house banner is drawn (22 Nov 2026): the choice the publish step and the Details tab
    offer. `values` is help only; publishAnswers and detailsCommand refuse anything else. */
@@ -165,6 +166,9 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "yes", type: "boolean", description: "Make it live without the question a person is asked. Required for agents and scripts, since this changes what every player gets." }, stdin, json],
     examples: ["opengame rollback 5f2c9a1e", "opengame rollback 5f2c9a1e --game <id> --yes --json"] },
+  listing: { args: "[public|unlisted]", description: "Print who can find the linked game, or change it, as Visibility on its Details tab does. public: on the gallery, your profile and jam lists, and in search. unlisted: anybody with the link can play it, and its plays and visits count as usual, but it is on none of those lists. A game is private until it is published, and opengame unpublish makes a live one private; the choice is kept for when it is live. Refused for a game entered in a jam. Printing needs a token with read or deploy, and changing needs submit; opengame login has them.", flags: [
+    { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." }, stdin, json],
+    examples: ["opengame listing", "opengame listing unlisted", "opengame listing public --game <id> --json"] },
   unpublish: { args: "[dir]", description: "Take the linked game off the gallery and stop serving it, as Unpublish does on Your games. Your build, uploads and review record are kept, and opengame restore puts it back. Needs a token with read or deploy, and submit; opengame login has all three.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of the linked folder's." },
     { name: "yes", type: "boolean", description: "Unpublish without the question a person is asked. Required for agents and scripts, since players lose the game." }, stdin, json],
@@ -341,9 +345,9 @@ const LOCAL_BEFORE_LAUNCH = new Set(["init", "check"]);
 const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 /** Commands that work on a game's folder, which they find from the one they are given (projectFor). */
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
-  "media", "banner", "share-image", "updates", "related"]);
+  "media", "banner", "share-image", "updates", "related", "listing"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "listing"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
@@ -651,6 +655,7 @@ async function main() {
   if (command === "share-image") { await (await import("./share-image")).shareImageCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "related") { await (await import("./related")).relatedCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "handle") { await (await import("./edits")).handleCommand(positional[0], flags, output); return; }
+  if (command === "listing") { await (await import("./listing")).listingCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "unpublish" || command === "restore") { await (await import("./take-down")).takeDownCommand(command, root, flags, output); return; }
   if (command === "releases" || command === "rollback") { await (await import("./releases")).releasesCommand(command, root, command === "rollback" ? positional[0] : undefined, flags, output); return; }
   if (command === "dev") { await (await import("./dev")).devCommand(root, flags, output); return; }

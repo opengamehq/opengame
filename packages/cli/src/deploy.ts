@@ -13,7 +13,7 @@ import { terminalDeploymentChecklist } from "./deployment-progress";
 import { operation, terminal, remember, readSavedOperation } from "./operation";
 import { readGame, refuseRemoved } from "./games";
 import { emitReview, followReview, readSubmission, reviewLine, sendAgain } from "./submit";
-import { publishAnswers, publishGame } from "./publish";
+import { publishAnswers, publishGame, publishUnlisted, unlistedAlone } from "./publish";
 import { authCommand } from "./auth";
 import { readBootstrap } from "./bootstrap";
 import { Api, ApiError, UploadInterrupted, uploadRetryPauseMs } from "./http";
@@ -975,6 +975,8 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
   const publishing = command === "deploy" && flags.publish ? publishAnswers(Object.fromEntries(Object.entries(flags).filter(([name]) => jamFlags.includes(name)))) : null;
   const strayJam = jamFlags.find(name => flags[name] !== undefined);
   if (command === "deploy" && !publishing && strayJam) throw new CliError("conflicting_flags", `--${strayJam} answers the publish step, so it goes with --publish.`, 2);
+  if (command === "deploy" && !publishing && flags.unlisted) throw new CliError("conflicting_flags", "--unlisted answers the publish step, so it goes with --publish. To unlist a game without publishing, run opengame listing unlisted.", 2);
+  if (publishing) unlistedAlone(flags);
   // --timeout only ever meant how long to watch, so a job that sets it is asking to wait.
   const wait = Boolean(flags.wait) || Boolean(publishing) || (!flags["no-wait"] && flags.timeout !== undefined);
   if (metadata !== "preserve" && metadata !== "local") throw new CliError("invalid_metadata", "Use --metadata=preserve or --metadata=local.");
@@ -1528,7 +1530,8 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
        deploy that did not get to ready is reported as without the flag. */
     if (publishing && op.state === "ready" && op.gameId) {
       if (result.title) await output.arrive(result.title);
-      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id });
+      const unlist = flags.unlisted ? await publishUnlisted(api, token, op.gameId, output) : null;
+      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id, unlist });
       // `releaseId` is the published one's, which is this deploy's: publish names it, and reads it back.
       output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null,
         deploymentUrl: deploymentUrl(api, op.id), ...published, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });

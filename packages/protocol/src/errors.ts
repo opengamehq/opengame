@@ -498,6 +498,11 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      hold, a reviewer holding it, a jam being scored, already deleted). */
   delete_title_mismatch: say(input, "Nothing was deleted. The title you typed does not match the game's title. Type it exactly as opengame games prints it.", 400),
   delete_refused: { exit: 2, retry: "never", status: 409 },
+  /* A creator's own Unlisted (20261217180856): the two refusals the database makes between it
+     and a jam, which lists only public games, and an older server with no route for it. */
+  listing_jam_entry: say({ exit: 2, retry: "after-fix" }, "Nothing changed. This game is entered in a jam, and a jam entry stays public so the jam’s page can show it. While the jam takes entries, you can withdraw the entry and then unlist the game. After it closes, the entry stays public.", 409),
+  unlisted_not_in_jam: say({ exit: 2, retry: "after-fix" }, "This game is unlisted, and a jam lists only public games. Make it public, then enter it.", 409),
+  listing_unavailable: { exit: 5, retry: "after-fix" },
   delete_incomplete: say({ exit: 5, retry: "now" }, "Your game is no longer being served, and the gallery has not caught up with the delete yet. Run the same delete again, and write to team@opengame.io if that keeps happening.", 502),
   /* Editing a game's words and renaming a handle from the creator API, through the
      website's own functions, whose sentences these carry. */

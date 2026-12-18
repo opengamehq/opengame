@@ -394,3 +394,82 @@ test("publish --release of the newest deploy says at once when it will not be re
     assert.ok(Date.now() - started < 30_000, "not waited on");
   } finally { await api.close(); await root.remove(); }
 });
+
+/* --unlisted on a game already live and public: the game comes off the lists once the publish
+   has gone through, and the result says where the listing stands then. Greptile, on the public
+   mirror (#177 to #180): the result was built before the unlist and still said listed, and a
+   refused unlist threw the listing's error alone, which never said the release was live. */
+const listingAnswer = (listing: "public" | "unlisted", changed: boolean) => ({ apiVersion: "1", gameId, publicId: "paperboat1", listing,
+  listed: listing === "public", visibility: "published", changed, url: "http://127.0.0.1/g/paperboat1",
+  message: listing === "public" ? "It is on the gallery and your profile." : "Only people with the link can play it." });
+
+async function publishUnlisted(refuse: boolean | "rate", { bannerFails = false } = {}) {
+  const api = await fakeApi((req, res) => {
+    if (req.method === "PATCH" && req.url === `/api/v1/games/${gameId}/details`) {
+      return bannerFails ? reply(res, 500, { error: "internal_error", message: "The database did not answer." }) : reply(res, 200, savedDetails);
+    }
+    if (req.url === `/api/v1/games/${gameId}/listing`) {
+      if (req.method === "GET") return reply(res, 200, listingAnswer("public", false));
+      if (refuse === "rate") return reply(res, 429, { error: "rate_limited", message: "Too many changes. Wait a moment." }, { "retry-after": "30" });
+      if (refuse) return reply(res, 409, { error: "listing_jam_entry", message: "Nothing changed. This game is entered in a jam, and a jam entry stays public.", retry: "after-fix" });
+      return reply(res, 200, listingAnswer("unlisted", true));
+    }
+    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("ready", firstRelease), submission("published")) });
+  });
+  const root = await linked(api.origin);
+  try {
+    const run = await spawnCli(["publish", root.dir, "--unlisted", ...(bannerFails ? ["--banner-style", "classic"] : []), "--jsonl"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }) });
+    const all = events(run.stdout);
+    return { run, all, unlists: api.seen.filter(seen => seen.method === "POST" && seen.url.endsWith("/listing")).length, last: all.at(-1)! as { data: { live: { listed: boolean }; submission: { live: { listed: boolean } }; next: string | null; already: boolean } } };
+  } finally { await api.close(); await root.remove(); }
+}
+
+test("publish --unlisted on a live public game reports it unlisted once it is", async () => {
+  const { run, all, last } = await publishUnlisted(false);
+  assert.equal(run.code, 0, run.stdout + run.stderr);
+  assert.ok(all.some(event => event.code === "listing_unlisted"));
+  assert.equal(last.data.live.listed, false);
+  assert.equal(last.data.submission.live.listed, false);
+  assert.equal(last.data.next, null);
+});
+
+test("publish --unlisted whose unlist is refused says the publish went through first, and how to finish", async () => {
+  const { run, last } = await publishUnlisted(true);
+  const error = last as unknown as { type: string; code: string; message: string; next: string };
+  assert.equal(run.code, 2, run.stdout + run.stderr);
+  assert.equal(error.type, "error");
+  assert.equal(error.code, "listing_jam_entry", "the server's reason, for a script to read");
+  assert.match(error.message, /^SUB-1455: already live as version 1\.0, release 44444444\. Nothing new to publish\. Share http:\/\/127\.0\.0\.1\/g\/paperboat1 It is still on the gallery: it could not be unlisted\. This game is entered in a jam/);
+  assert.doesNotMatch(error.message, /Nothing changed/, "beside a publish that went through, it reads as though nothing was published");
+  assert.equal(error.next, `opengame listing unlisted --game ${gameId}`);
+});
+
+/* Greptile on opengamehq/opengame#181: a banner style saved after the release is live threw
+   before the unlist ran, so a game the creator asked to unlist stayed on the gallery and the
+   error spoke of the banner alone. */
+test("publish --unlisted still unlists when the banner style after it fails, and then says the banner failed", async () => {
+  const { run, all, unlists, last } = await publishUnlisted(false, { bannerFails: true });
+  const error = last as unknown as { type: string; code: string; next: string };
+  assert.notEqual(run.code, 0, run.stdout + run.stderr);
+  assert.equal(unlists, 1, "the game came off the lists");
+  assert.ok(all.some(event => event.code === "listing_unlisted"));
+  assert.equal(error.type, "error");
+  assert.equal(error.next, `opengame details --game ${gameId} --banner-style classic`);
+});
+
+test("when the banner style and the unlist both fail, the listing's error ends it and the banner's is said first", async () => {
+  const { run, all, last } = await publishUnlisted(true, { bannerFails: true });
+  const error = last as unknown as { code: string; next: string };
+  assert.equal(run.code, 2, run.stdout + run.stderr);
+  assert.equal(error.code, "listing_jam_entry");
+  assert.equal(error.next, `opengame listing unlisted --game ${gameId}`);
+  assert.ok(all.slice(0, -1).some(event => event.type === "notice" && String(event.message).includes(`opengame details --game ${gameId} --banner-style classic`)), run.stdout);
+});
+
+test("an unlist the server rate-limits keeps the server's wait for a script to retry by", async () => {
+  const { run, last } = await publishUnlisted("rate");
+  const error = last as unknown as { code: string; retryAfterSeconds?: number; next: string };
+  assert.notEqual(run.code, 0, run.stdout + run.stderr);
+  assert.equal(error.retryAfterSeconds, 30, run.stdout);
+  assert.equal(error.next, `opengame listing unlisted --game ${gameId}`);
+});

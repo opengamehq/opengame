@@ -424,11 +424,11 @@ test('the real Excalibur 1.0.1 collect build passes preflight', { skip: !process
   await checkEngineFixture(process.env.OPENGAME_EXCALIBUR_EXPORT!, 'excalibur', null, 'excalibur-collect');
 });
 
-test('the real melonJS 20.20.0 collect build passes preflight', { skip: !process.env.OPENGAME_MELONJS_EXPORT && 'set OPENGAME_MELONJS_EXPORT to the melonjs-collect build folder' }, async () => {
+test('the real melonJS 20.21.0 collect build passes preflight', { skip: !process.env.OPENGAME_MELONJS_EXPORT && 'set OPENGAME_MELONJS_EXPORT to the melonjs-collect build folder' }, async () => {
   await checkEngineFixture(process.env.OPENGAME_MELONJS_EXPORT!, 'melonjs', null, 'melonjs-collect', ['outbound-origin', 'missing-ref']);
 });
 
-test('the real TresJS 5.12.0 collect build passes preflight as Three.js', { skip: !process.env.OPENGAME_TRESJS_EXPORT && 'set OPENGAME_TRESJS_EXPORT to the tresjs-collect build folder' }, async () => {
+test('the real TresJS 5.13.0 collect build passes preflight as Three.js', { skip: !process.env.OPENGAME_TRESJS_EXPORT && 'set OPENGAME_TRESJS_EXPORT to the tresjs-collect build folder' }, async () => {
   await checkEngineFixture(process.env.OPENGAME_TRESJS_EXPORT!, 'threejs', 'r187', 'tresjs-collect');
 });
 

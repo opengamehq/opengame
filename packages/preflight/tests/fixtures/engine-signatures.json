@@ -59,9 +59,9 @@
   {
     "id": "melonjs",
     "path": "melonjs/build/index.js",
-    "text": "        console.warn(`melonJS: audio context resume failed: ${reason}`);\n        this.state = \"suspended\";\n\n    delete state.retryCounters[sound_name];\n    const errmsg = `melonJS: failed loading ${sound_name}`;\n    if (!stopOnError) {\n      audioEngine.mute(true);",
-    "source": "https://unpkg.com/melonjs@20.20.0/build/index.js",
-    "sha256": "c857fd3da5dcb3de82bb3687ca44f72852a4aa09cb77c0b643afdaf404e0def6",
+    "text": "        console.warn(`melonJS: audio context resume failed: ${reason}`);\n        this.state = \"suspended\";\n\n    delete state.retryCounters[sound_name];\n    const errmsg = `melonJS: failed loading ${sound_name}${reason.message ? `: ${reason.message}` : \"\"}`;\n    if (!stopOnError) {\n      audioEngine.mute(true);",
+    "source": "https://unpkg.com/melonjs@20.21.0/build/index.js",
+    "sha256": "6459f86382e22ce41d70d0b9527482ed10b11cf1fc21770d747b168b10e52e37",
     "kind": "upstream-source",
     "paths": []
   },

@@ -1552,6 +1552,7 @@ The outfit recipe gives a color to the shirt, the bottoms and the shoes, and one
 | Shirt, `tunic` | 0.69 |
 | Shirt, `poncho` | 0.65 |
 | Shirt, `openjacket` | 0.53 |
+| Shirt, `bloohoodie` | 0.68 |
 <!-- /avatar-spec:follows-head -->
 
 ## The body and clothes
@@ -1592,6 +1593,7 @@ The default head is `circle.classic.white`. The plain body is `c3.classic.regula
 | `tunic` | Tunic | Long | A long top with a split hem |
 | `poncho` | Poncho | None | A wide, draped layer over your shoulders |
 | `openjacket` | Open jacket | Long | An open jacket over a white tee |
+| `bloohoodie` | Bloo hoodie | Long | A pixel Bloo on the chest and his name across the back |
 <!-- /avatar-spec:shirts -->
 
 ### Bottoms

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "759452b67d1c7a606ae3882383c7b712cced54b6"
+    "commit": "825beb8c929a99aeb6f7b8891ed35295c6e9ff7f"
   },
-  "digest": "698e2e41059588a0ae45f423317cfff2373f344e76c355fa6ebb3e6f1facd99e",
+  "digest": "9a9425dbadb19c1851330a4fbf9e9bfc14fd314acc03c2dd0e01ec180092cd7e",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -3916,8 +3916,8 @@
     },
     {
       "path": "packages/skills/lib/validate.mjs",
-      "bytes": 17270,
-      "sha256": "ea4fb1ba3631aeebb8640bf0a778edbd8fdadf53207811b1e07f7a5cd47b1cab",
+      "bytes": 17229,
+      "sha256": "de2c29424a877d7dde9a3279aaec94440d19e5643828056851b4fcff2dc95d50",
       "executable": false
     },
     {
@@ -5866,8 +5866,8 @@
     },
     {
       "path": "packages/skills/tests/build.test.mjs",
-      "bytes": 37626,
-      "sha256": "5ab5bb979aaa2a0247246fb09a680bd4c83ab1a0268b1683225e40f84cc6cba8",
+      "bytes": 37756,
+      "sha256": "fa2fbf7008ddce0e56ae7e20bd36f0ff72bf5e058dc2ca6974a6294975b21996",
       "executable": false
     },
     {

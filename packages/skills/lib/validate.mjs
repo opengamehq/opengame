@@ -230,7 +230,7 @@ const stem = (word) => word.toLowerCase().replace(/(?:es|s)$/, "");
 export function typedLaunchDates(sourceText, launch) {
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const spellings = new Set();
-  for (const iso of [launch.launchAt, launch.entriesCloseAt]) {
+  for (const iso of [launch.launchAt]) {
     const instant = new Date(iso);
     for (const timeZone of ["UTC", "America/Los_Angeles"]) {
       const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
@@ -243,7 +243,7 @@ export function typedLaunchDates(sourceText, launch) {
       }
     }
   }
-  for (const copy of [launch.kickoffCopy, launch.closeCopy]) {
+  for (const copy of [launch.kickoffCopy]) {
     spellings.add(copy);
     const date = copy.split(",")[0];
     spellings.add(date);

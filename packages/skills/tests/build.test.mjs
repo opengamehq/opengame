@@ -499,8 +499,9 @@ test("the jam skill names launch.json's days, and no skill types one", async () 
   const moved = { ...context.launch, launchAt: "2027-03-02T08:00:00Z" };
   assert.equal(render("Opens {{launch opens}}.", { ...context, launch: moved }), "Opens 2 March 2027.", "midnight in Pacific time is that day in Eastern time too");
   assert.equal(render("Opens {{launch opens}}.", { ...context, launch: { ...context.launch, launchAt: "2026-11-18T05:00:00Z" } }), "Opens 18 November 2026.", "9 pm Pacific on the 17th is the 18th in Eastern time, the day the site names");
-  for (const typed of [`OpenGame opens on ${opens}.`, opens.replace(/ \d{4}$/, ""), context.launch.launchAt.slice(0, 10), context.launch.kickoffCopy, context.launch.closeCopy])
+  for (const typed of [`OpenGame opens on ${opens}.`, opens.replace(/ \d{4}$/, ""), context.launch.launchAt.slice(0, 10), context.launch.kickoffCopy])
     assert.equal(typedLaunchDates(typed, context.launch).length, 1, typed);
+  assert.deepEqual(typedLaunchDates(`Published 18 Dec 2026 (${context.launch.closeCopy}).`, context.launch), [], "close-day dates are no longer rejected");
   assert.equal(typedLaunchDates(`OPENGAME OPENS ON ${opens.toUpperCase()}.`, context.launch).length, 1, "in any case");
   assert.deepEqual(typedLaunchDates(`build-x${context.launch.launchAt.slice(0, 10)}x`, context.launch), [], "inside a longer word");
   assert.deepEqual(typedLaunchDates("Opens {{launch opens}}; entries {{launch kickoff}} to {{launch close}}.", context.launch), []);

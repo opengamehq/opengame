@@ -48,7 +48,34 @@ export const CHARACTER_SHIRTS = [
   { id: "tunic", label: "Tunic", description: "A long top with a split hem" },
   { id: "poncho", label: "Poncho", description: "A wide, draped layer over your shoulders" },
   { id: "openjacket", label: "Open jacket", description: "An open jacket over a white tee" },
+  // Signature (CHARACTER_SIGNATURE below): made for one account and offered to it alone.
+  { id: "bloohoodie", label: "Bloo hoodie", description: "A pixel Bloo on the chest and his name across the back" },
 ] as const;
+
+/**
+ * Signature pieces of clothing: drawn like any other id, but made for one account and offered
+ * only to the accounts granted them. Shuffle never picks one. Which accounts hold which piece
+ * is the site's to say, not this catalogue's, so a renderer reading a recipe draws the piece
+ * whoever wears it.
+ */
+export const CHARACTER_SIGNATURE = {
+  shirt: new Set<string>(["bloohoodie"]),
+} as const;
+
+/**
+ * The art a signature garment is printed with, for every renderer: the site's rig and any
+ * game drawing the outfit through the SDK. Paths on opengame.io, PNG pixel art with
+ * transparency at its own resolution (draw it nearest, never smoothed), the front over the
+ * chest and the back below the hood.
+ */
+export const CHARACTER_PRINTS: Readonly<Record<string, { front: string; back: string }>> = Object.freeze({
+  bloohoodie: { front: "/character/prints/bloohoodie-front.png?v=7", back: "/character/prints/bloohoodie-back.png?v=7" },
+});
+
+/** The signature pieces a recipe wears, by id. Empty for every ordinary look. */
+export function characterSignaturePieces(look: Pick<CharacterLook, "shirt">): string[] {
+  return CHARACTER_SIGNATURE.shirt.has(look.shirt) ? [look.shirt] : [];
+}
 
 export const CHARACTER_BOTTOMS = [
   { id: "shorts", label: "Shorts", description: "Above the knee" },
@@ -417,7 +444,7 @@ export function randomCharacter(random: () => number = Math.random, identity: "m
   const look: CharacterLook = {
     body: sampleId(CHARACTER_BODIES, random),
     legs: sampleId(CHARACTER_LEGS, random),
-    shirt: sampleId(CHARACTER_SHIRTS, random),
+    shirt: sampleId(CHARACTER_SHIRTS.filter((option) => !CHARACTER_SIGNATURE.shirt.has(option.id)), random),
     bottoms: sampleId(identity === "female" ? CHARACTER_BOTTOMS : MALE_SHUFFLE_BOTTOMS, random),
     // One accessory, as before, drawn in its old place so a seeded shuffle keeps its
     // sequence. A shuffle that stacks four reads as noise rather than as a look.

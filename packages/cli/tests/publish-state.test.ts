@@ -394,3 +394,48 @@ test("publish --release of the newest deploy says at once when it will not be re
     assert.ok(Date.now() - started < 30_000, "not waited on");
   } finally { await api.close(); await root.remove(); }
 });
+
+/* --unlisted on a game already live and public: the game comes off the lists once the publish
+   has gone through, and the result says where the listing stands then. Greptile, on the public
+   mirror (#177 to #180): the result was built before the unlist and still said listed, and a
+   refused unlist threw the listing's error alone, which never said the release was live. */
+const listingAnswer = (listing: "public" | "unlisted", changed: boolean) => ({ apiVersion: "1", gameId, publicId: "paperboat1", listing,
+  listed: listing === "public", visibility: "published", changed, url: "http://127.0.0.1/g/paperboat1",
+  message: listing === "public" ? "It is on the gallery and your profile." : "Only people with the link can play it." });
+
+async function publishUnlisted(refuse: boolean) {
+  const api = await fakeApi((req, res) => {
+    if (req.url === `/api/v1/games/${gameId}/listing`) {
+      if (req.method === "GET") return reply(res, 200, listingAnswer("public", false));
+      if (refuse) return reply(res, 409, { error: "listing_jam_entry", message: "Nothing changed. This game is entered in a jam, and a jam entry stays public.", retry: "after-fix" });
+      return reply(res, 200, listingAnswer("unlisted", true));
+    }
+    if (req.url === `/api/v1/games/${gameId}`) return reply(res, 200, { game: game(operation("ready", firstRelease), submission("published")) });
+  });
+  const root = await linked(api.origin);
+  try {
+    const run = await spawnCli(["publish", root.dir, "--unlisted", "--jsonl"], { env: cleanEnv({ OPENGAME_API_URL: api.origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" }) });
+    const all = events(run.stdout);
+    return { run, all, last: all.at(-1)! as { data: { live: { listed: boolean }; submission: { live: { listed: boolean } }; next: string | null; already: boolean } } };
+  } finally { await api.close(); await root.remove(); }
+}
+
+test("publish --unlisted on a live public game reports it unlisted once it is", async () => {
+  const { run, all, last } = await publishUnlisted(false);
+  assert.equal(run.code, 0, run.stdout + run.stderr);
+  assert.ok(all.some(event => event.code === "listing_unlisted"));
+  assert.equal(last.data.live.listed, false);
+  assert.equal(last.data.submission.live.listed, false);
+  assert.equal(last.data.next, null);
+});
+
+test("publish --unlisted whose unlist is refused says the publish went through first, and how to finish", async () => {
+  const { run, last } = await publishUnlisted(true);
+  const error = last as unknown as { type: string; code: string; message: string; next: string };
+  assert.equal(run.code, 2, run.stdout + run.stderr);
+  assert.equal(error.type, "error");
+  assert.equal(error.code, "listing_jam_entry", "the server's reason, for a script to read");
+  assert.match(error.message, /^SUB-1455: already live as version 1\.0, release 44444444\. Nothing new to publish\. Share http:\/\/127\.0\.0\.1\/g\/paperboat1 It is still on the gallery: it could not be unlisted\. This game is entered in a jam/);
+  assert.doesNotMatch(error.message, /Nothing changed/, "beside a publish that went through, it reads as though nothing was published");
+  assert.equal(error.next, `opengame listing unlisted --game ${gameId}`);
+});

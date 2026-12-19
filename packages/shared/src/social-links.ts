@@ -6,20 +6,24 @@ export interface SocialLinkPart { text: string; url: string | null; candidate: b
 function hasBareAuthority(raw: string): boolean {
   // Use complete dotted tokens, including symbols and percent escapes. Guessing
   // a Unicode alphabet can silently turn a blocked host into an allowed suffix.
-  let authority = raw.split(/[/?#]/, 1)[0]!;
+  let authority = raw.split(/[/?#\\]/, 1)[0]!;
   // Browsers decode UTF-8 escapes before IDNA, including escaped Unicode dots.
   // Decode only for candidate recognition; validation still gets the raw text.
   try { authority = decodeURIComponent(authority); } catch { /* Keep malformed input for the URL validator. */ }
   authority = authority.replace(/:\d+$/, "").replace(/(?:[.\u3002\uff0e\uff61]|%2e)+$/i, "");
-  const labels = authority.split(/\.|[\u3002\uff0e\uff61]|%2e/i);
+  // Keep defanged bracketed-dot addresses ("evil[.]com", "evil(.)com") as candidates.
+  const labels = authority.split(/\[\.\]|\(\.\)|\{\.\}|\.|[\u3002\uff0e\uff61]|%2e/i);
   if (labels.length < 2 || !labels[0] || !labels.at(-1)) return false;
   const last = labels.at(-1)!;
   if (/^(?:\d+\.){3}\d+$/.test(authority)) return true;
-  // No top-level domain is one letter, opens with a digit or is all ASCII punctuation, and no
-  // host has an empty label. Without these, prose read as an address: "e.g", "1.5x", "60.5fps",
-  // "shatter.**" and "Wait...what" (8 Dec 2026). Each test is on ASCII alone, which no host
-  // mapping turns into a letter, so a Unicode label that a browser folds into one is still read.
-  return !(/^[a-z]$/i.test(last) || /^\d/.test(last) || /^[!-/:-@[-`{-~]+$/.test(last) || labels.slice(1, -1).some(label => !label));
+  // No top-level domain is one letter, opens with a digit, starts or ends with a hyphen, or holds
+  // ASCII punctuation other than `-` (punycode), and no bare host label is empty or holds code
+  // brackets/underscores. Without these, prose and code read as addresses: "e.g", "1.5x",
+  // "60.5fps", "shatter.**", "Wait...what" (8 Dec 2026), "og.openLink(url)", "player.update()",
+  // "arr[0].id", "my_obj.id" (18 Dec 2026). Each test is on ASCII alone, which no host mapping
+  // turns into a letter, so a Unicode label that a browser folds into one is still read.
+  return !(/^[a-z]$/i.test(last) || /^\d/.test(last) || /[!-,.-/:-@[-`{-~]|^-|-$/.test(last) ||
+    labels.slice(1, -1).some(label => !label) || labels.some(label => /[()[\]{}_]/.test(label)));
 }
 
 const closing: Record<string, string> = { "(": ")", "[": "]", "{": "}" };

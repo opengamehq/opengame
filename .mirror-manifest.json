@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "19e9389e59d38641bbfbc9124dc446d11f39bff3"
+    "commit": "f2efea7f79573f8bd5c514169c7dc168e86f12a4"
   },
-  "digest": "f9fa2ad1b347d633feac9731a006a93bd3f4a8646e77fcd06ca7bdaa42a90904",
+  "digest": "d447ca244c6d6ceb13a18a49a2a658f6478753a1b512af13ad0e1e6b17bbd741",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -3820,8 +3820,8 @@
     },
     {
       "path": "packages/shared/src/social-links.ts",
-      "bytes": 7608,
-      "sha256": "c439fb4975bc298b2fa1acabc3a78e4d0a76d22615482c3ffbd68df84584bd40",
+      "bytes": 7964,
+      "sha256": "3e12dd6924c4dd7040f04bd8103714b9a4fd2e75629917ccd8710e501f8f742b",
       "executable": false
     },
     {

@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- Games served from `opengamesandbox.com` are accepted as hosted game origins for
+  leaderboards, player stats, achievements and events, and reach
+  `https://api.opengamesandbox.com` instead of returning `unsupported_game_origin`. Games
+  on `opengame.gg` continue to work unchanged.
 - `og.related()` lists the games a creator linked this one to on OpenGame, the ones its
   page shows under Related games, as `{ publicId, title, tagline, coverUrl }`, and
   `og.openRelated(publicId)` asks the page to open one of them in the same tab, from a

@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-44-first-portal-press";
+export const GAME_AUDIO_VERSION = "audio-45-sound-placed-unheld";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -3158,7 +3158,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // Each batch carries its context's time at its first frame, which is what places it on the
   // pictures' clock (soundAt, below), and the wall clock's reading there, which says on which
   // side of a stretch the context did not render the batch sounded.
-  const TAP = "registerProcessor('og-record-tap', class extends AudioWorkletProcessor { constructor() { super(); this.parts = []; this.size = 0; this.at = 0; this.wall = 0; this.done = false; this.quiet = new Float32Array(typeof renderQuantumSize === 'number' ? renderQuantumSize : 128); this.port.onmessage = () => { this.done = true; }; } process(inputs) { if (this.done) return false; if (!this.size) { this.at = currentTime; this.wall = Date.now(); } const input = inputs[0]; if (input && input.length) { const left = input[0]; const right = input[1] || input[0]; this.parts.push([left.slice(), right.slice()]); this.size += left.length; } else { this.parts.push([this.quiet, this.quiet]); this.size += this.quiet.length; } if (this.size >= 2048) { this.port.postMessage({ at: this.at, wall: this.wall, parts: this.parts }); this.parts = []; this.size = 0; } return true; } });";
+  const TAP = "registerProcessor('og-record-tap', class extends AudioWorkletProcessor { constructor() { super(); this.parts = []; this.size = 0; this.at = 0; this.wall = 0; this.done = false; this.quiet = new Float32Array(typeof renderQuantumSize === 'number' ? renderQuantumSize : 128); this.port.onmessage = () => { this.done = true; }; } process(inputs) { if (this.done) return false; if (!this.size) { this.at = currentTime; this.wall = Date.now(); } const input = inputs[0]; if (input && input.length) { const left = input[0]; const right = input[1] || input[0]; this.parts.push([left.slice(), right.slice()]); this.size += left.length; } else { this.parts.push([this.quiet, this.quiet]); this.size += this.quiet.length; } if (this.size >= 2048) { this.port.postMessage({ at: this.at, wall: this.wall, sent: Date.now(), parts: this.parts }); this.parts = []; this.size = 0; } return true; } });";
   let tapUrl = null;
   // Linear resampling, carried across blocks so the joins do not click: phase is where
   // the next output sample falls, in input samples from the start of the next block.
@@ -3238,9 +3238,40 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // stretch between the last block before it and the first after. That clock only chooses the
   // side; the size of the stretch is still the output's. A tap that sends no wall clock takes
   // the step at once, as before.
+  //
+  // HOW LONG A MESSAGE WAITED IS TAKEN OFF ITS ARRIVAL (#4199). The earliest arrival is only
+  // right once one block has reached this thread unheld, and a game is busiest where a session
+  // starts: with every block of the first second or two held up by a different amount, the
+  // sound's place moved earlier a few tens of milliseconds at a time, and each time that came
+  // to a tenth of a second encodeMix left that much sound out, a second or more into the clip.
+  // So the tap says when it sent each batch, by its own wall clock, and the same clock read
+  // here says how long the message waited: taken off, every block arrives as if the thread
+  // had been free, the first included. A tap that sends no such time is placed by its
+  // arrivals alone, as before.
+  //
+  // A WALL CLOCK THAT WAS SET IS NOT BELIEVED (the reviews of #4211). Set forward a second
+  // while a batch waits, it would read as a second's wait, and the sound's place only ever
+  // moves earlier, so that second of sound would be left out for good. The wall clock less the
+  // page's own, which cannot be set, is read as each tap begins and at every arrival: when it
+  // has moved, the clock was set since the last reading, and no batch sent before this one
+  // noticed it is believed, since any of them may have been sent by the old clock. A wait
+  // that comes out negative is not one either. Not believed, a batch is placed by its arrival.
   const IDLE_STEP_MS = 50;
   const WALL_SLACK_MS = 100;
-  const soundAt = (tap, at, spanMs, wall) => {
+  const WALL_SET_MS = 5;
+  let wallAhead = null;
+  let wallSetAt = -Infinity;
+  const heldFor = (sent) => {
+    const now = performance.now();
+    const ahead = Date.now() - now;
+    if (wallAhead === null) wallSetAt = now;
+    else if (Math.abs(ahead - wallAhead) > WALL_SET_MS) wallSetAt = now;
+    wallAhead = ahead;
+    if (typeof sent !== 'number' || !Number.isFinite(sent)) return 0;
+    const sentAt = sent - ahead;
+    return sentAt > wallSetAt && sentAt < now ? now - sentAt : 0;
+  };
+  const soundAt = (tap, at, spanMs, wall, sent) => {
     if (typeof at !== 'number' || !Number.isFinite(at)) return performance.now() - spanMs;
     let stamp = null;
     try { stamp = typeof tap.context.getOutputTimestamp === 'function' ? tap.context.getOutputTimestamp() : null; } catch { stamp = null; }
@@ -3281,7 +3312,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (tap.wall === null || reading - tap.wall <= WALL_SLACK_MS) tap.wall = reading;
       else if (tap.leapAt === null) tap.leapAt = at;
     }
-    const arrived = performance.now() - spanMs;
+    const arrived = performance.now() - spanMs - heldFor(sent);
     const base = arrived - at * 1000 - idle;
     // So no block is placed after it arrived, a leap in the output's timestamp included.
     if (tap.base === null || base < tap.base) tap.base = base;
@@ -3419,6 +3450,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       tapUrl = tapUrl || URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
       await context.audioWorklet.addModule(tapUrl);
       if (session.stopped || !session.mix || context.state === 'closed') { session.taps.delete(context); return; }
+      heldFor();
       const node = new AudioWorkletNode(context, 'og-record-tap', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
       const tap = { context: context, node: node, input: tapInputFor(context), queue: [], queued: 0, resample: resampler(context.sampleRate / session.mix.config.sampleRate),
         base: null, idle: 0, outputOffset: null, ahead: null, seenAt: -Infinity, wall: null, leapAt: null };
@@ -3430,7 +3462,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         const right = new Float32Array(frames);
         let at = 0;
         for (const part of parts) { left.set(part[0], at); right.set(part[1], at); at += part[0].length; }
-        encodeMix(session, tap, left, right, soundAt(tap, event.data.at, frames / session.mix.config.sampleRate * 1000, event.data.wall));
+        encodeMix(session, tap, left, right, soundAt(tap, event.data.at, frames / session.mix.config.sampleRate * 1000, event.data.wall, event.data.sent));
       };
       nativeConnect.call(tap.input, node);
       session.taps.set(context, tap);

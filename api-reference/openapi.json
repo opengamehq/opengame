@@ -24208,11 +24208,11 @@
                     "style": "directed",
                     "house": {
                       "style": "directed",
-                      "stillUrl": "https://media.opengame.gg/banners/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/directed.jpg",
+                      "stillUrl": "https://media.opengamesandbox.com/banners/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/directed.jpg",
                       "ready": true
                     },
                     "own": null,
-                    "shownUrl": "https://media.opengame.gg/banners/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/directed.jpg"
+                    "shownUrl": "https://media.opengamesandbox.com/banners/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/directed.jpg"
                   },
                   "share": {
                     "own": null,
@@ -24231,10 +24231,10 @@
                       "title": "Launch trailer",
                       "description": "Fifty-eight seconds of the river at full flood, and the race to beat it.",
                       "trailer": true,
-                      "stillUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg",
-                      "videoUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v1080.mp4",
-                      "videoSmallUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v720.mp4",
-                      "hoverUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
+                      "stillUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg",
+                      "videoUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v1080.mp4",
+                      "videoSmallUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v720.mp4",
+                      "hoverUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
                       "width": 1920,
                       "height": 1080,
                       "durationMs": 58000,
@@ -24270,7 +24270,7 @@
                       "title": "The weir at dusk",
                       "description": null,
                       "trailer": false,
-                      "stillUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/a7d3f1c9-2e6b-4a84-9f05-3b8e1d7c4a62/still.jpg",
+                      "stillUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/a7d3f1c9-2e6b-4a84-9f05-3b8e1d7c4a62/still.jpg",
                       "videoUrl": null,
                       "videoSmallUrl": null,
                       "hoverUrl": null,
@@ -24326,8 +24326,8 @@
                       "toMs": 26000,
                       "ourPick": true
                     },
-                    "loopUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
-                    "stillUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg"
+                    "loopUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
+                    "stillUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg"
                   }
                 }
               }
@@ -26183,10 +26183,10 @@
                     "title": "Launch trailer",
                     "description": "Fifty-eight seconds of the river at full flood, and the race to beat it.",
                     "trailer": true,
-                    "stillUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg",
-                    "videoUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v1080.mp4",
-                    "videoSmallUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v720.mp4",
-                    "hoverUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
+                    "stillUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg",
+                    "videoUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v1080.mp4",
+                    "videoSmallUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v720.mp4",
+                    "hoverUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
                     "width": 1920,
                     "height": 1080,
                     "durationMs": 58000,
@@ -26458,10 +26458,10 @@
                     "title": "Launch trailer",
                     "description": "Fifty-eight seconds of the river at full flood, and the race to beat it.",
                     "trailer": true,
-                    "stillUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg",
-                    "videoUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v1080.mp4",
-                    "videoSmallUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v720.mp4",
-                    "hoverUrl": "https://media.opengame.gg/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
+                    "stillUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/poster.jpg",
+                    "videoUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v1080.mp4",
+                    "videoSmallUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/v720.mp4",
+                    "hoverUrl": "https://media.opengamesandbox.com/media/8a4d6c12-e3f5-47b9-b0c8-1f2e9d7a5c63/5e2b8c41-9d7a-4f36-b1e0-7c4a2f9d6b18/hover.mp4",
                     "width": 1920,
                     "height": 1080,
                     "durationMs": 58000,

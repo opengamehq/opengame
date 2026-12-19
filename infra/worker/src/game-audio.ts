@@ -21,7 +21,7 @@ import limits from "../../../packages/shared/limits.json";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-45-sound-placed-unheld";
+export const GAME_AUDIO_VERSION = "audio-46-sandbox-legacy-sdk";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -57,6 +57,54 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // FRAMES OF THE GAME'S OWN, below, is what it changes.
   let ownOrigin = null;
   try { if (typeof location.origin === 'string' && location.origin !== 'null') ownOrigin = location.origin; } catch { /* No location: a stand-in realm. */ }
+  // LEGACY BUNDLED SDK SHIM ON OPENGAMESANDBOX.COM (18 Dec 2026):
+  // Games that bundled @opengamehq/sdk <= 0.5.1 hardcode 'https://api.opengame.gg' and
+  // derive the allowed game domain suffix from new URL('https://api.opengame.gg').hostname.
+  // On *.opengamesandbox.com, rewrite that exact origin to 'https://api.opengamesandbox.com'
+  // in URL and fetch before any game script runs so already-published games keep working
+  // without requiring creators to upgrade and rebuild.
+  // BEGIN_SANDBOX_LEGACY_SDK_SHIM
+  try {
+    const pageHost = typeof location !== 'undefined' && typeof location.hostname === 'string' ? location.hostname : '';
+    if (/(^|\.)opengamesandbox\.com$/.test(pageHost)) {
+      const LEGACY_API = 'https://api.opengame.gg';
+      const SANDBOX_API = 'https://api.opengamesandbox.com';
+      const rewriteApi = (value) => {
+        if (typeof value !== 'string') return value;
+        if (value === LEGACY_API) return SANDBOX_API;
+        const next = value.startsWith(LEGACY_API) ? value.charAt(LEGACY_API.length) : '';
+        return next === '/' || next === '?' || next === '#' ? SANDBOX_API + value.slice(LEGACY_API.length) : value;
+      };
+      const NativeURL = globalThis.URL;
+      if (typeof NativeURL === 'function') {
+        function OpenGameURL(url, base) {
+          const nextUrl = typeof url === 'string' ? rewriteApi(url) : url;
+          if (arguments.length < 2 || base === undefined) return new NativeURL(nextUrl);
+          return new NativeURL(nextUrl, typeof base === 'string' ? rewriteApi(base) : base);
+        }
+        OpenGameURL.prototype = NativeURL.prototype;
+        Object.setPrototypeOf(OpenGameURL, NativeURL);
+        globalThis.URL = OpenGameURL;
+      }
+      const nativeFetch = globalThis.fetch;
+      if (typeof nativeFetch === 'function') {
+        globalThis.fetch = function fetch(input, init) {
+          if (typeof input === 'string') {
+            const rewritten = rewriteApi(input);
+            if (rewritten !== input) return nativeFetch.call(this, rewritten, init);
+          } else if (typeof NativeURL === 'function' && input instanceof NativeURL) {
+            const rewritten = rewriteApi(input.href);
+            if (rewritten !== input.href) return nativeFetch.call(this, rewritten, init);
+          } else if (typeof Request === 'function' && input instanceof Request) {
+            const rewritten = rewriteApi(input.url);
+            if (rewritten !== input.url) return nativeFetch.call(this, new Request(rewritten, input), init);
+          }
+          return nativeFetch.apply(this, arguments);
+        };
+      }
+    }
+  } catch { /* No global URL/fetch override in this realm. */ }
+  // END_SANDBOX_LEGACY_SDK_SHIM
   let ownParent = false;
   try { ownParent = ownOrigin !== null && host !== globalThis && host.location.origin === ownOrigin; } catch { /* OpenGame's page, or no parent at all. */ }
   // The key the runtime in a game's page keeps its state under for the pages it frames, the

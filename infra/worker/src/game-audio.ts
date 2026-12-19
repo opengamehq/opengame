@@ -22,7 +22,7 @@ import { injectBeforeFirstElement } from "./html-inject";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-46-sandbox-legacy-sdk";
+export const GAME_AUDIO_VERSION = "audio-47-sandbox-media";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -64,17 +64,32 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // On *.opengamesandbox.com, rewrite that exact origin to 'https://api.opengamesandbox.com'
   // in URL and fetch before any game script runs so already-published games keep working
   // without requiring creators to upgrade and rebuild.
+  // MEDIA, TOO (19 Dec 2026): the OG Radio players bundled into OG Shotties, OG Snipes, OG
+  // Warfare and OG Skate set audio.src to songs on 'https://media.opengame.gg', and Xfinity's
+  // filter answers that handshake as it answers every *.opengame.gg one, so on the new domain
+  // the games ran with a silent radio. The same exact-origin rewrite now covers the media host,
+  // and reaches the src property of audio, video, source and img elements and new Audio(url),
+  // because a song is not fetched with fetch(). The getter gives back the address the game set,
+  // so a game that compares audio.src with its own track address before setting it again (OG
+  // Skate does, to resume rather than restart) still sees its own string. An src written by
+  // setAttribute or in the HTML itself is not rewritten: none of the games that needed this
+  // does either.
   // BEGIN_SANDBOX_LEGACY_SDK_SHIM
   try {
     const pageHost = typeof location !== 'undefined' && typeof location.hostname === 'string' ? location.hostname : '';
     if (/(^|\.)opengamesandbox\.com$/.test(pageHost)) {
-      const LEGACY_API = 'https://api.opengame.gg';
-      const SANDBOX_API = 'https://api.opengamesandbox.com';
+      const MOVED = [
+        ['https://api.opengame.gg', 'https://api.opengamesandbox.com'],
+        ['https://media.opengame.gg', 'https://media.opengamesandbox.com'],
+      ];
       const rewriteApi = (value) => {
         if (typeof value !== 'string') return value;
-        if (value === LEGACY_API) return SANDBOX_API;
-        const next = value.startsWith(LEGACY_API) ? value.charAt(LEGACY_API.length) : '';
-        return next === '/' || next === '?' || next === '#' ? SANDBOX_API + value.slice(LEGACY_API.length) : value;
+        for (const [from, to] of MOVED) {
+          if (value === from) return to;
+          const next = value.startsWith(from) ? value.charAt(from.length) : '';
+          if (next === '/' || next === '?' || next === '#') return to + value.slice(from.length);
+        }
+        return value;
       };
       const NativeURL = globalThis.URL;
       if (typeof NativeURL === 'function') {
@@ -102,6 +117,48 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           }
           return nativeFetch.apply(this, arguments);
         };
+      }
+      const givenSrc = new WeakMap();
+      const moveSrc = (Element) => {
+        const proto = typeof Element === 'function' ? Element.prototype : null;
+        const native = proto ? Object.getOwnPropertyDescriptor(proto, 'src') : undefined;
+        if (!native || typeof native.get !== 'function' || typeof native.set !== 'function') return;
+        Object.defineProperty(proto, 'src', {
+          configurable: true,
+          enumerable: native.enumerable,
+          get() {
+            const now = native.get.call(this);
+            const given = givenSrc.get(this);
+            return given !== undefined && now === rewriteApi(given) ? given : now;
+          },
+          set(value) {
+            const moved = rewriteApi(value);
+            if (moved !== value) givenSrc.set(this, value); else givenSrc.delete(this);
+            native.set.call(this, moved);
+          },
+        });
+      };
+      moveSrc(globalThis.HTMLMediaElement);
+      moveSrc(globalThis.HTMLSourceElement);
+      moveSrc(globalThis.HTMLImageElement);
+      // new Audio(url) sets the attribute inside the browser, past any setter, so the
+      // constructor hands its url to the src property above instead. new Audio() and new
+      // Audio(url) both set preload to auto natively, so nothing else differs. A Proxy and
+      // not a function declaration: a declaration here would hoist an 'Audio' binding over
+      // the whole runtime, and the receiver's own wrap of Audio further down would read it
+      // as undefined on every page this branch skips. newTarget is passed on for the reason
+      // that wrap gives: a subclass's super() has to get the subclass's prototype. Known and
+      // left: on this domain Audio's source reads "function () { [native code] }" without its
+      // name, since the receiver's table maps its wrap to this Proxy, not to the native.
+      const NativeAudio = globalThis.Audio;
+      if (typeof NativeAudio === 'function') {
+        globalThis.Audio = new Proxy(NativeAudio, {
+          construct(target, args, newTarget) {
+            const audio = Reflect.construct(target, [], newTarget);
+            if (args.length && args[0] !== undefined) audio.src = args[0];
+            return audio;
+          }
+        });
       }
     }
   } catch { /* No global URL/fetch override in this realm. */ }

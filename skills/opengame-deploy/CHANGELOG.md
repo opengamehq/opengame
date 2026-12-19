@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.29
+
+Updated the documented published game origin domain to `opengamesandbox.com`. (19 Dec 2026)
+
 ## 1.1.28
 
 A new build of a game entered in a jam publishes after the jam closes, like any other update. (15 Dec 2026)

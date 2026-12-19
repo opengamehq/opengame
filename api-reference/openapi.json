@@ -4,7 +4,7 @@
     "title": "OpenGame API",
     "version": "1",
     "summary": "Deploy games from a terminal, and give a running game identity and leaderboards.",
-    "description": "Two origins share this document.\n\n- **https://opengame.io/api/v1** is the creator API. The CLI, CI and your own tools call it with a creator token (`ogt_`). An older `oga_` jam upload token is refused. The creator API never runs inside a game.\n- **https://api.opengame.gg/v1** is the game API. A running game calls it with the session token the OpenGame page handed it.\n\nEvery creator route takes any signed-in account. `GET /api/v1/status` returns whether OpenGame is open to creators, whether your account may use it, and when the jam's entries close.\n\nAn account without access to the creator API gets 403 `not_member`, and a suspended or deleted account gets 403 `account_inactive`. Analytics, audience and embed routes add their own rules, listed on each operation.\n\nCreator analytics take no filters. Any filter parameter is refused with `filters_removed`; use the breakdown rows in the weekly report instead."
+    "description": "Two origins share this document.\n\n- **https://opengame.io/api/v1** is the creator API. The CLI, CI and your own tools call it with a creator token (`ogt_`). An older `oga_` jam upload token is refused. The creator API never runs inside a game.\n- **https://api.opengamesandbox.com/v1** is the game API. A running game calls it with the session token the OpenGame page handed it.\n\nEvery creator route takes any signed-in account. `GET /api/v1/status` returns whether OpenGame is open to creators, whether your account may use it, and when the jam's entries close.\n\nAn account without access to the creator API gets 403 `not_member`, and a suspended or deleted account gets 403 `account_inactive`. Analytics, audience and embed routes add their own rules, listed on each operation.\n\nCreator analytics take no filters. Any filter parameter is refused with `filters_removed`; use the breakdown rows in the weekly report instead."
   },
   "servers": [
     {
@@ -5708,7 +5708,7 @@
               "null"
             ],
             "pattern": "^https:\\/\\/[0-9a-z]{8,24}(\\.[a-z0-9-]+)+$",
-            "description": "The origin the published game is served from, such as `https://k3v9q2m7x4ab.opengame.gg`: one per game, the same for every version. Allow this exact origin on your own servers that check `Origin` or send CORS headers, never `null` or a pattern on `opengame.gg`, because other people's games are served there too. While an experiment runs, each version taking part plays on a `v-` origin of its own, and a private preview plays on a temporary `p-` origin. Null until the game exists."
+            "description": "The origin the published game is served from, such as `https://k3v9q2m7x4ab.opengamesandbox.com`: one per game, the same for every version. Allow this exact origin on your own servers that check `Origin` or send CORS headers, never `null` or a pattern on `opengamesandbox.com`, because other people's games are served there too. While an experiment runs, each version taking part plays on a `v-` origin of its own, and a private preview plays on a temporary `p-` origin. Null until the game exists."
           },
           "progress": {
             "type": "object",
@@ -9261,7 +9261,7 @@
           "label": {
             "type": "string",
             "pattern": "^p-[a-z2-7]{52}$",
-            "description": "The unguessable host label. The preview is served at `https://<label>.opengame.gg`."
+            "description": "The unguessable host label. The preview is served at `https://<label>.opengamesandbox.com`."
           },
           "expiresAt": {
             "type": "string",
@@ -13176,7 +13176,7 @@
                   "null"
                 ],
                 "pattern": "^https:\\/\\/[0-9a-z]{8,24}(\\.[a-z0-9-]+)+$",
-                "description": "The origin the published game is served from, such as `https://k3v9q2m7x4ab.opengame.gg`: one per game, the same for every version. Allow this exact origin on your own servers that check `Origin` or send CORS headers, never `null` or a pattern on `opengame.gg`, because other people's games are served there too. While an experiment runs, each version taking part plays on a `v-` origin of its own, and a private preview plays on a temporary `p-` origin. Null until the game exists."
+                "description": "The origin the published game is served from, such as `https://k3v9q2m7x4ab.opengamesandbox.com`: one per game, the same for every version. Allow this exact origin on your own servers that check `Origin` or send CORS headers, never `null` or a pattern on `opengamesandbox.com`, because other people's games are served there too. While an experiment runs, each version taking part plays on a `v-` origin of its own, and a private preview plays on a temporary `p-` origin. Null until the game exists."
               },
               "progress": {
                 "type": "object",
@@ -16144,7 +16144,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -16427,7 +16427,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -16718,7 +16718,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -16985,7 +16985,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -17289,7 +17289,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -17571,7 +17571,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -17841,7 +17841,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -18098,7 +18098,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -18361,7 +18361,7 @@
                       "source": "local"
                     },
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": "https://opengame.io/g/tq7m4x2k9p?preview=c6f19a03-5b8e-4d27-9e4a-2b70d1f8c345",
                     "progress": {
                       "code": "ready",
@@ -18406,7 +18406,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "queued",
@@ -18616,7 +18616,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -18959,7 +18959,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -19266,7 +19266,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -19549,7 +19549,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -19782,7 +19782,7 @@
                       "source": "local"
                     },
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": "https://opengame.io/g/tq7m4x2k9p?preview=c6f19a03-5b8e-4d27-9e4a-2b70d1f8c345",
                     "progress": {
                       "code": "ready",
@@ -19827,7 +19827,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "queued",
@@ -20087,7 +20087,7 @@
                       "source": "local"
                     },
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": "https://opengame.io/g/tq7m4x2k9p?preview=c6f19a03-5b8e-4d27-9e4a-2b70d1f8c345",
                     "progress": {
                       "code": "ready",
@@ -20562,7 +20562,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "upload",
@@ -20814,7 +20814,7 @@
                       "source": "local"
                     },
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": "https://opengame.io/g/tq7m4x2k9p?preview=c6f19a03-5b8e-4d27-9e4a-2b70d1f8c345",
                     "progress": {
                       "code": "ready",
@@ -20859,7 +20859,7 @@
                     "createdAt": "2026-10-21T14:29:47Z",
                     "statusUrl": "/api/v1/operations/d4a7c1e9-3b6f-4a28-9e05-7c2b8f1d6a39",
                     "publicId": "tq7m4x2k9p",
-                    "gameOrigin": "https://k3v9q2m7x4ab.opengame.gg",
+                    "gameOrigin": "https://k3v9q2m7x4ab.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "queued",
@@ -35988,7 +35988,7 @@
           }
         ],
         "summary": "Replace the embed origins",
-        "description": "Requires the `deploy` scope. A token also needs the `read` scope, because the answer is read back with it after the save. Send the whole list and the `revision` you read; if the settings changed since, nothing is saved and the answer is `embed_conflict`. At most 20 origins. Each one must be exactly what a browser reports as an origin: `https://`, a lowercase hostname, and no trailing slash, path, query, fragment, port (including `:443`) or credentials. The hostname needs at least two labels of `a-z`, `0-9` and `-`, ends in a letters-only top-level label, and is at most 120 characters. IP addresses, single-label names, wildcards, internationalized names in either form, any hostname that is or ends in `localhost`, `local`, `internal`, `invalid` or `test`, and opengame.gg and its subdomains are refused. An empty list turns embedding off. The answer is the saved settings. When the edge has not confirmed them yet, `synced` is false and `message` says so: OpenGame delivers them within a few minutes, and until then a page may get either list. Nothing needs resending.",
+        "description": "Requires the `deploy` scope. A token also needs the `read` scope, because the answer is read back with it after the save. Send the whole list and the `revision` you read; if the settings changed since, nothing is saved and the answer is `embed_conflict`. At most 20 origins. Each one must be exactly what a browser reports as an origin: `https://`, a lowercase hostname, and no trailing slash, path, query, fragment, port (including `:443`) or credentials. The hostname needs at least two labels of `a-z`, `0-9` and `-`, ends in a letters-only top-level label, and is at most 120 characters. IP addresses, single-label names, wildcards, internationalized names in either form, any hostname that is or ends in `localhost`, `local`, `internal`, `invalid` or `test`, and opengamesandbox.com, opengame.gg and their subdomains are refused. An empty list turns embedding off. The answer is the saved settings. When the edge has not confirmed them yet, `synced` is false and `message` says so: OpenGame delivers them within a few minutes, and until then a page may get either list. Nothing needs resending.",
         "parameters": [
           {
             "name": "id",
@@ -37187,7 +37187,7 @@
                       "source": "local"
                     },
                     "publicId": "r8w2n5c7",
-                    "gameOrigin": "https://w8n2c5r7t3ef.opengame.gg",
+                    "gameOrigin": "https://w8n2c5r7t3ef.opengamesandbox.com",
                     "previewUrl": "https://opengame.io/g/r8w2n5c7?preview=e6a2c8f4-0b7d-4e19-9c3a-5f1d8b6e2a70",
                     "progress": {
                       "code": "ready",
@@ -37229,7 +37229,7 @@
                     "createdAt": "2026-10-21T15:06:12Z",
                     "statusUrl": "/api/v1/operations/3e8c1a6f-7d2b-4f95-b0e4-9a5c2d8f1b67",
                     "publicId": "r8w2n5c7",
-                    "gameOrigin": "https://w8n2c5r7t3ef.opengame.gg",
+                    "gameOrigin": "https://w8n2c5r7t3ef.opengamesandbox.com",
                     "previewUrl": null,
                     "progress": {
                       "code": "queued",
@@ -46773,7 +46773,7 @@
     "/v1/events": {
       "servers": [
         {
-          "url": "https://api.opengame.gg",
+          "url": "https://api.opengamesandbox.com",
           "description": "Game API"
         }
       ],
@@ -47011,7 +47011,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request POST \\\n  --url 'https://api.opengame.gg/v1/events' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"events\": [\n    {\n      \"name\": \"level_complete\",\n      \"props\": {\n        \"level\": 3\n      }\n    }\n  ]\n}'"
+            "source": "curl --request POST \\\n  --url 'https://api.opengamesandbox.com/v1/events' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"events\": [\n    {\n      \"name\": \"level_complete\",\n      \"props\": {\n        \"level\": 3\n      }\n    }\n  ]\n}'"
           }
         ]
       }
@@ -47019,7 +47019,7 @@
     "/v1/achievements": {
       "servers": [
         {
-          "url": "https://api.opengame.gg",
+          "url": "https://api.opengamesandbox.com",
           "description": "Game API"
         }
       ],
@@ -47202,7 +47202,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request GET \\\n  --url 'https://api.opengame.gg/v1/achievements' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\""
+            "source": "curl --request GET \\\n  --url 'https://api.opengamesandbox.com/v1/achievements' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\""
           }
         ]
       },
@@ -47391,7 +47391,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request POST \\\n  --url 'https://api.opengame.gg/v1/achievements' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"achievement\": \"first_win\"\n}'"
+            "source": "curl --request POST \\\n  --url 'https://api.opengamesandbox.com/v1/achievements' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"achievement\": \"first_win\"\n}'"
           }
         ]
       }
@@ -47399,7 +47399,7 @@
     "/v1/scores": {
       "servers": [
         {
-          "url": "https://api.opengame.gg",
+          "url": "https://api.opengamesandbox.com",
           "description": "Game API"
         }
       ],
@@ -47833,7 +47833,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request GET \\\n  --url 'https://api.opengame.gg/v1/scores?host=derkoloss&board=rounds'"
+            "source": "curl --request GET \\\n  --url 'https://api.opengamesandbox.com/v1/scores?host=derkoloss&board=rounds'"
           }
         ]
       },
@@ -48102,7 +48102,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request POST \\\n  --url 'https://api.opengame.gg/v1/scores' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"board\": \"rounds\",\n  \"value\": 12,\n  \"stats\": {\n    \"kills\": 167,\n    \"downs\": 3,\n    \"time\": 1047\n  },\n  \"tags\": {\n    \"mode\": \"solo\"\n  }\n}'"
+            "source": "curl --request POST \\\n  --url 'https://api.opengamesandbox.com/v1/scores' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"board\": \"rounds\",\n  \"value\": 12,\n  \"stats\": {\n    \"kills\": 167,\n    \"downs\": 3,\n    \"time\": 1047\n  },\n  \"tags\": {\n    \"mode\": \"solo\"\n  }\n}'"
           }
         ]
       }
@@ -48110,7 +48110,7 @@
     "/v1/player/stats": {
       "servers": [
         {
-          "url": "https://api.opengame.gg",
+          "url": "https://api.opengamesandbox.com",
           "description": "Game API"
         }
       ],
@@ -48396,7 +48396,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request GET \\\n  --url 'https://api.opengame.gg/v1/player/stats' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\""
+            "source": "curl --request GET \\\n  --url 'https://api.opengamesandbox.com/v1/player/stats' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\""
           }
         ]
       }
@@ -48404,7 +48404,7 @@
     "/v1/geo": {
       "servers": [
         {
-          "url": "https://api.opengame.gg",
+          "url": "https://api.opengamesandbox.com",
           "description": "Game API"
         }
       ],
@@ -48487,7 +48487,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request GET \\\n  --url 'https://api.opengame.gg/v1/geo'"
+            "source": "curl --request GET \\\n  --url 'https://api.opengamesandbox.com/v1/geo'"
           }
         ]
       }

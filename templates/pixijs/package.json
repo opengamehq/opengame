@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "pixi.js": "8.23.0"
+    "pixi.js": "8.24.0"
   },
   "devDependencies": {
     "vite": "7.3.7"

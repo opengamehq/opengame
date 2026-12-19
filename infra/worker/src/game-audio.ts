@@ -1,4 +1,5 @@
 import limits from "../../../packages/shared/limits.json";
+import { injectBeforeFirstElement } from "./html-inject";
 
 /**
  * The speaker control belongs to the host, even when a game never implemented the
@@ -7010,16 +7011,7 @@ export function frameAncestorsOf(policy: string | null): string[] {
  */
 export function withGameAudio(response: Response, parents: string[], after = ""): Response {
   const runtime = gameAudioRuntime(parents, { outside: connectsOut(response.headers.get("Content-Security-Policy")) });
-  const headers = new Headers(response.headers);
-  headers.delete("Content-Length");
-  let inserted = false;
-  return new HTMLRewriter().on("*", {
-    element(element) {
-      if (inserted) return;
-      inserted = true;
-      // `after` is the edge SDK tag (platform-sdk.ts), placed behind the host runtime as
-      // a derived tree places /_og/sdk.js behind /_og/host.js, and before any game script.
-      element.before(`<script data-og-audio="${GAME_AUDIO_VERSION}">${runtime}</script>${after}`, { html: true });
-    },
-  }).transform(new Response(response.body, { status: response.status, headers }));
+  // `after` is the edge SDK tag (platform-sdk.ts), placed behind the host runtime as
+  // a derived tree places /_og/sdk.js behind /_og/host.js, and before any game script.
+  return injectBeforeFirstElement(response, `<script data-og-audio="${GAME_AUDIO_VERSION}">${runtime}</script>${after}`);
 }

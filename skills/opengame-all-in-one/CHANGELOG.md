@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.44
+
+Includes Deploy 1.1.29 with the updated `opengamesandbox.com` game origin domain. (19 Dec 2026)
+
 ## 1.0.43
 
 Includes OpenGame API 1.0.10, Deploy 1.1.28 and Jam 1.1.7: games entered in a jam can be updated after it closes. (15 Dec 2026)

@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "littlejsengine": "1.31.4"
+    "littlejsengine": "1.31.5"
   },
   "devDependencies": {
     "vite": "7.3.7"

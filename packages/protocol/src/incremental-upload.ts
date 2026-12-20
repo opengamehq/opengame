@@ -53,6 +53,9 @@ export const incrementalDeploySchema = z.strictObject({
   notes: z.string().max(LIMITS.gameUpdates.cliNotesMax).optional(),
   /* Its short headline (`opengame deploy --update-title`), stored and copied the same way. */
   updateTitle: z.string().max(LIMITS.gameUpdates.titleMax).optional(), release: z.enum(["major", "minor", "patch"]).optional(),
+  /* `opengame deploy --unlisted`: the game is unlisted the moment the operation has it, before
+     anything can publish it (20261220235500). Only ever "unlisted": a deploy never lists a game. */
+  listing: z.literal("unlisted").optional(),
 }).superRefine((value, ctx) => {
   if (value.fileCount !== value.files.length || value.byteSize !== incrementalArchiveBytes(value.files)) ctx.addIssue({ code: "custom", message: "The archive size and file count must match the canonical file manifest." });
 });

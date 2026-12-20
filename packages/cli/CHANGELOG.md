@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.13.32
+
+- `opengame gui` searches and downloads the OpenGame Game UI Database: game
+  interface screens in complete sets, such as title screens, HUDs, menus,
+  inventories, maps and settings, free to use for anything except reselling
+  the pictures themselves. It needs no sign-in and no token. `opengame gui search inventory --style pixel-art`
+  finds screens, `opengame gui sets zelda` finds sets, `opengame gui set <slug>`
+  lists one set's screens and `opengame gui types` lists every filter value.
+  `opengame gui get <set> [screen]` saves one screen or the whole set as .webp
+  files, at `--size 1920`, `960` or `480`, into `--out <folder>`. It never
+  writes over a file that is already there.
+- `--category` narrows a search to one group of screen types, and `--offset`
+  pages past the first 100 results. Every list ends with the command for its
+  next page, and a value the database does not have is named, with what it
+  most likely meant.
+- Every set has a gameplay clip: six seconds of AI generated footage in the
+  set's style, free to use for anything except reselling the clips themselves.
+  `opengame gui videos [words]` lists sets with their clips, and `--has-video`
+  on `opengame gui search` and `opengame gui sets` keeps only sets with one.
+  `opengame gui set <slug>` names the clip, and `opengame gui get <set> --video`
+  saves it beside the pictures as `<set>-gameplay.mp4`, or `--video-only` saves
+  the clip alone. The clip is 1080p with sound. `--size 960` takes the 720p
+  file and `--size 480` a small silent preview.
+- `opengame gui set` and `opengame gui get` name the models a set was made
+  with: the screens with Nano Banana 2 and the gameplay clips with Veo 3.1
+  Fast. `--json` carries both.
+- `opengame gui library` lists the sets and screens you saved on
+  opengame.io/gui, after `opengame login`. It is the one `gui` action that
+  signs in, and it sends your token to opengame.io only.
+
 ## 0.13.31
 
 - `opengame listing` prints whether a game is public or unlisted, and

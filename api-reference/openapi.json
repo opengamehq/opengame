@@ -72,6 +72,10 @@
     {
       "name": "Avatars",
       "description": "A player's portrait, drawn by OpenGame from their look. Public, on https://opengame.io."
+    },
+    {
+      "name": "Game UI Database",
+      "description": "What an account saved from the Game UI Database at https://opengame.io/gui. The database itself is a public API on https://gui.opengame.io."
     }
   ],
   "components": {
@@ -21006,6 +21010,210 @@
         ]
       }
     },
+    "/api/v1/gui/library": {
+      "get": {
+        "tags": [
+          "Game UI Database"
+        ],
+        "operationId": "readGuiLibrary",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Read the sets and screens you saved on /gui",
+        "description": "The sets and screens this account saved on https://opengame.io/gui, newest first, each with its set's title and the game that inspired it. Requires the `read` scope and a token pinned to no game. https://gui.opengame.io/v1/library gives the same saves with picture addresses.",
+        "responses": {
+          "200": {
+            "description": "The account's saves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "apiVersion",
+                    "saves"
+                  ],
+                  "properties": {
+                    "apiVersion": {
+                      "type": "string",
+                      "examples": [
+                        "1"
+                      ]
+                    },
+                    "saves": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "set",
+                          "screen",
+                          "title",
+                          "inspired_by"
+                        ],
+                        "properties": {
+                          "set": {
+                            "type": "string",
+                            "description": "The set's slug."
+                          },
+                          "screen": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The screen's slug, or null when the whole set was saved."
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The set's title, or null for a set the catalogue no longer has."
+                          },
+                          "inspired_by": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The released game that inspired the set."
+                          },
+                          "label": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "A saved screen's label."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "saves": [
+                    {
+                      "set": "harbor-dash",
+                      "screen": null,
+                      "title": "Harbor Dash",
+                      "inspired_by": "Mario Kart 8 Deluxe"
+                    },
+                    {
+                      "set": "harbor-dash",
+                      "screen": "race-hud",
+                      "title": "Harbor Dash",
+                      "inspired_by": "Mario Kart 8 Deluxe",
+                      "label": "Race HUD"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: the token lacks the `read` scope, or is pinned to a game. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "insufficient_scope",
+                  "message": "This token cannot do this. Create a token with the needed permission in OpenGame settings.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_found",
+                  "message": "Not found."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: the library was asked for too many times in a minute. Wait `retryAfterSeconds`, then try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Your library was asked for too many times in a minute. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not check how often the library was asked for, or saving is not switched on. Wait `retryAfterSeconds` when given, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "Saving is not switched on yet, so there is no library to read.",
+                  "retry": "later"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/gui/library' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
     "/api/v1/games": {
       "get": {
         "tags": [
@@ -23928,6 +24136,10 @@
                       "bytesTarget": 600000,
                       "defaultSeconds": 5,
                       "fpsMax": 30
+                    },
+                    "encode": {
+                      "loudnessLufs": -16,
+                      "truePeakDbtp": -1.5
                     },
                     "text": {
                       "titleMin": 1,

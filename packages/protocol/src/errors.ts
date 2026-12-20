@@ -295,6 +295,13 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   achievement_required: input, achievement_not_found: input,
   // opengame stats --csv: the file is somebody's, or cannot be written.
   csv_exists: input, csv_unwritable: input,
+  /* opengame gui (15 Dec 2026), the Game UI Database: a set, a screen or a gameplay clip it does
+     not have, which the command's own search finds, and a picture or a clip whose file is
+     somebody's or cannot be written. */
+  gui_not_found: input, gui_file_exists: input, gui_unwritable: input,
+  /* `opengame gui library` against a server from before its route: the library is still on
+     the website, and no retry gives that server the route. */
+  library_unavailable: { exit: 5, retry: "after-fix" },
   invalid_jam: input, jam_choice_required: input,
   /* CLI 0.14 against a server from before the event routes: the game's page still enters it,
      and no retry changes which routes that server has. */

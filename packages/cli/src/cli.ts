@@ -301,6 +301,29 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
       "opengame submit --release <id> --jam <slug> --track rpg --models claude,fal --sponsor fal --evidence-fal \"All prop textures\""] },
   jams: { args: "[slug]", description: "List open jams, or show one jam's tracks and flags.", flags: [stdin, json],
     examples: ["opengame jams", "opengame jams <slug> --json"] },
+  /* The Game UI Database (15 Dec 2026): a public host of its own, gui.opengame.io, which asks
+     for no key and no sign-in. gui.ts reads it, and only `library`, a person's own saves, goes
+     to opengame.io, signed in. */
+  gui: {
+    args: "<search|sets|set|types|videos|get|library> [args]", description: "Search and download the OpenGame Game UI Database: game interface screens in complete sets (title screens, HUDs, menus, inventories, maps, settings), each 1920×1080, every set with a six-second gameplay clip, free to use except reselling the files themselves. search finds screens, sets finds sets, set lists one set, videos lists clips, types lists filter values, get saves screens (.webp) and clips (.mp4) without writing over a file, and library lists what you saved on opengame.io/gui after opengame login, the one action that signs in.", flags: [
+    { name: "type", type: "string", description: "With search, sets or videos: the kind of screen, such as inventory, hud or title. Several values separated by commas match any of them, here and in the filters below. The types action lists every value each filter takes." },
+    { name: "category", type: "string", description: "With search, sets or videos: a whole category of screen types, one of start, play, setup, gear, growth, world, outcome or system." },
+    { name: "style", type: "string", description: "With search, sets or videos: the art style, such as pixel-art or retro-3d." },
+    { name: "genre", type: "string", description: "With search, sets or videos: the genre, such as rpg or platformer." },
+    { name: "platform", type: "string", description: "With search, sets or videos: the platform of the game a set is inspired by, such as Nintendo or PC." },
+    { name: "era", type: "string", description: "With search, sets or videos: the decade of the game a set is inspired by, such as 1990s." },
+    { name: "view", type: "string", description: "With search, sets or videos: the camera, such as \"Top down\" or \"First person\"." },
+    { name: "limit", type: "string", description: "With search, sets or videos: how many to list, up to 100. Defaults to 24." },
+    { name: "offset", type: "string", description: "With search, sets or videos: skip this many, to see the next page. Each list ends with the command for its next page." },
+    { name: "has-video", type: "boolean", description: "With search or sets: only sets that have a gameplay clip. Either list marks such a set with the word video." },
+    { name: "out", type: "string", description: "With get: the folder to save into, made when it is missing. Defaults to a folder named after the set, inside the folder you are in." },
+    { name: "size", type: "string", values: ["1920", "960", "480"], default: "1920", description: "With get: the width of the pictures in pixels. 1920 is the whole 1920×1080 screen. It sizes the clip too: 1080p with sound, the 720p file for 960, and a small silent preview for 480." },
+    { name: "video", type: "boolean", description: "With get: also save the set's gameplay clip, six seconds of AI generated footage in the set's style, as <set>-gameplay.mp4. A set with no clip still saves its pictures and says so." },
+    { name: "video-only", type: "boolean", description: "With get: save the set's gameplay clip and none of its pictures." },
+    json],
+    examples: ["opengame gui search inventory --style pixel-art --limit 5", "opengame gui sets zelda", "opengame gui set mossmarket-seasons", "opengame gui types",
+      "opengame gui get mossmarket-seasons", "opengame gui get mossmarket-seasons title-screen --out ui-reference --size 960", "opengame gui search pause menu --type pause --json",
+      "opengame gui videos racing --limit 5", "opengame gui search --category gear --limit 100 --offset 100", "opengame gui sets --has-video --style pixel-art", "opengame gui get harbor-dash --video", "opengame gui get harbor-dash --video-only --size 960", "opengame gui library"] },
   setup: { description: "Install the OpenGame skills for your coding agents and keep them updated with the CLI. Other commands also do it on first run and after an update.", flags: [
     { name: "agent", type: "string", values: ["claude", "codex", "cursor", "opencode"], description: "Comma-separated agents to install for. Detected when omitted." },
     { name: "no-skills", type: "boolean", description: "Stop installing and updating the skills, removing nothing. opengame setup turns it back on." }, json],
@@ -332,8 +355,13 @@ const EXIT_CODES = [
 /* The commands that answer before launch (launch.ts says why each one). help and version
    are answered before this is reached. A docs commit on 3 Nov 2026 (a9fa6ab49) took this
    and the check below out with no word in its message, and every local command then ran
-   for strangers with no "not launched" sentence; launch.test.ts is what caught it. */
-const BEFORE_LAUNCH = new Set(["login", "logout", "whoami", "setup"]);
+   for strangers with no "not launched" sentence; launch.test.ts is what caught it.
+   `gui` is here because the question is not its to ask: it reads gui.opengame.io, which is
+   open to anybody, and sends opengame.io nothing, so it runs the same before launch and
+   after, signed in or not, and works when opengame.io itself cannot be reached. Its one
+   signed-in action, `gui library`, asks opengame.io, whose answer carries the launch refusal
+   itself (`requireLaunched` behind every /api/v1 credential), so it needs no question here. */
+const BEFORE_LAUNCH = new Set(["login", "logout", "whoami", "setup", "gui"]);
 /* Commands that work on the creator's own machine and send nothing to OpenGame, so they run
    before launch and say the opening day beside their result (launchNotice). `deploy` and
    every command that asks the server keep the refusal above. */
@@ -347,10 +375,11 @@ const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
   "media", "banner", "share-image", "updates", "related", "listing"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "listing"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "listing", "gui"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
+  { name: "OPENGAME_GUI_URL", description: "The Game UI Database origin opengame gui reads. Defaults to https://gui.opengame.io. Set it when you were given a different origin." },
   { name: "OPENGAME_TOKEN", description: "A token from settings, for CI and agents. Never pass a token as a flag." },
   { name: "OPENGAME_CREDENTIAL_STORE", description: "Set to file to store the login in ~/.config/opengame/auth.json instead of the macOS Keychain." },
   { name: "XDG_CONFIG_HOME", description: "Where the login file and a pending login live, as $XDG_CONFIG_HOME/opengame. Defaults to ~/.config." },
@@ -645,6 +674,7 @@ async function main() {
   if (command === "submit") { await (await import("./submit")).submitCommand(root, flags, output); return; }
   if (command === "publish") { await (await import("./publish")).publishCommand(root, flags, output); return; }
   if (command === "jams") { await (await import("./jams")).jamsCommand(positional[0], flags, output); return; }
+  if (command === "gui") { await (await import("./gui")).guiCommand(positional[0], positional.slice(1), flags, output); return; }
   if (command === "achievements") { await (await import("./achievements")).achievementsCommand(positional[0], positional[1], root, flags, output); return; }
   if (command === "delete") { await (await import("./take-down")).deleteCommand(root, flags, output); return; }
   if (command === "jam") { await (await import("./jam-entry")).jamEntryCommand(positional[0], root, flags, output, positional[1]); return; }

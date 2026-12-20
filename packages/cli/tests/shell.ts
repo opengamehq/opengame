@@ -34,7 +34,7 @@ export const manifest = { title: "Night shift", description: "Survive until dawn
    a test that inherited them installed every skill into the developer's own Claude Code folder
    (16 Nov 2026). OPENGAME_SKILLS_AUTO is left alone: the package's test script sets it to 0, so
    no case refreshes the skills of the machine it runs on unless it asks to. */
-export const AMBIENT = ["CI", "CLAUDE_CONFIG_DIR", "CODEX_HOME", ...AGENT_MARKERS, "CODEX_CI", "GEMINI_CLI", "NO_COLOR", "FORCE_COLOR", "TERM", "OPENGAME_TOKEN", "OPENGAME_API_URL", "OPENGAME_VERCEL_PROTECTION_BYPASS",
+export const AMBIENT = ["CI", "CLAUDE_CONFIG_DIR", "CODEX_HOME", ...AGENT_MARKERS, "CODEX_CI", "GEMINI_CLI", "NO_COLOR", "FORCE_COLOR", "TERM", "OPENGAME_TOKEN", "OPENGAME_API_URL", "OPENGAME_GUI_URL", "OPENGAME_VERCEL_PROTECTION_BYPASS",
   "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "ALL_PROXY", "all_proxy"];
 
 export function cleanEnv(extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {

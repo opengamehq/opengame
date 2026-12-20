@@ -74,6 +74,12 @@ export const RUNS: Record<string, string[][]> = {
   "share-image": [["share-image", "reset", "--game", "abc123"], ["share-image", "set"]],
   /* The list ends on the stand-in's answer; a delete without --yes is refused before anything is sent. */
   updates: [["updates", "list"], ["updates", "delete", "1.2", "--game", "abc123"]],
+  /* The Game UI Database, on the stand-in through OPENGAME_GUI_URL so the sweep never asks the
+     real host: a search, the filter values and the sets with a gameplay clip it answers, a set
+     it does not have (its 404 is the end, for its screens and for its clip alone), and a width
+     that is refused before anything is asked. */
+  gui: [["gui", "search", "inventory", "--style", "pixel-art", "--has-video"], ["gui", "types"], ["gui", "videos", "--limit", "2"], ["gui", "set", "no-such-set"],
+    ["gui", "get", "no-such-set", "--size", "640"], ["gui", "get", "no-such-set", "--video-only"]],
   // Both games at once is refused before any request, so it ends on its own too.
   stats: [["stats", "{root}"], ["stats", gameId, "--game", gameId]],
 };
@@ -99,6 +105,13 @@ export function routes(origin: () => string) {
     if (url.startsWith("/api/v1/games")) return reply(res, 200, { games: [], nextCursor: null });
     if (url === "/api/v1/jams") return reply(res, 200, { jams: [], submissionDestination: { kind: "marketplace" } });
     if (url === "/api/v1/cli") return reply(res, 200, { minimumCliVersion: "0.1.0", package: "@opengamehq/cli@0.1.0" });
+    // gui.opengame.io's routes, which `opengame gui` asks of OPENGAME_GUI_URL. A set is a 404, as any unknown route is.
+    if (url.startsWith("/v1/search")) return reply(res, 200, { total_screens: 1, total_sets: 1, offset: 0, limit: 24, license: "Free to use, except reselling the pictures themselves.",
+      results: [{ set: "night-shift-ui", title: "Night Shift UI", inspired_by: "A released game", screen: "inventory", label: "Inventory", type: "inventory", image: `${origin()}/i/night-shift-ui/inventory.0123456789abcdef.1920.webp` }] });
+    if (url.startsWith("/v1/videos")) return reply(res, 200, { total_sets: 1, offset: 0, limit: 2, license: "Free to use, except reselling the pictures themselves.",
+      results: [{ set: "night-shift-ui", title: "Night Shift UI", inspired_by: "A released game", screens: 1, video: { mp4: `${origin()}/v/night-shift-ui/0123456789abcdef.1080.mp4`, seconds: 6 } }] });
+    if (url === "/v1/types") return reply(res, 200, { sets: 1, screens: 1, categories: [{ category: "gear", label: "Gear", types: [{ type: "inventory", label: "Inventory", screens: 1 }] }],
+      styles: [{ style: "pixel-art", label: "Pixel art" }], genres: [{ genre: "rpg", label: "RPG" }], platforms: ["PC"], eras: ["1990s"], views: ["Top down"] });
     if (url === "/api/v1/deploys") return reply(res, 503, { error: "deploys_unavailable", message: "Deploys are paused. Nothing was uploaded.", retry: "later", retryAfterSeconds: 60 });
   };
 }
@@ -117,7 +130,7 @@ export async function sweep(mode: "json" | "plain", extraEnv: Record<string, str
         await writeFile(join(fresh.dir, "index.html"), "<!doctype html><title>Night shift</title>");
         const args = template.map(arg => arg === "{root}" ? root.dir : arg === "{fresh}" ? fresh.dir : arg);
         const signedOut = command === "login";
-        const env = cleanEnv({ OPENGAME_API_URL: origin, NO_PROXY: "127.0.0.1", XDG_CONFIG_HOME: config.dir, OPENGAME_CREDENTIAL_STORE: "file",
+        const env = cleanEnv({ OPENGAME_API_URL: origin, OPENGAME_GUI_URL: origin, NO_PROXY: "127.0.0.1", XDG_CONFIG_HOME: config.dir, OPENGAME_CREDENTIAL_STORE: "file",
           ...(signedOut ? {} : { OPENGAME_TOKEN: token }), ...extraEnv });
         const run = await spawnCli(mode === "json" ? [...args, "--jsonl"] : args, { env, stdin: "open", deadlineMs: 15_000, tty });
         await fresh.remove();

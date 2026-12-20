@@ -21,7 +21,9 @@ import { CliError } from "./output";
  * BEFORE_LAUNCH): `login`, because our own people have to be able to sign in to be let
  * through; `logout`, which is never a thing to refuse; and `whoami`, which the server
  * answers itself. With the saved login or OPENGAME_TOKEN when there is one, because the
- * answer depends on whose it is: the team and their testers pass while it is shut.
+ * answer depends on whose it is: the team and their testers pass while it is shut. `gui`
+ * is not asked either: it reads the Game UI Database's own public host and never reaches
+ * the creator API, so the switch has nothing to say about it.
  *
  * A network failure is the network error it always was, exit 5, and never "not launched":
  * that sentence told to somebody whose Wi-Fi dropped would send them looking for a switch.

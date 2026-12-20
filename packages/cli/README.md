@@ -90,7 +90,10 @@ Every API request includes the CLI's version, `x-opengame-client: cli` and the n
 command, such as `deploy`. Never an argument, a path, a game or a flag's value. OpenGame
 counts requests per token, version and command per day, to learn which commands people
 use. `init`, `check`, `dev`, `vendor`, `setup`, `skills` and `token` run on your machine and
-send no command name.
+send no command name. `gui` reads the Game UI Database at gui.opengame.io, a separate host
+that takes no token, and sends the OpenGame API nothing, except `gui library`, which reads
+your saved library from the OpenGame API with your token. Each picture or gameplay clip it
+downloads is asked for with `?via=cli`, so that host can count downloads made through the CLI.
 
 ## Commands
 
@@ -126,6 +129,7 @@ send no command name.
 | `opengame media <spec\|check\|add\|add-recording\|list\|order\|edit\|rm\|sync> [args] [options]` | The linked game's page: its gallery of up to 4 videos and 10 images, each checked automatically before players see it. spec prints the rules. check measures files on this machine, as the server will, without uploading them. add uploads one image or video and, with --wait, follows the check: exit 0 when it is live, 3 when it is refused (with the code, the message and the fix), 75 when the check has not finished as the wait times out. add-recording features a recording you made of the game, and lists them when you name none. list, order, edit and rm change what is there. sync applies the page block in opengame.json, matching files by SHA-256 so each file is uploaded only once. Needs a token with media or deploy; opengame login has both. |
 | `opengame banner <set <file>\|style <directed\|classic\|own>> [options]` | The linked game's banner. set uploads key art you made, checked automatically; your house banner remains until yours passes, and then the banner style is Your own. style chooses which banner the page shows: directed or classic, made by OpenGame, or own once yours is live. Needs a token with media or deploy; opengame login has both. |
 | `opengame share-image <set <file>\|reset> [options]` | The picture links to the linked game unfurl to in X, Discord and iMessage: 1200×630 only, checked automatically. Without one, the card is built from the banner. set uploads one; reset returns to the built card. Needs a token with media or deploy; opengame login has both. |
+| `opengame gui <search\|sets\|set\|types\|videos\|get\|library> [args] [options]` | Search and download the OpenGame Game UI Database: game interface screens in complete sets (title screens, HUDs, menus, inventories, maps, settings), each 1920×1080, every set with a six-second gameplay clip, free to use except reselling the files themselves. search finds screens, sets finds sets, set lists one set, videos lists clips, types lists filter values, get saves screens (.webp) and clips (.mp4) without writing over a file, and library lists what you saved on opengame.io/gui after opengame login, the one action that signs in. |
 | `opengame whoami [options]` | Show the account and permissions for this token. |
 | `opengame handle <name> [options]` | Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings. |
 | `opengame token create\|list\|revoke [options]` | Create, list or revoke tokens in your browser. |

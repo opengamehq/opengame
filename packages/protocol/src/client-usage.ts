@@ -56,8 +56,12 @@ export const CLI_USAGE_COMMANDS = [
   "related", "related:add", "related:remove", "related:set", "related:clear",
 ] as const;
 
-/** The commands that run on the machine alone. They send no command name (see above). */
-export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "skills", "token", "version", "help"] as const;
+/** The commands that run on the machine alone. They send no command name (see above).
+ * `gui` is the one that does ask a server, and it is here because that server is not this
+ * one: it reads the Game UI Database at gui.opengame.io, which takes no token, and that host
+ * counts its own uses. Its one read of opengame.io, `gui library` (an account's saves), goes
+ * uncounted by command here, as a local command's would. */
+export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "skills", "token", "version", "help", "gui"] as const;
 
 /** The MCP server's tools, sent as `mcp:<tool>`. */
 export const MCP_USAGE_TOOLS = ["opengame_stats"] as const;

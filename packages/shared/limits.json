@@ -1108,6 +1108,7 @@
         "audioBitsPerSecond": 160000,
         "maxEdge": 2560,
         "maxShortEdge": 1440,
+        "loudnessToleranceLu": 1,
         "keyframeSeconds": 2,
         "posterEdge": 1280,
         "posterQuality": 0.85,

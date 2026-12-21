@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.45
+
+Includes Deploy 1.1.30: entering a jam or fest after Game Jam #1's close. (21 Dec 2026)
+
 ## 1.0.44
 
 Includes Deploy 1.1.29 with the updated `opengamesandbox.com` game origin domain. (19 Dec 2026)

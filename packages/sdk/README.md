@@ -454,7 +454,8 @@ if (!saved.ok) console.warn(saved.error, saved.reason)  // invalid_run names the
 else if (saved.value.ignored.length) console.warn('not on this board:', saved.value.ignored)
 ```
 
-On the wire that is `POST https://api.opengame.gg/v1/scores` with the session token and the
+On the wire that is `POST https://api.opengamesandbox.com/v1/scores` (`api.opengame.gg` for a
+game still played on `opengame.gg`) with the session token and the
 body `{ board, value, meta, stats, tags }`, with `stats` and `tags` left out when the run has
 none. A copy of `og-platform.js` built before this release has no `submitRun`; copy the file
 again rather than posting the body by hand, so the session and the checks stay the SDK's.

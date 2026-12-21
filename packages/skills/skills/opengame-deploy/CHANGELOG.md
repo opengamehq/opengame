@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.30
+
+Game Jam #1 has closed: publishing from the CLI enters no jam or fest, the creator enters one under Where it goes or on the game's Events tab, and `--unlisted` is for when the creator asks. (21 Dec 2026)
+
 ## 1.1.29
 
 Updated the documented published game origin domain to `opengamesandbox.com`. (19 Dec 2026)

@@ -1,4 +1,4 @@
-> Carried from `opengame-deploy` 1.1.29. Read it when: Put a browser game online with OpenGame, the marketplace and game jam for browser games. Packages the game, checks it locally, uploads it to a private preview only the owner can play, reads and fixes findings, then hands the creator the page where they confirm the details after review. Use when the person says deploy my game, put it online, host it, share it, upload it, publish it, get me a link, make it playable for friends, or asks where to put a browser game or a Three.js game.
+> Carried from `opengame-deploy` 1.1.30. Read it when: Put a browser game online with OpenGame, the marketplace and game jam for browser games. Packages the game, checks it locally, uploads it to a private preview only the owner can play, reads and fixes findings, then hands the creator the page where they confirm the details after review. Use when the person says deploy my game, put it online, host it, share it, upload it, publish it, get me a link, make it playable for friends, or asks where to put a browser game or a Three.js game.
 
 
 # Deploy a browser game to OpenGame
@@ -8,7 +8,7 @@ Any signed-in account can use the CLI, uploads and jam entries. If a CLI command
 `opengame login`, then run the command again. Do not reinstall or work around it.
 
 <!-- generated:procedure -->
-Before every `opengame deploy` or `opengame publish`, stop and ask the creator: show them the game and its title, for a jam entry the track and models you suggest, and wait for a clear yes. A deploy can use one of their jam entries, and an update to a live game publishes by itself. Then deploy to a private preview, give them its link, and publish after review only if they asked. Read each command's result before the next one.
+Before every `opengame deploy` or `opengame publish`, stop and ask the creator: show them the game and its title, for a jam entry the track and models you suggest, and wait for a clear yes. An update to a live game publishes by itself. Then deploy to a private preview, give them its link, and publish after review only if they asked. Read each command's result before the next one.
 
 ## Install
 
@@ -110,7 +110,7 @@ opengame init . --title "My game" --json
 opengame init . --title "Doom but blue" --kind mod --based-on "Doom" --json
 ```
 
-Do not ask the creator to write a description or pick a genre. When you know them, pass `--description` (40 characters or more), `--genre` and `--players`; when you do not, leave them out. Every field defaults to Auto: review writes the description and the genre from the game, and the creator accepts or changes them on the deploy's page, where they also enter the jam. A title or description you pass comes back tidied for casing and grammar; `opengame publish --keep-words` keeps it as written. Later, set the description with `opengame details --description "..." --json`. If the file already exists, `init` fills in only the fields it leaves blank; edit the file to change the rest.
+Do not ask the creator to write a description or pick a genre. When you know them, pass `--description` (40 characters or more), `--genre` and `--players`; when you do not, leave them out. Every field defaults to Auto: review writes the description and the genre from the game, and the creator accepts or changes them on the deploy's page, where they can also enter an open jam or fest. A title or description you pass comes back tidied for casing and grammar; `opengame publish --keep-words` keeps it as written. Later, set the description with `opengame details --description "..." --json`. If the file already exists, `init` fills in only the fields it leaves blank; edit the file to change the rest.
 
 For a game that already exists on OpenGame, in a new checkout, link the folder first so the deploy does not create a second game:
 
@@ -181,16 +181,16 @@ Review starts automatically once a deploy is ready: it plays the game, then pass
 
 When review passes, a game's first release waits to be published. `opengame status --json` shows `data.review.state: "awaiting_details"`, `data.review.next: "opengame publish"` and the deploy's page in `data.review.url`.
 
-- **The creator asked you to publish it.** Run `opengame publish --json`. It confirms the title, description and genre review wrote, publishes, waits until the game is live and prints the address to share in `data.url`. Change what review wrote with `--description`, `--genre` and the other flags in `opengame publish --help`. While a new game or an update goes on OpenGame only as a jam entry, pass the jam's track and the models used with `--track` and `--models`; `opengame jams <slug> --json` lists them.
-- **They did not ask.** Give them `data.review.url`. Signed in, they check the details, enter the jam and publish on that page.
+- **The creator asked you to publish it.** Run `opengame publish --json`. It confirms the title, description and genre review wrote, publishes, waits until the game is live and prints the address to share in `data.url`. Change what review wrote with `--description`, `--genre` and the other flags in `opengame publish --help`. The CLI enters no jam or fest: the creator ticks one under **Where it goes** on the deploy's page, or on the game's **Events** tab once live. Do not confirm an event's theme for them. `opengame jams <slug> --json` shows a jam.
+- **They did not ask.** Give them `data.review.url`. Signed in, they check the details, choose any event to enter and publish on that page.
 
-To publish in one step, `opengame deploy --publish --json` stays until review passes, then publishes, and takes the same jam flags.
+To publish in one step, `opengame deploy --publish --json` stays until review passes, then publishes. Add `--unlisted` only when the creator wants it: anybody with the link can play the game, but no gallery, profile, search or event lists it.
 
 An update to a game that is already live publishes by itself once it passes review. It keeps the live game's details, including the genre when the deploy left it to Auto, and its jam entry. The token that deployed it has to hold `submit`, as the `opengame login` token does. When the creator asked only for a preview of an update to a live game, deploy with a token made in their settings with `deploy` alone, set as `OPENGAME_TOKEN`, so the release waits for them.
 
-`opengame submit` does not confirm a release that is already in review. The server keeps that submission, and the CLI prints a `jam_answers_unused` notice: the jam answers you passed were not used. Pass them to `opengame publish` once review passes.
+`opengame submit` does not confirm a release that is already in review. The server keeps that submission, and the CLI prints a `jam_answers_unused` notice: the jam answers you passed were not used.
 
-While Game Jam #1 runs, a new game or an update goes on OpenGame only as a jam entry, up to 2 for each account. Mods and decomps publish outside the jam at any time and never enter it. When the jam cannot take a build, for example because the account already has 2 entries, the build is not sent to review, and the deploy's page explains why. [Enter a jam](https://docs.opengame.io/guides/jams) has the rules.
+Game Jam #1 has closed and is being judged. Entered games can still update, and the judges play the version live at the close. Every published game lands on OpenGame, and entering a jam or fest is a separate choice, up to 2 entries an account unless the event sets another number. The jam flags `--track`, `--models` and `--sponsor` answered Game Jam #1's form, so leave them out: a publish that passes them fails. [Enter a jam](https://docs.opengame.io/guides/jams) has the rules.
 
 Follow the release to the end:
 

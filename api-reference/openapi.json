@@ -183,6 +183,7 @@
               "publish_day_limited",
               "live_games_limit",
               "duplicate_build",
+              "duplicate_held",
               "publishing_paused",
               "submission_not_found",
               "review_pending",
@@ -14879,7 +14880,7 @@
           {}
         ],
         "summary": "Check whether OpenGame is open to creators",
-        "description": "Returns whether OpenGame is open to creators, whether the account behind the credential may use it, and when the jam's entries close. Any signed-in account may use it, so `access` is `true` for one. Works with no credential. `deploysFrozen` is always `false`: the jam's close stops no deploy. The CLI calls this before every command except `version`, `help`, `login`, `logout` and `whoami`, and stops with exit code 7 when neither `launched` nor `access` is `true`. It also stops `deploy` when `deploysFrozen` is `true`, which is why the field stays, and stays `false`.",
+        "description": "Returns whether OpenGame is open to creators, whether the account behind the credential may use it, and when the jam's entries close. Any signed-in account may use it, so `access` is `true` for one. Works with no credential. `deploysFrozen` is always `false`: the jam's close stops no deploy. The CLI calls this before every command except `version`, `help`, `login`, `logout` and `whoami`, and stops with exit code 7 when neither `launched` nor `access` is `true`. A CLI published before 15 Dec 2026 also stops `deploy` when `deploysFrozen` is `true`, which is why the field stays, and stays `false`; later CLIs do not read it.",
         "responses": {
           "200": {
             "description": "Whether OpenGame is open, and this caller's access.",
@@ -14926,7 +14927,7 @@
                     "entriesCloseAt": {
                       "type": "string",
                       "format": "date-time",
-                      "description": "When entries close and every deploy starts to be refused.",
+                      "description": "When the jam stops taking new entries. Deploys and updates of entered games go on after it.",
                       "examples": [
                         "2026-10-21T14:32:08Z"
                       ]
@@ -16223,7 +16224,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: this token is pinned to another game, lacks the Deploy permission, or a browser request came from another site. Use a token for this game. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`forbidden`: this token is pinned to another game, lacks the Deploy permission, or a browser request came from another site. Use a token for this game. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `publishing_paused`: OpenGame paused new games from this account, so a deploy with no `gameId` was not started; the message says why and when it lifts. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16251,7 +16252,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: this key was already used for a different request, so send a new one. `game_removed`: the game was removed and takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`, then send it again. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: this key was already used for a different request, so send a new one. `game_removed`: the game was removed and takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`, then send it again. `live_games_limit`: the account has the most live games it can hold, so a deploy with no `gameId` was not started; unpublish one first. `duplicate_build`: this archive is already live as another of your games, named in `game`, so deploy it as an update to that game. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16309,7 +16310,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited` (30 an hour per account, 30 per token), `deploy_day_limited` (5 in any 24 hours per account), `storage_budget_exhausted`, or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it, then send the same request with the same key. `storage_budget_exhausted` gives one only when a failed deploy is waiting to be cleared. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited` (30 an hour per account, 30 per token), `deploy_day_limited` (5 in any 24 hours per account), `storage_budget_exhausted`, or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it, then send the same request with the same key. `storage_budget_exhausted` gives one only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16520,7 +16521,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: the token cannot deploy this game, or a browser request came from another site. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`forbidden`: the token cannot deploy this game, or a browser request came from another site. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `publishing_paused`: OpenGame paused new games from this account, so a deploy with no `gameId` was not started; the message says why and when it lifts. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16548,7 +16549,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: the key was used for a different request, or for a ZIP deploy. Use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. `upload_attempts_exhausted`, `upload_size_mismatch` or `build_conflict` from the first page: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: the key was used for a different request, or for a ZIP deploy. Use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. `upload_attempts_exhausted`, `upload_size_mismatch` or `build_conflict` from the first page: start a new deploy. `live_games_limit`: the account has the most live games it can hold, so a deploy with no `gameId` was not started; unpublish one first. `duplicate_build`: this archive is already live as another of your games, named in `game`, so deploy it as an update to that game. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16606,7 +16607,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18725,7 +18726,7 @@
             }
           },
           "403": {
-            "description": "Nothing was started. `forbidden`: the token cannot deploy this game or make a new one, or a browser request came from another site. `large_asset_lane_not_granted`: the plan kind needs large-asset access this account does not have, and `retry` is `never`; no plan kind asks for it since the Kaigen lane opened on 16 November 2026. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "Nothing was started. `forbidden`: the token cannot deploy this game or make a new one, or a browser request came from another site. `large_asset_lane_not_granted`: the plan kind needs large-asset access this account does not have, and `retry` is `never`; no plan kind asks for it since the Kaigen lane opened on 16 November 2026. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `publishing_paused`: OpenGame paused new games from this account, so a deploy with no `gameId` was not started; the message says why and when it lifts. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18753,7 +18754,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `live_games_limit`: the account has the most live games it can hold, so a deploy with no `gameId` was not started; unpublish one first. `duplicate_build`: this archive is already live as another of your games, named in `game`, so deploy it as an update to that game. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18811,7 +18812,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19068,7 +19069,7 @@
             }
           },
           "403": {
-            "description": "Nothing was started. `forbidden`: the token cannot deploy this game or make a new one, or a browser request came from another site. `large_asset_lane_not_granted`: the plan kind needs large-asset access this account does not have, and `retry` is `never`; no plan kind asks for it since the Kaigen lane opened on 16 November 2026. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "Nothing was started. `forbidden`: the token cannot deploy this game or make a new one, or a browser request came from another site. `large_asset_lane_not_granted`: the plan kind needs large-asset access this account does not have, and `retry` is `never`; no plan kind asks for it since the Kaigen lane opened on 16 November 2026. `insufficient_scope`: the credential cannot deploy here. `uploads_closed`: OpenGame is not taking new uploads from this account, so nothing was started, and `retry` is `later`. The message names the day uploads open again when there is one. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `publishing_paused`: OpenGame paused new games from this account, so a deploy with no `gameId` was not started; the message says why and when it lifts. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19096,7 +19097,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `live_games_limit`: the account has the most live games it can hold, so a deploy with no `gameId` was not started; unpublish one first. `duplicate_build`: this archive is already live as another of your games, named in `game`, so deploy it as an update to that game. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19154,7 +19155,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21052,16 +21053,9 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "apiVersion",
                     "saves"
                   ],
                   "properties": {
-                    "apiVersion": {
-                      "type": "string",
-                      "examples": [
-                        "1"
-                      ]
-                    },
                     "saves": {
                       "type": "array",
                       "items": {
@@ -21111,7 +21105,6 @@
                   }
                 },
                 "example": {
-                  "apiVersion": "1",
                   "saves": [
                     {
                       "set": "harbor-dash",
@@ -25548,7 +25541,7 @@
           }
         ],
         "summary": "Leave a post on the game's Updates tab",
-        "description": "A post on the game's dev log: words of up to 4000 characters that no deploy brought and an optional title, dated when it is posted. The words may carry no link, and are screened for sexual content, hate, harm and spam before anything is saved. Only a deploy makes an update: each version that goes live has one of its own already, with the notes `opengame deploy --notes` sent. `notify: true` tells the creator's followers and friends, once a day at most for one game, when the update has something to say and is dated today; a backfill never notifies. A game takes 10 posts a day. Requires the `submit` or `media` scope for this game, or a signed-in session on opengame.io.",
+        "description": "A post on the game's dev log: words of up to 4000 characters that no deploy brought and an optional title, dated when it is posted. The words may carry no link, and are screened for sexual content, hate, harm and spam before anything is saved. Only a deploy makes an update: each version that goes live has one of its own already, with the notes `opengame deploy --notes` sent. `notify: true` tells the creator's followers and friends, once a day at most for one game, when the update has something to say and is from the last two days; a backfill never notifies. A game takes 10 posts a day. Requires the `submit` or `media` scope for this game, or a signed-in session on opengame.io.",
         "parameters": [
           {
             "name": "id",
@@ -25706,7 +25699,7 @@
             }
           },
           "413": {
-            "description": "`body_too_large`: the body is over 32 KB bytes.",
+            "description": "`body_too_large`: the body is over 32,768 bytes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26033,7 +26026,7 @@
             }
           },
           "413": {
-            "description": "`body_too_large`: the body is over 32 KB bytes.",
+            "description": "`body_too_large`: the body is over 32,768 bytes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44929,7 +44922,7 @@
                       "party-social-sandbox",
                       "multi-genre"
                     ],
-                    "description": "Only admins can choose multi-genre until Jam 1 closes. Omit to keep the deployed genre or use review's choice for Auto."
+                    "description": "Any creator can choose `multi-genre` since Jam 1 closed; before then only admins could. Omit to keep the deployed genre or use review's choice for Auto."
                   },
                   "subgenre": {
                     "type": [
@@ -45168,7 +45161,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token lacks `submit` on this game. `forbidden`: a browser request came from another origin. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `words_refused`: this account cannot edit its games, so `jam.models` could not be declared. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token lacks `submit` on this game. `forbidden`: a browser request came from another origin. `entries_closed`: not sent since 15 Dec 2026, when the jam's close stopped freezing deploys. `words_refused`: this account cannot edit its games, so `jam.models` could not be declared. `publishing_paused`: OpenGame paused new games from this account; the message says why and when it lifts. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45198,7 +45191,7 @@
             }
           },
           "409": {
-            "description": "A refusal the message explains: `review_pending` (review has not passed it yet, so wait and send it again), `publish_not_possible` (nothing confirmed could put this release live, and the message says why), `jam_answers_required`, `marketplace_closed`, `submission_destination_mismatch` (jam answers for a release the jam is not offered to, `jam: null` for a release already entered in a jam, or another track or sponsors for one entered already), `jam_closed`, `jam_not_open`, `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam`, `team_not_in_jam` (team and admin accounts never enter a jam), `unlisted_not_in_jam` (the game is unlisted, and a jam lists only public games), `jam_entry_judged`, `jam_entry_in_review`, `certification_replaced` (a newer release replaced this one), `models_locked` (the entry is being judged, so its models stay), `game_removed`, `restore_refused` (the game is off the gallery and cannot go back up from the creator's side yet, so this release was not published; Your games says why), or `legacy_game_words`.",
+            "description": "A refusal the message explains: `review_pending` (review has not passed it yet, so wait and send it again), `publish_not_possible` (nothing confirmed could put this release live, and the message says why), `jam_answers_required`, `marketplace_closed`, `submission_destination_mismatch` (jam answers for a release the jam is not offered to, `jam: null` for a release already entered in a jam, or another track or sponsors for one entered already), `jam_closed`, `jam_not_open`, `at_entry_limit`, `invalid_jam_answers`, `kind_not_in_jam`, `team_not_in_jam` (team and admin accounts never enter a jam), `unlisted_not_in_jam` (the game is unlisted, and a jam lists only public games), `jam_entry_judged`, `jam_entry_in_review`, `certification_replaced` (a newer release replaced this one), `models_locked` (the entry is being judged, so its models stay), `game_removed`, `restore_refused` (the game is off the gallery and cannot go back up from the creator's side yet, so this release was not published; Your games says why), `live_games_limit` (a first publish, and the account has the most live games it can hold, so unpublish one first), `duplicate_build` (the team refused this build as a copy of a live game), `duplicate_held` (this build is the same as a game another account has live, so the team checks it first and you hear by email), or `legacy_game_words`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45241,7 +45234,7 @@
             }
           },
           "429": {
-            "description": "`rate_limited`: this token made too many requests, or `bannerStyle` changed the style of a game that is already live while its banner is being drawn (wait a minute) or after the day's restyles of this game (wait until midnight UTC). Wait `retryAfterSeconds`. Nothing was published. A browser session is not counted against a token's allowance.",
+            "description": "`rate_limited`: this token made too many requests, or `bannerStyle` changed the style of a game that is already live while its banner is being drawn (wait a minute) or after the day's restyles of this game (wait until midnight UTC). Wait `retryAfterSeconds`. Nothing was published. A browser session is not counted against a token's allowance. `publish_day_limited` or `publish_month_limited`: this first publish would make one new game more than the account may publish in 24 hours or 30 days. The body carries `limit`, `used` and `resetsAt`; wait `retryAfterSeconds`.",
             "content": {
               "application/json": {
                 "schema": {

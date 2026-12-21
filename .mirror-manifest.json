@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "dccf9931e4f3eba0b3edb0337676e20363315768"
+    "commit": "52fd5e1bf0ca31f49e0c3d6ee84b954804720e13"
   },
-  "digest": "d1516e0ebfc91c788565e22a9b55d6070574260b1a5efba5a96ca9c2bf2cb31d",
+  "digest": "67cacfef7d883a7dc50f119f3348d63e91bc7dc0178cf086c6fec9125d848d66",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -178,8 +178,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1901123,
-      "sha256": "ef4a2f7b04df2f8328e6ed4507e9de8b819a48c5f6955f0457994287b0d1b177",
+      "bytes": 1904438,
+      "sha256": "c81e6e8993224142a656d236f890e153cb1c43cf9ea29a48a5008d309b13e408",
       "executable": false
     },
     {
@@ -220,8 +220,8 @@
     },
     {
       "path": "packages/cli/AGENTS.md",
-      "bytes": 32605,
-      "sha256": "1e405a31c7bb015dd25550731bbd3f60d567e438d082149c924c5453f454733f",
+      "bytes": 32762,
+      "sha256": "5e7544038dcd68b2e48e94c5cbdd16b83d74ef0dc3331a07ae46d65a64dd46f3",
       "executable": false
     },
     {
@@ -3160,8 +3160,8 @@
     },
     {
       "path": "packages/sdk/AGENTS.md",
-      "bytes": 25353,
-      "sha256": "76fc3cb187495ac2a1967d39ba93599818af89eaeea93cb18192ba7c53a70691",
+      "bytes": 25510,
+      "sha256": "cd6a7e383ec38af43b9ac673e8db62280a810ff97278e7b847452c117e8f755d",
       "executable": false
     },
     {
@@ -3178,8 +3178,8 @@
     },
     {
       "path": "packages/sdk/README.md",
-      "bytes": 34045,
-      "sha256": "6dfe2f0277522cae9b9e6f5e223ef7f33d189f5b28bcfeada5f657396e1e5625",
+      "bytes": 34114,
+      "sha256": "a6e89805f7c3b1ca5a457821d6248971abd467b81c89b966c14766db35f67d5e",
       "executable": false
     },
     {
@@ -3977,7 +3977,7 @@
     {
       "path": "packages/skills/skills.lock.json",
       "bytes": 10277,
-      "sha256": "63adcb85ed02271c41b3a2c365fa13bd3a94e032cec5b44deb1dcd0315ed46ab",
+      "sha256": "4902b2f226bdb5b438b2b79daea9043c19a335a7e5c4887408faf4582aa40bef",
       "executable": false
     },
     {
@@ -3994,14 +3994,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 6536,
-      "sha256": "98a50ae3949335e2deb877b018269e983a7fefb407ff8275f828fbf73fdb78fb",
+      "bytes": 6636,
+      "sha256": "e8c1c1196e923a361b1c3c0a8ca17a91c79ab9acf78a4bdf2840d52556e11eae",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/SKILL.md",
       "bytes": 14000,
-      "sha256": "ec285e1bd3427946937a97a68891be4f49b5bceea07a30c6c936e85c72396a5d",
+      "sha256": "5ceef34b7b4710c85a11f5a3cc65faeb43e3851bf7acbc60b6035362033b6c9b",
       "executable": false
     },
     {
@@ -4198,14 +4198,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-deploy/CHANGELOG.md",
-      "bytes": 9438,
-      "sha256": "7ef46825323f37fdabc33392c4750518adf2a137e490c35a281f3fb4debb0081",
+      "bytes": 9654,
+      "sha256": "9980bfe66a474dbe40ad20823fa9ac4565b18541bd686bad595fa29b264c11a8",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-deploy/SKILL.md",
-      "bytes": 19930,
-      "sha256": "98798e046ddc55f93e5438a45bdba79a94b7d70247eee12d6ea4ce9f39f1933c",
+      "bytes": 20061,
+      "sha256": "6b36fa01bad1bdfec8dc5fc585f59c486d95201a10692631859ce00c267018e3",
       "executable": false
     },
     {
@@ -6322,14 +6322,14 @@
     },
     {
       "path": "skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 6536,
-      "sha256": "98a50ae3949335e2deb877b018269e983a7fefb407ff8275f828fbf73fdb78fb",
+      "bytes": 6636,
+      "sha256": "e8c1c1196e923a361b1c3c0a8ca17a91c79ab9acf78a4bdf2840d52556e11eae",
       "executable": false
     },
     {
       "path": "skills/opengame-all-in-one/SKILL.md",
       "bytes": 14000,
-      "sha256": "ec285e1bd3427946937a97a68891be4f49b5bceea07a30c6c936e85c72396a5d",
+      "sha256": "5ceef34b7b4710c85a11f5a3cc65faeb43e3851bf7acbc60b6035362033b6c9b",
       "executable": false
     },
     {
@@ -6484,8 +6484,8 @@
     },
     {
       "path": "skills/opengame-all-in-one/references/opengame-deploy/README.md",
-      "bytes": 19721,
-      "sha256": "3f67f76a9d02b2e5a54710a0d6d05cec53f7a8902019315cd8bab991519cde69",
+      "bytes": 19878,
+      "sha256": "4a2983da19845c168c0d6a6fd0bd22cf7c47bd3859148585d8ccd8b34d8762e7",
       "executable": false
     },
     {
@@ -8080,14 +8080,14 @@
     },
     {
       "path": "skills/opengame-deploy/CHANGELOG.md",
-      "bytes": 9438,
-      "sha256": "7ef46825323f37fdabc33392c4750518adf2a137e490c35a281f3fb4debb0081",
+      "bytes": 9654,
+      "sha256": "9980bfe66a474dbe40ad20823fa9ac4565b18541bd686bad595fa29b264c11a8",
       "executable": false
     },
     {
       "path": "skills/opengame-deploy/SKILL.md",
-      "bytes": 19738,
-      "sha256": "5c8fec7a0daf0924351b1ddb9f345670edc87b2805f2111c14c9b1eaf86a7183",
+      "bytes": 19895,
+      "sha256": "b686ce6df58a5a5f98724adce97a04759189cedbe7f4640470e4d99eed862b2b",
       "executable": false
     },
     {

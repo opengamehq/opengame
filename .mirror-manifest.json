@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "b26161505a85b0c547b1f9075da6d127f706ca7f"
+    "commit": "dce48f87fb779291282daf79d5c09550e41c2eb5"
   },
-  "digest": "ab5ae8a37326ab8c93aed248b6da0bdd994755ab3d7eb33a9c77d468dc3f53d6",
+  "digest": "2de6d63e7cbc659b59616ed978b76ccfe90b5f1b169f13d0f904fab347cbee30",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -3616,8 +3616,8 @@
     },
     {
       "path": "packages/shared/src/browser.ts",
-      "bytes": 1217,
-      "sha256": "0f65e181d814b293cd725e37b6efd018a54d27b82b261e1adbf4801a1a7830b0",
+      "bytes": 1239,
+      "sha256": "ab96906f83e8d32d8c6d93c008b877d432ec0b0d5d265f2a3a5cf74d159a7b73",
       "executable": false
     },
     {
@@ -3760,8 +3760,8 @@
     },
     {
       "path": "packages/shared/src/index.ts",
-      "bytes": 1342,
-      "sha256": "7db0bdd08fc3f473529505db063580f49f356ba3bb60845180adfff33d72afb2",
+      "bytes": 1364,
+      "sha256": "f726d513efc97c6d074717b8f5b5b4860f192b366064a7dcfb2fc68395d95eee",
       "executable": false
     },
     {
@@ -3856,8 +3856,8 @@
     },
     {
       "path": "packages/shared/src/social-links.ts",
-      "bytes": 7964,
-      "sha256": "3e12dd6924c4dd7040f04bd8103714b9a4fd2e75629917ccd8710e501f8f742b",
+      "bytes": 9186,
+      "sha256": "5f0ff855404e8f0799dc63a76ece28ec6fd40d1f185c97233ea8cbc12adbb90f",
       "executable": false
     },
     {

@@ -109,6 +109,27 @@ export function canonicalSocialLink(raw: string): string | null {
   } catch { return null; }
 }
 
+const EMAIL_LOCAL = /^[\p{L}\p{N}\p{M}!$&'*+=^_~-]+(?:\.[\p{L}\p{N}\p{M}!$&'*+=^_~-]+)*$/u;
+const EMAIL_DOMAIN = /^[^\s/:?#@\\[\]%\uFEFF\u3002\uff0e\uff61]+$/u;
+
+/** Whether a bare token is an email address (`local@domain`) rather than a URL with
+ *  credentials (`https://a@b`, `user:pass@b`, `a@b/path`). Used by DM validation and
+ *  previews; public game updates and feedback keep refusing them via `splitSocialLinkText`. */
+export function isSocialEmailAddress(raw: string): boolean {
+  const at = raw.indexOf("@");
+  if (at <= 0 || at !== raw.lastIndexOf("@") || at > 64) return false;
+  const local = raw.slice(0, at);
+  const domain = raw.slice(at + 1);
+  if (!EMAIL_LOCAL.test(local) || !EMAIL_DOMAIN.test(domain) || domain.length > 253) return false;
+  if (domain.startsWith(".") || domain.endsWith(".") || domain.includes("..")) return false;
+  try {
+    const host = new URL(`https://${domain}`).hostname.toLowerCase().replace(/\.+$/, "");
+    if (!host || !host.includes(".") || host.length > 253) return false;
+    if (/^(?:\d+\.){3}\d+$/.test(host) || host.includes(":")) return false;
+    return host.split(".").every(label => /^[a-z\d](?:[a-z\d-]*[a-z\d])?$/i.test(label));
+  } catch { return false; }
+}
+
 export function splitSocialLinkText(text: string): SocialLinkPart[] {
   const parts: SocialLinkPart[] = [];
   let offset = 0;

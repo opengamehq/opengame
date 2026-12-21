@@ -18,4 +18,4 @@ export type {
   AnalyticsEngagementSignal, AnalyticsSignals, AnalyticsBenchmark, AnalyticsInsights,
   AnalyticsReport, AnalyticsWindowKind, AnalyticsWindow, AnalyticsReportWindow,
 } from "./analytics";
-export { canonicalSocialLink, splitSocialLinkText, type SocialLinkPart } from "./social-links";
+export { canonicalSocialLink, isSocialEmailAddress, splitSocialLinkText, type SocialLinkPart } from "./social-links";

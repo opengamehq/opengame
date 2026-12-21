@@ -18,5 +18,5 @@ export type {
   AnalyticsEngagementSignal, AnalyticsSignals, AnalyticsBenchmark, AnalyticsInsights,
   AnalyticsReport, AnalyticsWindowKind, AnalyticsWindow, AnalyticsReportWindow, ProfileViewEvent,
 } from "./analytics";
-export { canonicalSocialLink, splitSocialLinkText, type SocialLinkPart } from "./social-links";
+export { canonicalSocialLink, isSocialEmailAddress, splitSocialLinkText, type SocialLinkPart } from "./social-links";
 export { hookAuthorised } from "./studio-hook-auth";

@@ -713,6 +713,12 @@ test("--notes, --notes-file, --major, --minor and --patch travel with the deploy
     await writeFile(join(root, "index.html"), "<!doctype html><title>Six</title>");
     await run(process.execPath, [binary, "deploy", root, "--jsonl", "--major"], { env });
     assert.equal(requests[5]!.release, "major", "a major is sent by name, since the server's default is a minor");
+    /* --unlisted rides on the same request, so the server unlists the game the moment the
+       operation has it, before automatic publication can make it public (20261220235500). */
+    assert.equal("listing" in requests[2]!, false, "a deploy that says nothing about its listing sends none");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Seven</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--unlisted"], { env });
+    assert.equal(requests[6]!.listing, "unlisted");
     for (const pair of [["--minor", "--patch"], ["--major", "--minor"], ["--major", "--patch"]]) {
       const kinds = await run(process.execPath, [binary, "deploy", root, "--jsonl", ...pair], { env })
         .then(() => null, (e: { code: number; stdout: string }) => e);
@@ -726,7 +732,7 @@ test("--notes, --notes-file, --major, --minor and --patch travel with the deploy
     const both = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "a", "--notes-file", join(root, "CHANGES.md")], { env })
       .then(() => null, (e: { code: number; stdout: string }) => e);
     assert.equal(JSON.parse(both!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
-    assert.equal(requests.length, 6, "no refused run reached the server");
+    assert.equal(requests.length, 7, "no refused run reached the server");
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
 });
 

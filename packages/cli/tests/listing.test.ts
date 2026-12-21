@@ -152,7 +152,7 @@ test("the server's jam refusal is printed in its words", async () => {
   } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
 });
 
-test("--unlisted beside a jam flag, and on deploy without --publish, is refused before anything is sent", async () => {
+test("--unlisted beside a jam flag is refused before anything is sent, on publish and on deploy", async () => {
   const server = await fake();
   const root = await linkedFolder(server.origin);
   try {
@@ -160,9 +160,11 @@ test("--unlisted beside a jam flag, and on deploy without --publish, is refused 
     const jam = await last("publish", "--unlisted", "--track", "rpg");
     assert.deepEqual([jam.code, jam.event.code], [2, "conflicting_flags"]);
     assert.match(jam.event.message, /jam lists only public games/);
-    const deploy = await last("deploy", "--unlisted");
+    /* Deploy takes --unlisted alone since 20 Dec 2026 (it rides on the deploy's request), and
+       beside the jam's flags it is refused as publish refuses it. */
+    const deploy = await last("deploy", "--publish", "--unlisted", "--track", "rpg");
     assert.deepEqual([deploy.code, deploy.event.code], [2, "conflicting_flags"]);
-    assert.match(deploy.event.message, /opengame listing unlisted/);
+    assert.match(deploy.event.message, /jam lists only public games/);
     assert.deepEqual(server.requests, []);
   } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
 });

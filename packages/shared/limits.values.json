@@ -1092,7 +1092,7 @@
       "hevcCompactBitsPerSecond": 11000000,
       "cloud": {
         "keepDays": 7,
-        "perPersonBytesMax": 2147483648,
+        "perPersonBytesMax": 5368709120,
         "clipBytesMax": 1610612736,
         "partBytes": 8388608,
         "partsPerRequestMax": 8,
@@ -1116,7 +1116,7 @@
         "captionCharsMax": 500,
         "cutsMax": 20,
         "cutMsMin": 250,
-        "perGameOnPageMax": 3,
+        "perGameOnPageMax": 50,
         "publicFpsMin": 20,
         "publicFpsSlack": 0.05,
         "publicSecondFramesMin": 15,

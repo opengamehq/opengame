@@ -1019,6 +1019,10 @@
               "minor",
               "patch"
             ]
+          },
+          "listing": {
+            "type": "string",
+            "const": "unlisted"
           }
         },
         "required": [
@@ -1220,6 +1224,10 @@
               "minor",
               "patch"
             ]
+          },
+          "listing": {
+            "type": "string",
+            "const": "unlisted"
           },
           "delivery": {
             "const": "unity-assets-v1",
@@ -16103,6 +16111,16 @@
                       "patch"
                     ],
                     "description": "What kind of update this version is, numbered from the game's last published release when it goes live: a minor (1.3 after 1.2) for an ordinary update, a patch (1.2.1 after 1.2) for fixes, or a major (2.0 after 1.3) for a big new version players should notice. Left out, it is a minor. A game's first published release is 1.0 whatever this says, and a version never published gets no number."
+                  },
+                  "listing": {
+                    "type": "string",
+                    "enum": [
+                      "unlisted"
+                    ],
+                    "examples": [
+                      "unlisted"
+                    ],
+                    "description": "Make the game unlisted the moment this deploy has it, before review or automatic publication can make it live: playable by anybody with its link, and on no gallery, profile, feed or jam list. Kept for the game's next publish, as `POST /api/v1/games/{id}/listing` keeps it. Refused with 409 `listing_jam_entry`, before anything is uploaded, for a game with a live jam entry. What `opengame deploy --unlisted` sends. A deploy never makes a game public."
                   }
                 }
               }
@@ -16233,7 +16251,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: this key was already used for a different request, so send a new one. `game_removed`: the game was removed and takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`, then send it again. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: this key was already used for a different request, so send a new one. `game_removed`: the game was removed and takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`, then send it again. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16530,7 +16548,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: the key was used for a different request, or for a ZIP deploy. Use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`. `upload_attempts_exhausted`, `upload_size_mismatch` or `build_conflict` from the first page: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: the key was used for a different request, or for a ZIP deploy. Use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. `upload_attempts_exhausted`, `upload_size_mismatch` or `build_conflict` from the first page: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18735,7 +18753,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19078,7 +19096,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`idempotency_conflict`: use a new key. `game_removed`: the game takes no new releases. `kind_not_in_jam`: the manifest makes a game entered in an event a kind that event does not take (an event takes games and worlds unless its page says otherwise, and decomps and mods only when it says so), so withdraw the entry first. `listing_jam_entry`: the deploy asked for `listing: \"unlisted\"` and the game has a live jam entry, which stays public, so withdraw the entry first or deploy without it. Nothing was uploaded. `handle_required`: claim a handle at `url`. From the first page, `build_conflict`, `upload_attempts_exhausted` or `upload_size_mismatch`: start a new deploy. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37517,7 +37535,7 @@
             }
           },
           "409": {
-            "description": "`release_unavailable`: the source's manifest does not pass today's checks, or its archive is missing from storage. `idempotency_conflict`: this key was used for a different source or title. Or a refusal from the deploy the remix starts, such as `game_removed`, `kind_not_in_jam` or `upload_missing` when the copied archive did not arrive. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
+            "description": "`release_unavailable`: the source's manifest does not pass today's checks, or its archive is missing from storage. `idempotency_conflict`: this key was used for a different source or title. Or a refusal from the deploy the remix starts, such as `game_removed`, `kind_not_in_jam`, `listing_jam_entry` or `upload_missing` when the copied archive did not arrive. `owner_mismatch`: opengame.json's `owner` names a different account, so change it to your own `@handle` or deploy from your own copy. `github_owner_unproved`: a GitHub deploy's branch or release no longer names that commit, or the repository's own opengame.json names a different account as its owner. No opengame.json is needed.",
             "content": {
               "application/json": {
                 "schema": {

@@ -17,6 +17,32 @@ export type SdkFeature = typeof SDK_FEATURES[number];
  * SDK's on `sdk_ready`, and the CLI's and the MCP server's in platform_client_usage_daily,
  * whose check constraint spells the same pattern in SQL. */
 export const PACKAGE_VERSION_PATTERN = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[0-9A-Za-z.]{1,24})?$/;
+
+/*
+ * The referrer hosts a creator's figures read as OpenGame itself.
+ *
+ * judges.opengame.io is where the jam's judges play the entries (JUDGES_ORIGIN in ./embed.ts),
+ * and a creator never sees it named: a judge's play is a play on OpenGame, and the play log had
+ * been printing "judges.opengame.io" beside each one.
+ * So publicReferrerHost folds it into opengame.io wherever a referrer host is stored, in the
+ * database and in the warehouse, and the warehouse's reads fold it too through this list,
+ * because rows written before the fold still carry the old name there.
+ *
+ * The embed's own checks are untouched: a judges' token still names judges.opengame.io as the
+ * origin it was minted for (lib/embed/collection.ts compares the two), and only the copy that
+ * lands in a report is folded.
+ */
+const JUDGES_HOST = "judges.opengame.io";
+export const OPENGAME_REFERRER_HOSTS = ["opengame.io", "www.opengame.io", JUDGES_HOST] as const;
+/** The list above as a ClickHouse or Postgres `IN (...)` body. Constants only, so nothing is interpolated from a request. */
+export const OPENGAME_REFERRER_HOSTS_SQL = OPENGAME_REFERRER_HOSTS.map(host => `'${host}'`).join(",");
+
+export function publicReferrerHost(host: string): string;
+export function publicReferrerHost(host: string | null): string | null;
+export function publicReferrerHost(host: string | null): string | null {
+  if (!host) return host;
+  return host.toLowerCase().replace(/\.$/, "") === JUDGES_HOST ? "opengame.io" : host;
+}
 export type AnalyticsEvent = {
   schemaVersion: 1;
   eventId: string;

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "52fd5e1bf0ca31f49e0c3d6ee84b954804720e13"
+    "commit": "7ea8becde4f7dcdbc74c0423c3bbc0b4e85818c2"
   },
-  "digest": "67cacfef7d883a7dc50f119f3348d63e91bc7dc0178cf086c6fec9125d848d66",
+  "digest": "8a8deec6eed5d9a429601971579525fcaf781c83ed95bafd83a0cf549fd5ec15",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -3598,8 +3598,8 @@
     },
     {
       "path": "packages/shared/src/analytics.ts",
-      "bytes": 11807,
-      "sha256": "f87b18c56497100c245b0a7d15d7b545dff36dee754c5bf12956ed98e4d8f4f7",
+      "bytes": 13302,
+      "sha256": "95953222ae85bbcac94fe77dc12edc7f936880275e2953e22b117c244fcde521",
       "executable": false
     },
     {

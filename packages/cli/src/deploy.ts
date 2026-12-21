@@ -975,8 +975,11 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
   const publishing = command === "deploy" && flags.publish ? publishAnswers(Object.fromEntries(Object.entries(flags).filter(([name]) => jamFlags.includes(name)))) : null;
   const strayJam = jamFlags.find(name => flags[name] !== undefined);
   if (command === "deploy" && !publishing && strayJam) throw new CliError("conflicting_flags", `--${strayJam} answers the publish step, so it goes with --publish.`, 2);
-  if (command === "deploy" && !publishing && flags.unlisted) throw new CliError("conflicting_flags", "--unlisted answers the publish step, so it goes with --publish. To unlist a game without publishing, run opengame listing unlisted.", 2);
-  if (publishing) unlistedAlone(flags);
+  /* --unlisted rides on the deploy's own request, so the game is unlisted the moment the server
+     has it, before review or automatic publication can make it live (20261220235500). Until
+     20 Dec 2026 it went with --publish only and was set once the deploy read ready, which is
+     the read that submits it: a confident release could already be public by then. */
+  unlistedAlone(flags);
   // --timeout only ever meant how long to watch, so a job that sets it is asking to wait.
   const wait = Boolean(flags.wait) || Boolean(publishing) || (!flags["no-wait"] && flags.timeout !== undefined);
   if (metadata !== "preserve" && metadata !== "local") throw new CliError("invalid_metadata", "Use --metadata=preserve or --metadata=local.");
@@ -1118,6 +1121,17 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     /* The related list of the opengame.json this run packed, which the request never carries
        (withoutCover); null when this run resumed a saved deploy and packed nothing. */
     let fileRelated: string[] | undefined | null = null;
+    /* A deploy already on its way carries the request it was made with, and --unlisted rides on
+       the request, so following one that did not ask for it would drop the flag without a word
+       and let the game go live public: the case --unlisted on the request was made for (review
+       of 20261220235500). Said, with the command that unlists it now. Every path that follows a
+       saved deploy instead of making a new request asks this first: the recovery of an oversized
+       file upload the server already holds returned before it, and a plain deploy --unlisted
+       then followed a public request (Greptile on opengamehq/opengame#197 and #198). */
+    const refuseUnlistedRide = (saved: { request: object } | undefined) => {
+      if (command !== "deploy" || !flags.unlisted || (saved?.request as { listing?: string } | undefined)?.listing === "unlisted") return;
+      throw new CliError("conflicting_flags", "This folder's last deploy is still on its way and did not ask for Unlisted, so --unlisted cannot ride on it. Run opengame listing unlisted to unlist the game now, then deploy again if anything changed.", 2, { next: "opengame listing unlisted" });
+    };
     const upload = (restarted: boolean, pinned?: string) => withProject(root, api.origin, async (state, save) => {
       // Keep the exact checked bytes for this attempt. The disk copy remains
       // necessary for another process to resume, but re-reading and hashing it
@@ -1137,8 +1151,11 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         if (saved.operationId) {
           const latest = operation((await api.json(`/api/v1/operations/${saved.operationId}`, { token })).operation, saved.operationId);
           if (remember(latest, state)) await save();
-          if (latest.state !== "uploading") return { op: latest, title: saved.request.manifest.title,
-            achievements: saved.request.manifest.achievements, kind: saved.request.manifest };
+          if (latest.state !== "uploading") {
+            refuseUnlistedRide(saved);
+            return { op: latest, title: saved.request.manifest.title,
+              achievements: saved.request.manifest.achievements, kind: saved.request.manifest };
+          }
         }
         if (saved.unityAssets) throw new CliError("bundle_limit", "The saved asset plan has too many boot bytes for server file assembly. Move more boot files into the external asset plan, then deploy that plan with a new --idempotency-key.", 1);
         if (key) throw new CliError("bundle_limit", "The saved file upload exceeds the server assembly limit. Run opengame deploy without --idempotency-key to start a new direct ZIP upload.", 2);
@@ -1199,6 +1216,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           await prepared.archive.dispose();
         }
       }
+      if (resume) refuseUnlistedRide(saved);
       if (!resume) {
         const { manifest, archive } = prepared!;
         fileRelated = manifest.related;
@@ -1233,7 +1251,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           // Build commands are local instructions, not game metadata. The cover is not
           // anything any more: OpenGame makes it after approval (archive.ts says so once).
           manifest: withoutCover({ ...manifest, ...(manifest.build ? { build: { output: manifest.build.output } } : {}) }),
-          metadataRevision: state.metadataRevision ?? null, metadata,
+          metadataRevision: state.metadataRevision ?? null, metadata, ...(command === "deploy" && flags.unlisted ? { listing: "unlisted" as const } : {}),
           ...(provisional.length ? { provisional } : {}),
           ...(notes ? { notes } : {}),
           ...(updateTitle ? { updateTitle } : {}),

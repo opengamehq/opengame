@@ -531,6 +531,45 @@ test("a saved oversized file upload recovers a remotely ready release before res
   } finally { server.close(); await rm(root, { recursive: true, force: true }); }
 });
 
+/* The recovery above returns the saved operation before the --unlisted refusal was reached, so a
+   plain deploy --unlisted followed a public request and the game could publish public (Greptile on
+   opengamehq/opengame#197 and #198). It is refused there too, and nothing is uploaded or changed. */
+test("deploy --unlisted refuses to follow a recovered oversized upload that did not ask for Unlisted", async () => {
+  const root = await mkdtemp(join(tmpdir(), "og-old-file-unlisted-"));
+  const oldId = "11111111-1111-4111-8111-111111111111";
+  const gameId = "22222222-2222-4222-8222-222222222222";
+  const releaseId = "33333333-3333-4333-8333-333333333333";
+  const asked: string[] = [];
+  const server = createServer(async (req, res) => {
+    if (replyBootstrap(req, res, token)) return;
+    res.setHeader("content-type", "application/json");
+    asked.push(`${req.method} ${req.url}`);
+    if (req.url === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+    if (req.url === `/api/v1/operations/${oldId}`) { res.end(JSON.stringify({ operation: { id: oldId, state: "ready", gameId, releaseId, error: null } })); return; }
+    assert.fail(`A refused --unlisted must not follow or start a deploy: ${req.method} ${req.url}`);
+  });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const env = { ...process.env, OPENGAME_API_URL: origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1" };
+  try {
+    await writeFile(join(root, "opengame.json"), JSON.stringify(manifest));
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Current files</title>");
+    await withProject(root, origin, async (state, save) => {
+      state.deploy = { key: "old-public-key", transport: "files", operationId: oldId, request: {
+        byteSize: LIMITS.platform.incrementalUpload.archiveBytesMax + 1, fileCount: 1, sha256: "a".repeat(64),
+        manifest, metadata: "preserve", metadataRevision: null } };
+      await save();
+    });
+    const failure = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--no-wait", "--unlisted"], { env })
+      .then(() => null, (error: { stdout: string }) => error);
+    assert.ok(failure, "the deploy is refused rather than reported as the old public one");
+    const last = JSON.parse(failure!.stdout.trim().split("\n").at(-1)!);
+    assert.equal(last.code, "conflicting_flags");
+    assert.match(last.message, /opengame listing unlisted/);
+    assert.ok(asked.includes(`GET /api/v1/operations/${oldId}`), "the refusal is on the recovery path, after the operation was read");
+  } finally { server.close(); await rm(root, { recursive: true, force: true }); }
+});
+
 /* 28 Oct 2026: a plain deploy returns once the upload is in. With 500 MB uploads the scan
    alone outlasted the five-minute watch, so the default held a session for five minutes and
    then exited 5 with nothing decided. These pin the new default, from both sides: it reads
@@ -713,6 +752,12 @@ test("--notes, --notes-file, --major, --minor and --patch travel with the deploy
     await writeFile(join(root, "index.html"), "<!doctype html><title>Six</title>");
     await run(process.execPath, [binary, "deploy", root, "--jsonl", "--major"], { env });
     assert.equal(requests[5]!.release, "major", "a major is sent by name, since the server's default is a minor");
+    /* --unlisted rides on the same request, so the server unlists the game the moment the
+       operation has it, before automatic publication can make it public (20261220235500). */
+    assert.equal("listing" in requests[2]!, false, "a deploy that says nothing about its listing sends none");
+    await writeFile(join(root, "index.html"), "<!doctype html><title>Seven</title>");
+    await run(process.execPath, [binary, "deploy", root, "--jsonl", "--unlisted"], { env });
+    assert.equal(requests[6]!.listing, "unlisted");
     for (const pair of [["--minor", "--patch"], ["--major", "--minor"], ["--major", "--patch"]]) {
       const kinds = await run(process.execPath, [binary, "deploy", root, "--jsonl", ...pair], { env })
         .then(() => null, (e: { code: number; stdout: string }) => e);
@@ -726,7 +771,7 @@ test("--notes, --notes-file, --major, --minor and --patch travel with the deploy
     const both = await run(process.execPath, [binary, "deploy", root, "--jsonl", "--notes", "a", "--notes-file", join(root, "CHANGES.md")], { env })
       .then(() => null, (e: { code: number; stdout: string }) => e);
     assert.equal(JSON.parse(both!.stdout.trim().split("\n").at(-1)!).code, "conflicting_flags");
-    assert.equal(requests.length, 6, "no refused run reached the server");
+    assert.equal(requests.length, 7, "no refused run reached the server");
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); }
 });
 

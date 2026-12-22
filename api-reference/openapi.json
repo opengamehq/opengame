@@ -1666,7 +1666,8 @@
               "enum": [
                 "keyboard",
                 "mouse",
-                "gamepad"
+                "gamepad",
+                "touch"
               ]
             },
             "uniqueItems": true
@@ -1690,6 +1691,15 @@
               },
               "gamepad": {
                 "type": "boolean"
+              },
+              "orientation": {
+                "description": "Which way up a phone holds a game whose controls list touch: landscape, portrait or any (the default). See https://docs.opengame.io/guides/mobile",
+                "type": "string",
+                "enum": [
+                  "landscape",
+                  "portrait",
+                  "any"
+                ]
               }
             },
             "additionalProperties": false
@@ -2654,6 +2664,34 @@
                 "required": [
                   "basedOn"
                 ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "controls"
+              ],
+              "properties": {
+                "controls": {
+                  "type": "array",
+                  "contains": {
+                    "const": "touch",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "controls": {
+                  "contains": {
+                    "enum": [
+                      "keyboard",
+                      "mouse"
+                    ]
+                  }
+                }
               }
             }
           }

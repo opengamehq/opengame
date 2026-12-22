@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.31
+
+`controls` takes `touch`, for a game that plays on a phone or a tablet with its own on-screen controls, and `requires.orientation` (`landscape`, `portrait` or `any`) says which way up a phone holds it. (21 Dec 2026)
+
 ## 1.1.30
 
 Game Jam #1 has closed: publishing from the CLI enters no jam or fest, the creator enters one under Where it goes or on the game's Events tab, and `--unlisted` is for when the creator asks. (21 Dec 2026)

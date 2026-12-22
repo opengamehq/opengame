@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import Ajv2020 from "ajv/dist/2020.js";
 import { LIMITS } from "@opengame/shared";
-import { parseManifest, manifestJsonSchema, manifestSchema, resolveMetadata, gameMetadata, runtimeSettingsSchema, withoutCover, METADATA_FIELDS } from "../src/manifest";
+import { parseManifest, reviewRequires, manifestJsonSchema, manifestSchema, resolveMetadata, gameMetadata, runtimeSettingsSchema, withoutCover, METADATA_FIELDS } from "../src/manifest";
 import { operationSummarySchema } from "../src/catalog";
 
 const game = () => ({ title: "Night shift", description: "Survive until dawn with a light and a dwindling battery.", genre: "shooter-survival", controls: ["keyboard", "mouse"] });
@@ -44,7 +44,18 @@ test("limits agree with database code-point counts and broker capacity", () => {
   assert.equal(parseManifest({ ...game(), title: "🚀".repeat(LIMITS.text.gameTitle.max) }).title.length, LIMITS.text.gameTitle.max * 2);
   assert.throws(() => parseManifest({ ...game(), title: "a".repeat(LIMITS.text.gameTitle.max + 1) }));
   assert.throws(() => parseManifest({ ...game(), multiplayer: { mode: "p2p", maxPlayers: LIMITS.platform.manifest.playersMax + 1 } }));
-  assert.throws(() => parseManifest({ ...game(), controls: ["touch"] }));
+  assert.throws(() => parseManifest({ ...game(), controls: ["stylus"] }));
+});
+
+test("touch is a control, and orientation is one of three words", () => {
+  assert.deepEqual(parseManifest({ ...game(), controls: ["mouse", "touch"] }).controls, ["mouse", "touch"]);
+  for (const orientation of ["landscape", "portrait", "any"] as const) {
+    assert.equal(parseManifest({ ...game(), controls: ["keyboard", "touch"], requires: { orientation } }).requires?.orientation, orientation);
+  }
+  for (const orientation of ["upright", "PORTRAIT", true]) {
+    assert.throws(() => parseManifest({ ...game(), controls: ["keyboard", "touch"], requires: { orientation } }), String(orientation));
+  }
+  assert.throws(() => parseManifest({ ...game(), controls: ["mouse", "touch", "touch"] }));
 });
 
 test("boards need distinct keys, finite scores and ordered bounds", () => {
@@ -564,4 +575,16 @@ test("the page block lists files with their words, and a deploy never carries it
   assert.throws(() => parseManifest({ ...game(), page: { banner: "../outside.png" } }));
   assert.throws(() => parseManifest({ ...game(), page: { cover: "a.png" } }), "an unknown key in the block is refused, as everywhere in opengame.json");
   assert.equal(METADATA_FIELDS.includes("page" as never), false);
+});
+
+test("a touch game has a web version, and only then does its orientation count in review", () => {
+  assert.throws(() => parseManifest({ ...game(), controls: ["touch"] }), /must also play on a computer/);
+  assert.throws(() => parseManifest({ ...game(), controls: ["touch", "gamepad"] }), /must also play on a computer/);
+  for (const controls of [["touch", "keyboard"], ["mouse", "touch"], ["gamepad"], ["keyboard"]] as const) {
+    assert.doesNotThrow(() => parseManifest({ ...game(), controls: [...controls] }));
+  }
+  const reviewed = (controls: string[]) => reviewRequires(parseManifest({ ...game(), controls, requires: { orientation: "portrait", threads: true } }));
+  assert.deepEqual(reviewed(["mouse", "touch"]), { threads: true, orientation: "portrait" });
+  assert.deepEqual(reviewed(["mouse"]), { threads: true }, "an orientation without touch buys nothing");
+  assert.equal(reviewRequires(parseManifest(game())), null);
 });

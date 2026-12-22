@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.33
+
+- Mobile support. `controls` in opengame.json takes `touch`, for a game with its
+  own on-screen controls, and `requires.orientation` takes `landscape`,
+  `portrait` or `any`. A game that lists `touch` plays in the full browser window
+  on phones and tablets. See https://docs.opengame.io/guides/mobile.
+- Every game still needs a version for computers, so `touch` has to be listed
+  with `keyboard` or `mouse`, and `opengame check` says so before an upload.
+- `opengame check` accepts a portrait lock from a game that lists `touch` beside
+  `keyboard` or `mouse` and sets `requires.orientation` to `portrait`.
+
 ## 0.13.32
 
 - `opengame gui` searches and downloads the OpenGame Game UI Database: game

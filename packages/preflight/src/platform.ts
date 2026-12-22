@@ -11,6 +11,12 @@ import { engineLabel } from "./engines";
 export type StaticCheckState = "passed" | "failed" | "inconclusive";
 type Evidence = { portrait: boolean; portraitCanvas: boolean; touch: boolean; desktop: boolean; unreadable: boolean; sdk: boolean };
 
+/** Whether the manifest's `requires`, as review may act on it, is a portrait game's. Not `any`: a
+ * game that says it plays either way has said it fits a wide window, and is held to that. */
+function playsUpright(requires: unknown): boolean {
+  return !!requires && typeof requires === "object" && (requires as { orientation?: unknown }).orientation === "portrait";
+}
+
 /** Strings only the SDK writes: the key its local leaderboard keeps scores under, the
  * package name in an unbundled import, and the script the platform injects. */
 const SDK_MARKER = /og:dev:leaderboard:v1|@opengamehq\/sdk|\/_og\/sdk\.js/;
@@ -102,7 +108,11 @@ async function platformRules(files: PreflightFile[], options: PreflightOptions &
     : detected.id === "none" ? "No engine library was found in the scripts. "
     : detected.id === "unknown" ? `The engine could not be identified: ${detected.evidence}. `
     : `Built with ${[detected, ...detected.also].map(engineLabel).join(" and ")}, from ${detected.evidence}. `;
-  const layout: StaticCheckState = evidence.portrait ? "failed" : evidence.unreadable || evidence.portraitCanvas || (evidence.touch && !evidence.desktop) ? "inconclusive" : "passed";
+  /* A game with a web version that a phone holds upright (`reviewRequires`) may lock to portrait and
+     draw a column: the desktop sizes check still measures that it plays in a computer's window. */
+  const upright = playsUpright(options.manifestRequires);
+  const portrait = evidence.portrait && !upright;
+  const layout: StaticCheckState = portrait ? "failed" : evidence.unreadable || (evidence.portraitCanvas && !upright) || (evidence.touch && !evidence.desktop) ? "inconclusive" : "passed";
   const added: Finding[] = [];
   // Formats the server's image check cannot decode, from the list it reads too, so
   // the local check refuses them with the same code instead of after a scan.
@@ -166,8 +176,8 @@ async function platformRules(files: PreflightFile[], options: PreflightOptions &
     title: "OpenGame account integration is optional.",
     detail: "Players can keep local progress without an OpenGame account. Integrate the SDK for account-backed scores, sign-in and optional public profiles. Confirm these features in a hosted playtest before describing them to players." });
   if (layout !== "passed") added.push({ code: "platform-desktop", severity: layout === "failed" ? "blocker" : "warning",
-    title: evidence.portrait ? "This build explicitly uses a portrait layout." : "Could not confirm desktop layout and controls.",
-    detail: evidence.portrait ? "Remove the portrait lock or fixed portrait canvas and support a resizable desktop window." : "Make sure gameplay resizes for desktop and supports keyboard or mouse controls. The desktop sizes check measures it again when you submit." });
+    title: portrait ? "This build explicitly uses a portrait layout." : "Could not confirm desktop layout and controls.",
+    detail: portrait ? "Remove the portrait lock or fixed portrait canvas and support a resizable desktop window. For a game that also plays on phones held upright, list touch beside keyboard or mouse in controls and set requires.orientation to portrait." : "Make sure gameplay resizes for desktop and supports keyboard or mouse controls. The desktop sizes check measures it again when you submit." });
   const secrets = encodedCredentials.length === 0;
   return { ...base, ...(base.credentialScan && !secrets ? { credentialScan: { ...base.credentialScan, blocked: true } } : {}), ok: base.ok && formats && secrets && layout !== "failed", findings: [...base.findings, ...added].map(redactFinding),
     checks: { secrets: base.credentialScan?.blocked || !secrets ? "failed" as const : base.credentialScan?.complete ? "passed" as const : "inconclusive" as const, preflight: base.ok && formats && secrets ? "passed" as const : "failed" as const, engine, desktop: layout } };

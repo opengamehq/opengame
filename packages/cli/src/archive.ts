@@ -8,7 +8,7 @@ import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { LIMITS } from "@opengame/shared";
 import { largeAssetPlan, largeAssetPlanAdmits, largeAssetStampsOwed, type LargeAssetAllowance } from "@opengame/shared/large-assets";
 import { detectedIds, ENGINE_NAMES } from "@opengame/preflight/engines";
-import { isBundlePath, moreLead, incrementalZipLocalHeader, incrementalZipDescriptor, incrementalZipCentralHeader, incrementalZipEnd, incrementalCrc32,
+import { isBundlePath, moreLead, reviewRequires, incrementalZipLocalHeader, incrementalZipDescriptor, incrementalZipCentralHeader, incrementalZipEnd, incrementalCrc32,
   type GameManifest, type IncrementalFile, type RepairFinding } from "@opengame/protocol";
 import { PACKAGING_CHECK_VERSION, assertNoReservedRuntimePaths } from "./files";
 import { CliError, Output } from "./output";
@@ -66,7 +66,7 @@ async function inspectSnapshot(snapshot: Snapshot, excluded: string[], manifest:
   const inspect = async () => {
     const result = await runPreflight(snapshot.preflightFiles(), undefined, { externalPaths: options.externalAssets ? [...options.externalAssets] : undefined, externalSizes: options.externalSizes, externalDelivery: options.externalDelivery, externalAllowance: options.externalAllowance,
       // opengame.json never reaches the checker as a file; its requires does, from the manifest read here.
-      manifestRequires: manifest.requires ?? null, transferBytes: true });
+      manifestRequires: reviewRequires(manifest), transferBytes: true });
     assertNoReservedRuntimePaths(result.include);
     return result;
   };

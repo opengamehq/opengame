@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.3
+
+- `opengame-deploy` 1.1.31 — Covers mobile support in `opengame.json` (`touch` in `controls`, `requires.orientation`), deploying to a new event after Game Jam #1's close, and the opengamesandbox.com game domain.
+- `opengame-mobile` 1.1.1 — Covers how a touch game runs on OpenGame, with the rotate prompt and menu corner the page provides.
+- `opengame-all-in-one` 1.0.46 — Includes Deploy 1.1.31 and Mobile 1.1.1.
+
 ## 1.12.2
 
 - `opengame-lo-fi-3d-realism` 1.0.3 — Adds a mouse input helper for simultaneous buttons, automatic startup and a route and portrait check at play distance.

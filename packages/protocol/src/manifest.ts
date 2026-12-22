@@ -59,11 +59,41 @@ export function manifestCredentialIssue(value: Record<string, unknown>): string 
   return undefined;
 }
 
+/* What a game is played with. `touch` since 21 Dec 2026: a game that lists it plays on a phone or
+   a tablet, full screen, and one that does not is still shown the desktop note there. Every reader
+   of a release's controls takes this list rather than one of its own (catalogue.ts on the site,
+   detected_details.py and the requirements guard in the database). */
+export const GAME_CONTROLS = ["keyboard", "mouse", "gamepad", "touch"] as const;
+export type GameControl = (typeof GAME_CONTROLS)[number];
+/** Whether controls that list `touch` also list what a computer is played with. */
+export function playsOnTheWeb(controls: readonly string[]): boolean {
+  return !controls.includes("touch") || controls.includes("keyboard") || controls.includes("mouse");
+}
+export const TOUCH_NEEDS_WEB = "Add keyboard or mouse. A game with touch controls must also play on a computer.";
+/**
+ * A release's `requires` as review may act on it: the orientation counts only for a game that
+ * lists `touch` and has a web version. Such a game may be portrait only, on a phone and as a
+ * column in a desktop window (accepted since 21 Dec 2026); any other
+ * is held to a desktop layout whatever it wrote. record.py's `release_requires` is the same rule.
+ */
+export function reviewRequires(manifest: Pick<GameManifest, "controls" | "requires">): GameRequirements | null {
+  if (!manifest.requires) return null;
+  const { orientation, ...rest } = manifest.requires;
+  return orientation && manifest.controls.includes("touch") && playsOnTheWeb(manifest.controls) ? { ...rest, orientation } : rest;
+}
+export const GAME_ORIENTATIONS = ["landscape", "portrait", "any"] as const;
+export type GameOrientation = (typeof GAME_ORIENTATIONS)[number];
+
 export const gameRequirementsSchema = z.strictObject({
   renderer: z.enum(["webgl", "webgl2", "webgpu"]).optional(),
   threads: z.boolean().optional(),
   desktopOnly: z.boolean().optional(),
   gamepad: z.boolean().optional(),
+  /* WHICH WAY UP A PHONE HOLDS IT (21 Dec 2026). Read only for a game whose `controls` include
+     `touch`: the touch stage lays the game out this way, and a phone held the other way is shown
+     the game turned on its side, to be turned round (`touch-play.ts` on the site). `any` is both
+     ways, and the game resizes as the phone turns. Left out, a touch game is `any`. */
+  orientation: z.enum(GAME_ORIENTATIONS).optional().describe("Which way up a phone holds a game whose controls list touch: landscape, portrait or any (the default). See https://docs.opengame.io/guides/mobile"),
 });
 export type GameRequirements = z.infer<typeof gameRequirementsSchema>;
 
@@ -308,7 +338,7 @@ export const manifestSchema = z.strictObject({
   related: z.array(text(1, 200)).max(LIMITS.catalogue.relatedGamesMax, `Link at most ${LIMITS.catalogue.relatedGamesMax} related games.`)
     .refine(items => new Set(items.map(item => item.trim().toLowerCase())).size === items.length, "List each related game once.")
     .optional().meta({ description: "Your other games to show on this game's page under Related games, and to show this one on theirs: each by its slug, its public id or its opengame.io address. Applied by opengame related --sync, and by the first deploy of a new game." }),
-  controls: z.array(z.enum(["keyboard", "mouse", "gamepad"])).min(1)
+  controls: z.array(z.enum(GAME_CONTROLS)).min(1)
     .refine((items) => new Set(items).size === items.length, "List each control once.").meta({ uniqueItems: true }),
   requires: gameRequirementsSchema.optional(),
   /* HOW THE GAME IS PLAYED, ON THE WIRE (17 Nov 2026). What a creator writes in opengame.json
@@ -369,6 +399,8 @@ export const manifestSchema = z.strictObject({
   if (!kind.ok && kind.field === "basedOn" && kind.code !== "length") {
     ctx.addIssue({ code: "custom", path: ["basedOn"], message: kind.message });
   }
+  /* Every game has a web version (21 Dec 2026): a phone-only game is not accepted. Touch is beside a keyboard or a mouse, never instead of them. */
+  if (!playsOnTheWeb(value.controls)) ctx.addIssue({ code: "custom", path: ["controls"], message: TOUCH_NEEDS_WEB });
   const credentialIssue = manifestCredentialIssue(value);
   if (credentialIssue) ctx.addIssue({ code: "custom", message: credentialIssue });
   const keys = new Set<string>();
@@ -492,6 +524,10 @@ export function manifestJsonSchema() {
       if: { required: ["kind"], properties: { kind: { enum: GAME_KINDS.filter(k => k.basedOn).map(k => k.slug) } } },
       then: { required: ["basedOn"] },
       else: { not: { required: ["basedOn"] } },
+    }, {
+      // `playsOnTheWeb`: touch comes beside a keyboard or a mouse.
+      if: { required: ["controls"], properties: { controls: { type: "array", contains: { const: "touch" } } } },
+      then: { properties: { controls: { contains: { enum: ["keyboard", "mouse"] } } } },
     }],
     // The remaining sibling-value and shared text-policy checks run through
     // parseManifest in the CLI and API before accepting a manifest. Editors get

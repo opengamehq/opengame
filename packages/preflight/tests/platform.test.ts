@@ -31,6 +31,18 @@ test('portrait locks fail, ambiguous touch input requires review', async () => {
   assert.equal((await inspect('// screen.orientation.lock("portrait");')).checks.desktop, 'passed');
 });
 
+test('a portrait game with a web version may lock to portrait, and nothing else may', async () => {
+  const lock = 'screen.orientation.lock("portrait"); window.addEventListener("keydown",()=>{});';
+  const check = (code: string, manifestRequires: unknown) => platformPreflight([file('index.html', page), file('game.js', code)], { manifestRequires });
+  const upright = await check(lock, { orientation: 'portrait' });
+  assert.equal(upright.checks.desktop, 'passed');
+  assert.equal(upright.findings.some(finding => finding.code === 'platform-desktop'), false);
+  for (const requires of [null, {}, { orientation: 'any' }, { orientation: 'landscape' }]) {
+    assert.equal((await check(lock, requires)).checks.desktop, 'failed', JSON.stringify(requires));
+  }
+  assert.equal((await check('window.addEventListener("touchstart",()=>{});', { orientation: 'portrait' })).checks.desktop, 'inconclusive', 'touch with no keyboard or mouse is still looked at');
+});
+
 test('authoritative preflight does not skip a large script or unreadable text', async () => {
   const padded = ' '.repeat(2 * 1024 * 1024 + 1) + 'const credential="AKIAABCDEFGHIJKLMNOP";';
   const result = await inspect(padded);

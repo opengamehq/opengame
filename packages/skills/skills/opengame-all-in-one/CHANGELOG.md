@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.46
+
+Includes Deploy 1.1.31 and Mobile 1.1.1: touch controls and `requires.orientation` in `opengame.json`, and how a touch game runs on a phone. (21 Dec 2026)
+
 ## 1.0.45
 
 Includes Deploy 1.1.30: entering a jam or fest after Game Jam #1's close. (21 Dec 2026)

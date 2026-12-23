@@ -454,8 +454,8 @@
           "melonJS: failed loading"
         ],
         "evidence": "melonjs runtime signatures",
-        "source": "https://unpkg.com/melonjs@20.21.0/build/index.js",
-        "sha256": "6459f86382e22ce41d70d0b9527482ed10b11cf1fc21770d747b168b10e52e37",
+        "source": "https://unpkg.com/melonjs@20.23.0/build/index.js",
+        "sha256": "04470fca1744ac98503f330105f1eec8cbbeffafd30877f8388339ba39993c49",
         "kind": "upstream-source"
       }
     ]

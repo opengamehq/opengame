@@ -171,8 +171,8 @@ test("readable stats name partial data and unavailable values without inventing 
   // No floor since 11 Dec 2026: the footer says every count is shown, and a week of one
   // player is a report the CLI reads rather than refuses.
   assert.match(text, /^Every count is shown, however small\. Unavailable values are not zero\.$/m);
-  // The owner's plays count everywhere, and the footer says where the definition is.
-  assert.match(text, /^Plays are presses of Play by anybody, you included\. What counts as a play: https:\/\/docs\.opengame\.io\/guides\/plays$/m);
+  // The owner's plays are left out everywhere, and the footer says where the definition is.
+  assert.match(text, /^Plays are presses of Play by anybody but you\. What counts as a play: https:\/\/docs\.opengame\.io\/guides\/plays$/m);
   assert.doesNotMatch(text, /withheld/i);
   const one = { ...report, summary: { ...report.summary, plays: 2, players: 1, peakPlayers: 1 },
     daily: [{ ...report.daily[0], plays: 2, players: 1 }], breakdowns: { ...report.breakdowns, country: [{ ...report.breakdowns.country[0], plays: 2, players: 1 }] } };

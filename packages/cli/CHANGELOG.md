@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.34
+
+- `opengame stats` no longer counts your own plays of your game: not in plays,
+  players, playtime or any breakdown. The numbers come from OpenGame, so an older
+  CLI shows the same ones; this version's help and footer say so. See
+  https://docs.opengame.io/guides/plays.
+
 ## 0.13.33
 
 - Mobile support. `controls` in opengame.json takes `touch`, for a game with its

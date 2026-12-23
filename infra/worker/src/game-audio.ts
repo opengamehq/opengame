@@ -22,7 +22,7 @@ import { injectBeforeFirstElement } from "./html-inject";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-47-sandbox-media";
+export const GAME_AUDIO_VERSION = "audio-51-output-at-zero";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -200,6 +200,24 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     lastInput = performance.now();
     host.postMessage({ og: 1, type: 'input' }, documentParent);
   };
+  // THE WINDOW THIS DOCUMENT WAS GIVEN, told to the page on a touch screen. A browser can hand a
+  // frame on another site a size that is not the one the page drew it at: Chrome's phone
+  // emulator gives some a window divided by the screen's pixel ratio, so a game drew itself into
+  // the top left quarter of the phone and believed that was all of it. Nothing in here can see
+  // that, or mend it. The page can do both, by comparing (its frame-fit.ts).
+  let viewTold = '';
+  let viewTimer = 0;
+  const reportView = () => {
+    viewTimer = 0;
+    if (!documentParent || !(innerWidth >= 1 && innerHeight >= 1)) return;
+    const now = innerWidth + 'x' + innerHeight;
+    if (now === viewTold) return;
+    viewTold = now;
+    host.postMessage({ og: 1, type: 'view', width: innerWidth, height: innerHeight }, documentParent);
+  };
+  const touchScreen = typeof navigator === 'object' && navigator.maxTouchPoints > 0;
+  const viewChanged = () => { if (touchScreen && !viewTimer) viewTimer = setTimeout(reportView, 200); };
+  if (touchScreen) { addEventListener('resize', viewChanged); addEventListener('load', viewChanged); }
   // A nested portal can load its game under the pointer. Until the first
   // press, movement alone must neither count a play nor throttle that press.
   let awaitingPress = !!globalThis.top && host !== globalThis.top;
@@ -1084,7 +1102,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   });
   // Back from the back-forward cache, this document is exactly what it was, drawn, and
   // no paint will be timed again; say so, or the parent's cover waits out its allowance.
-  addEventListener('pageshow', (event) => { if (event.persisted) reportDocument(); });
+  addEventListener('pageshow', (event) => { if (event.persisted) reportDocument(); backInView(); });
   // A game page boots its frame under the poster before anybody presses Play, so that
   // Play is instant. Der Koloss started its menu music the moment it loaded, and a
   // visitor heard a game they had not started (25 Sep 2026). The page marks such a frame
@@ -1370,32 +1388,134 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // document, or when the page says Play (ParentPlayMessage: the press on the page is a
   // gesture, and allow="autoplay" lets this frame use it). Never while the page has the
   // game muted: that waits for the unmute, so a held frame stays silent. A context that
-  // has run once is the game's from then on, so one the game paused itself stays paused.
+  // has run once and that the game then paused itself stays paused.
   // One the game made before a gesture and keeps suspended on purpose, until its own
-  // Start screen say, is resumed by the first press all the same: knowing would mean
-  // replacing suspend() too, and most engines resume on that press anyway.
+  // Start screen say, is resumed by the first press all the same: engines that suspend
+  // theirs while booting and never resume it would be silent for good otherwise.
+  //
+  // AND AUDIO THE PHONE STOPPED. iOS interrupts a page's contexts when the
+  // screen locks, a call comes in or another app takes the speakers. It gives some of them
+  // back and leaves the rest 'interrupted', or 'suspended' with nobody having asked, and
+  // most games look for 'suspended' alone and only once, so their sound went for good in
+  // the middle of a match. So a context that has run and then stopped is resumed on the
+  // next press, and as the page comes back into view, unless the game suspended it
+  // itself: rested holds those, from the game's own suspend() until its own resume().
+  // resume() is called again even when the game's is still waiting, because iOS leaves
+  // one made outside a press waiting for ever and a second one inside a press settles both.
+  //
+  // A game is told 'suspended' where iOS says 'interrupted'. A game that rests its sound as
+  // the page is hidden is then interrupted by the same lock, and wakes it with
+  // if (state === 'suspended') resume(), which never ran: this could not tell that from a
+  // game still paused, so the sound stayed off. The two mean the same to a game, that
+  // nothing is heard until resume().
   const neverRan = new Set();
+  const heard = new Set();
+  const rested = new WeakSet();
+  const nativeResume = typeof AudioContext === 'function' ? AudioContext.prototype.resume : undefined;
+  const nativeSuspend = typeof AudioContext === 'function' ? AudioContext.prototype.suspend : undefined;
+  const nativeState = typeof BaseAudioContext === 'function' ? Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state') : undefined;
+  if (nativeState?.get && nativeState.configurable) {
+    Object.defineProperty(BaseAudioContext.prototype, 'state', {
+      ...nativeState,
+      get: passFor(function() { const now = nativeState.get.call(this); return now === 'interrupted' ? 'suspended' : now; }, nativeState.get)
+    });
+  }
+  if (nativeResume && nativeSuspend) {
+    AudioContext.prototype.resume = passFor(function() { rested.delete(this); return nativeResume.call(this); }, nativeResume);
+    AudioContext.prototype.suspend = passFor(function() { rested.add(this); return nativeSuspend.call(this); }, nativeSuspend);
+  }
   let audioUnlocked = played;
   const unlockAudio = () => {
     if (!audioUnlocked || silent()) return;
-    for (const context of neverRan) {
+    for (const context of heard) {
+      if (context.state === 'running' || context.state === 'closed' || (rested.has(context) && !neverRan.has(context))) continue;
       try { context.resume().catch(() => {}); } catch { /* A closed context throws; its statechange removes it. */ }
     }
   };
+  // NOT ONLY ON THE NEXT PRESS. A context that has run may be resumed without one, so a stop
+  // nobody asked for is answered at once and again over the next few seconds: a call, Siri or
+  // a headset going away ends on its own, and a player steering with a thumb already down makes
+  // no new press for a long while. Each try does nothing when the sound is back, the game
+  // paused it, or the page is hidden.
+  const RETURN_MS = [250, 1000, 3000, 8000];
+  // One round of tries at a time, however many contexts stopped, and never for a stop this
+  // script made itself (restarting, below): that would answer each round with four more.
+  let returning = 0;
+  const restarting = new WeakSet();
+  const bringBack = () => {
+    if (returning) return;
+    returning = RETURN_MS.length;
+    for (const wait of RETURN_MS) setTimeout(() => { returning--; backInView(); }, wait);
+  };
   const unlockLater = (context) => {
-    if (context.state === 'running') return;
-    neverRan.add(context);
-    context.addEventListener('statechange', () => { if (context.state !== 'suspended') neverRan.delete(context); });
+    heard.add(context);
+    if (context.state !== 'running') neverRan.add(context);
+    context.addEventListener('statechange', () => {
+      if (context.state === 'running') neverRan.delete(context);
+      else if (context.state === 'closed') { neverRan.delete(context); heard.delete(context); }
+      else if (!neverRan.has(context) && !rested.has(context) && !restarting.has(context)) bringBack();
+    });
     unlockAudio();
   };
+  // RUNNING, AND SILENT. After an interruption iOS can say 'running' over a context whose clock
+  // has stopped, and resume() does nothing to one that is running already. Stopped and started
+  // again by this script it plays. Only in Safari, which is what has navigator.audioSession, and
+  // only when the clock has not moved at all across CLOCK_MS.
+  const phoneSession = typeof navigator === 'object' && Boolean(navigator.audioSession);
+  const CLOCK_MS = 400;
+  const clocks = new WeakSet();
+  const startStoppedClocks = () => {
+    if (!phoneSession || !nativeSuspend || !nativeResume || silent()) return;
+    for (const context of heard) {
+      if (context.state !== 'running' || clocks.has(context)) continue;
+      const at = context.currentTime;
+      clocks.add(context);
+      setTimeout(() => {
+        clocks.delete(context);
+        if (context.state !== 'running' || context.currentTime !== at || rested.has(context) || document.visibilityState !== 'visible') return;
+        // Its statechange is a task after the promise, so the mark outlives both.
+        const restarted = () => setTimeout(() => restarting.delete(context), CLOCK_MS);
+        restarting.add(context);
+        try { nativeSuspend.call(context).then(() => rested.has(context) ? undefined : nativeResume.call(context)).then(restarted, restarted); } catch { restarted(); }
+      }, CLOCK_MS);
+    }
+  };
+  const backInView = () => { if (document.visibilityState === 'visible') { unlockAudio(); startStoppedClocks(); } };
+  document.addEventListener('visibilitychange', backInView);
+  // VOICE ON AN IPHONE. The page asks for a video's treatment of the game's sound, so the ring
+  // switch does not mute it (use-touch-stage.ts), and while that is set WebKit refuses the
+  // microphone outright. A frame that may have the microphone may also change the setting, so
+  // a game asking to hear the player moves it to the one that plays and records. It is moved
+  // whatever the frame reads there, which need not be what the page set, and put back if the
+  // player says no.
+  const nativeCapture = typeof MediaDevices === 'function' ? MediaDevices.prototype.getUserMedia : undefined;
+  if (nativeCapture) {
+    MediaDevices.prototype.getUserMedia = passFor(function(...args) {
+      let putBack = null;
+      try {
+        const session = navigator.audioSession;
+        const was = session && session.type;
+        if (args[0] && args[0].audio && session && was !== 'play-and-record') {
+          session.type = 'play-and-record';
+          putBack = () => { try { session.type = was; } catch { /* Read-only here. */ } };
+        }
+      } catch { /* The browser answers the request as it would have. */ }
+      const answer = apply(nativeCapture, this, args);
+      if (putBack && answer && typeof answer.then === 'function') answer.then(undefined, putBack);
+      return answer;
+    }, nativeCapture);
+  }
   const onGesture = (event) => {
     if (!event.isTrusted) return;
     audioUnlocked = true;
-    if (neverRan.size) unlockAudio();
+    unlockAudio();
+    startStoppedClocks();
+    if (event.type !== 'pointerdown') freeElements();
   };
   // The events that grant a gesture. Capture, so the resume happens inside the press
-  // even when the game stops the event from reaching anything else.
-  for (const type of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(type, onGesture, { capture: true, passive: true });
+  // even when the game stops the event from reaching anything else. A finger going down
+  // grants none, and click is the one every browser agrees does.
+  for (const type of ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']) addEventListener(type, onGesture, { capture: true, passive: true });
   AudioNode.prototype.connect = passFor(function(destination, ...args) {
     // Offline rendering creates buffers rather than speaker output. Muting that
     // graph would permanently bake silence into assets generated during mute.
@@ -1564,11 +1684,53 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // A recording hears a media element from its first play (SOUND FROM <audio> AND <video>,
   // below), so a gunshot shorter than the recorder's once-a-second look is not missed.
   let heardPlay = null;
+  // AN IPHONE ASKS FOR A PRESS FOR EACH <audio>, not one for the page: every element plays only
+  // once it has been touched by script inside a press, and a game that starts its music or a
+  // shot from its own loop, as nearly all do, is refused with NotAllowedError. Setting muted
+  // inside a press counts as that touch (WebKit's setMutedInternal), so each press frees every
+  // element the game has made, by turning mute over and back in one step, which nobody can
+  // hear. It is done once an element, and only in Safari.
+  //
+  // What was refused before the press is started then, if it is still wanted: music and
+  // ambience, which loop or are long. A short sound's moment has gone, and a pause() from
+  // the game since says it is not wanted.
+  const LONG_S = 5;
+  const REFUSED_MAX = 32;
+  const freed = new WeakSet();
+  const refused = new Set();
+  const freeElements = () => {
+    if (phoneSession) for (const reference of media) {
+      const element = reference.deref();
+      if (!element || freed.has(element)) continue;
+      freed.add(element);
+      try { const now = descriptor.get.call(element); descriptor.set.call(element, !now); descriptor.set.call(element, now); } catch { /* A stand-in element. */ }
+    }
+    startRefused();
+  };
+  // Also when the page says Play. That press was on the page, which allow="autoplay" makes this
+  // frame's too in Chromium and Firefox. WebKit counts no press but one in here, so it refuses
+  // again, and what it refuses is kept for that one.
+  const keepRefused = (element, error) => {
+    if (error && error.name === 'NotAllowedError' && element.paused && refused.size < REFUSED_MAX) refused.add(element);
+  };
+  const startRefused = () => {
+    if (silent()) return;
+    for (const element of [...refused]) {
+      refused.delete(element);
+      if (!element.paused || !(element.loop || !(element.duration <= LONG_S))) continue;
+      try { nativePlay.call(element).catch((error) => keepRefused(element, error)); } catch { /* Nothing to play any more. */ }
+    }
+  };
   HTMLMediaElement.prototype.play = passFor(function(...args) {
     track(this);
     if (heardPlay) { try { heardPlay(this); } catch { /* The recording's loss, never the game's. */ } }
-    return nativePlay.apply(this, args);
+    refused.delete(this);
+    const answer = nativePlay.apply(this, args);
+    if (answer && typeof answer.then === 'function') answer.then(undefined, (error) => keepRefused(this, error));
+    return answer;
   }, nativePlay);
+  const nativePause = HTMLMediaElement.prototype.pause;
+  if (nativePause) HTMLMediaElement.prototype.pause = passFor(function(...args) { refused.delete(this); return nativePause.apply(this, args); }, nativePause);
   const scan = () => document.querySelectorAll('audio,video').forEach(track);
   new MutationObserver(scan).observe(document, { childList: true, subtree: true });
   scan();
@@ -1722,8 +1884,24 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const to = fullscreenParent || documentParent;
     if (to) { try { host.postMessage({ og: 1, type: 'escape' }, to); } catch { /* The parent went first. */ } }
   };
+  // ESCAPE FREES THE MOUSE. A browser lets go of a locked pointer on a tap of Escape by itself,
+  // except while a page holds the Escape key, which is what the stage does in fullscreen: then
+  // the tap is the game's alone, and a game that leaves the letting go to the browser, as most
+  // do, kept the pointer. The page's Show menu came up with no pointer to press it with, and a
+  // game that opens its pause menu when the lock ends never opened it.
+  // So this lets go, as the browser would have. In a task of its own, once the game has had the
+  // key, so a game that reads the lock in its own Escape handler still finds it held. Only a
+  // lock held as the key went down: an Escape that closes the game's menu may take the pointer
+  // back, and that one is the game's to keep. The natives are kept from before any game script.
+  const nativeUnlock = documents.exitPointerLock;
+  const lockedElement = Object.getOwnPropertyDescriptor(documents, 'pointerLockElement')?.get;
+  const freePointer = () => {
+    if (!nativeUnlock || !lockedElement || !nativeSetTimeout || !apply(lockedElement, document, [])) return;
+    apply(nativeSetTimeout, globalThis, [() => { apply(nativeUnlock, document, []); }, 0]);
+  };
   addEventListener('keydown', event => {
     if (!event.isTrusted || event.key !== 'Escape' || event.repeat) return;
+    freePointer();
     tellEscape();
   }, { capture: true, passive: true });
 
@@ -3362,6 +3540,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // has moved, the clock was set since the last reading, and no batch sent before this one
   // noticed it is believed, since any of them may have been sent by the old clock. A wait
   // that comes out negative is not one either. Not believed, a batch is placed by its arrival.
+  //
+  // AN OUTPUT THAT SAYS IT IS AT ZERO IS NOT READ (#4667). On a busy machine Chrome answers, for
+  // one reading in the middle of play, a context time of 0 beside the time of day now. Read, it
+  // is the whole of the context's life not rendered: the sound's place moved earlier by seconds,
+  // for good, and encodeMix left that much of the game's sound out of the clip.
+  // Only a block that begins at zero itself can sound while the output is there.
   const IDLE_STEP_MS = 50;
   const WALL_SLACK_MS = 100;
   const WALL_SET_MS = 5;
@@ -3381,7 +3565,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (typeof at !== 'number' || !Number.isFinite(at)) return performance.now() - spanMs;
     let stamp = null;
     try { stamp = typeof tap.context.getOutputTimestamp === 'function' ? tap.context.getOutputTimestamp() : null; } catch { stamp = null; }
-    if (stamp && stamp.performanceTime > 0) {
+    if (stamp && stamp.performanceTime > 0 && (stamp.contextTime > 0 || at === 0)) {
       const offset = stamp.performanceTime - stamp.contextTime * 1000;
       if (tap.outputOffset === null) tap.outputOffset = offset;
       const read = offset - tap.outputOffset;
@@ -6832,6 +7016,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       audioUnlocked = true;
       played = true;
       unlockAudio();
+      startRefused();
       shareSound();
       return;
     }
@@ -6842,6 +7027,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       hideShell();
       reportDocument();
       reportProgress();
+      viewTold = '';
+      viewChanged();
       return;
     }
     if (data.type === 'capture') {

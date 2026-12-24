@@ -62,6 +62,35 @@ known, under the loading screen, fixed it.
 - A guest's id lives in one browser. Clearing site data makes a new guest; only scores
   carry over when a guest signs in.
 
+## Telling the game's own server
+
+A server must not trust `og.player.id` from the game: the player controls the page and can
+send any id. For a ban, a rating or a ranked lobby, use a proof OpenGame signs.
+
+1. The server makes a random nonce for each connection (`crypto.randomUUID()`) and sends it.
+2. The game answers: `const proof = await og.player.proof({ nonce })`. Read `proof.ok`
+   before anything else: when it is true send `proof.value.token`, and when it is false
+   there is no `value`, so keep casual play open. It is false where the page offers no
+   `player-proof`, and also after a timeout, a rate limit or a change of player. Decide by
+   the result, not by `og.capabilities`: `opengame dev` lists no `player-proof` and still
+   returns an unsigned proof, so the flow can be tested locally.
+3. The server clears the nonce from the connection, then checks:
+
+```js
+import { verifyPlayerProof } from '@opengamehq/sdk/verify'
+const checked = await verifyPlayerProof(token, { game: 'abcd123456', nonce })
+if (checked.ok) admit(checked.player.id)
+```
+
+`game` is the public id in the game's `opengame.io/g/<id>` address. The verifier has no
+dependencies and runs in a Cloudflare Worker, Node 20 or later, Deno and Bun.
+`checked.player.idStrength` is `account` for a signed-in player, one id on every device, or
+`browser` for a guest, who gets a new id by clearing their browser, or `visit` inside another
+site's embed, where the id ends with the page. A ban on a guest does not
+hold, so ask for an account where one has to. Never skip the nonce, never let the client choose
+it, and never pass `allowDev` or `allowPreview` in production. A proof says who is playing, not that they play
+fairly: the server still decides results.
+
 ## Names
 
 Every name the game asks this player for, or shows as theirs, starts as their handle.

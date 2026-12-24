@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@opengamehq/sdk": "file:../../packages/sdk",
-    "melonjs": "20.23.0"
+    "melonjs": "20.24.0"
   },
   "devDependencies": {
     "vite": "7.3.7"

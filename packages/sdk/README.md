@@ -68,7 +68,7 @@ same build still plays.
 | `await og.init(options?)` | Handshakes with the page. Resolves within the shared timeout embedded, at once standalone. Calling it twice returns the same promise. |
 | `og.ready()` | The first playable frame. Idempotent. Time to playable is measured from it. |
 | `og.env` | `{ embedded, connected, preview, sdkVersion, capabilities }`. `preview` is a private release. |
-| `og.capabilities` | What the page offers this game: some of `identity`, `leaderboards`, `analytics`, `external-links`, `avatar`, `related-games`. Check before showing a feature. |
+| `og.capabilities` | What the page offers this game: some of `identity`, `leaderboards`, `analytics`, `external-links`, `avatar`, `related-games`, `player-proof`. Check before showing a feature. |
 | `og.onPause(fn)` | `true` while the tab is hidden or the page has rested the game. |
 | `og.audio.onHostMute(fn)`, `og.audio.muted` | The page's mute button, and silence before Play. |
 | `og.fullscreen.request()`, `.onChange(fn)`, `.active` | Ask the page for fullscreen, from a player gesture. Keep a pause menu that does not depend on Escape. |
@@ -86,8 +86,9 @@ script loads. See "The player during your loading screen".
 ## Players
 
 `og.player` is `{ id, handle, ogNumber, signedIn, avatar, signingIn }`, plus
-`onChange(fn)`, `onSigningIn(fn)`, `requestSignIn()` and `stats()`, which reads the
-player's own entry on every leaderboard (see [Leaderboards](#leaderboards)).
+`onChange(fn)`, `onSigningIn(fn)`, `requestSignIn()`, `stats()`, which reads the
+player's own entry on every leaderboard (see [Leaderboards](#leaderboards)), and
+`proof({ nonce })`, for a server of your own (see [Your own server](#your-own-server)).
 
 - `id` is stable for this player in this game, on every device once signed in, and
   different in every other game. It cannot be joined across games.
@@ -277,6 +278,44 @@ The promise resolves after confirmation, cancellation or a fixed deadline. It al
 with an error when the page changes account, withdraws the capability or the client is
 disposed. The capability is available only in a parent that renders this confirmation;
 standalone local mode does not simulate browser navigation.
+
+## Your own server
+
+`og.player.id` reaches your server through a page the player controls, so a server that
+trusts it cannot keep anybody out. `og.player.proof({ nonce })` returns `{ token, expiresAt }`,
+a token OpenGame signs, and `@opengamehq/sdk/verify` checks it. That entry has no
+dependencies and runs in a Cloudflare Worker, Node 20 or later, Deno and Bun.
+
+```js
+// In the game, with a nonce your server made for this connection:
+const proof = await og.player.proof({ nonce });
+if (proof.ok) socket.send(JSON.stringify({ token: proof.value.token }));
+
+// On your server:
+import { verifyPlayerProof } from "@opengamehq/sdk/verify";
+const { nonce } = connection;
+connection.nonce = null; // each nonce is tried once
+const checked = await verifyPlayerProof(token, { game: "abcd123456", nonce });
+if (!checked.ok) return refuse(checked.reason);
+const { id, signedIn, idStrength, handle } = checked.player;
+```
+
+`game` is your game's public id, the one in `opengame.io/g/<id>`. `idStrength` says what the
+id is worth: `account` is one OpenGame account on any device, and `browser` is a guest, who
+gets a new id by clearing their browser, and `visit` is a player on another site that embeds
+the game, whose id ends with the page. Ban accounts, and ask for one where a ban has to hold.
+
+Make the nonce on the server, 16 to 128 letters, digits, `_` or `-`, and accept it once: it is
+what stops a copied token being used again. Answer only your own server's nonce. A proof lasts
+ten minutes, so ask for a new one for each connection. Always make the call and read `ok`, rather
+than checking `og.capabilities` for `player-proof` first: it returns `unavailable` where the page
+does not offer one, and can fail with `timeout` or `rate_limited` where it does, so keep casual
+play open whenever `ok` is false. A private preview's proof is refused with the reason `preview`
+unless you pass `allowPreview`. `opengame dev` lists no `player-proof` capability, and the call
+still succeeds there with an unsigned token, which the verifier refuses with the reason `dev`
+unless you pass `allowDev`, which belongs on a local server only. The
+[multiplayer guide](https://docs.opengame.io/guides/multiplayer#tell-your-server-who-is-playing)
+has a complete Worker.
 
 ## Related games
 

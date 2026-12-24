@@ -1,5 +1,17 @@
 # opengame-all-in-one changelog
 
+## 1.0.49
+
+Includes SDK 1.0.23: read `ok` on a player proof before sending its token. (24 Dec 2026)
+
+## 1.0.48
+
+Includes SDK 1.0.22: player proofs in embeds and private previews. (23 Dec 2026)
+
+## 1.0.47
+
+Includes SDK 1.0.21 and Deploy 1.1.32: a signed player proof for a game's own server. (23 Dec 2026)
+
 ## 1.0.46
 
 Includes Deploy 1.1.31 and Mobile 1.1.1: touch controls and `requires.orientation` in `opengame.json`, and how a touch game runs on a phone. (21 Dec 2026)

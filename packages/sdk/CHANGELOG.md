@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+- `og.player.proof({ nonce })` returns a token OpenGame signs that says who is playing, for a
+  game's own server: the game, the per-game player id, account or guest, the handle, the
+  version and the server's nonce, for ten minutes. A server could not trust `og.player.id`,
+  because the player controls the page it comes from. Offered as the `player-proof`
+  capability; the local mock returns an unsigned test token, and the native bridge answers
+  `player.proof`. The core is about 380 bytes gzip larger.
+- `@opengamehq/sdk/verify` is new: `verifyPlayerProof(token, { game, nonce })` checks a proof
+  on that server. No dependencies; runs in Cloudflare Workers, Node 20 or later, Deno and Bun.
+
 ## 0.6.0
 
 - Games served from `opengamesandbox.com` are accepted as hosted game origins for

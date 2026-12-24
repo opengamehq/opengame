@@ -66,7 +66,7 @@ export function harness({ full = false, embedded = true, isolated = false, origi
     setTimeout: (fn, delay) => { timers.set(++serial, { fn, delay, at: elapsed + delay, interval: false }); return serial; },
     clearTimeout: id => timers.delete(id),
     setInterval: (fn, delay) => { timers.set(++serial, { fn, delay, at: elapsed + delay, interval: true }); return serial; },
-    clearInterval: id => timers.delete(id), ...(console ? { console } : {}) };
+    clearInterval: id => timers.delete(id), btoa, ...(console ? { console } : {}) };
   beforeLoad?.(context);
   // `script` loads another build, such as a historical one a published game still carries.
   const source = script ?? (full ? fullBundle() : bundle);

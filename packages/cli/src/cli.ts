@@ -220,7 +220,7 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "main-trailer", type: "boolean", description: "With add or edit: make a video the game's one showcase video, first after the banner. The previous one stays a trailer." },
     { name: "wait", type: "boolean", description: `With add, add-recording or sync: wait for the check's result, up to ${LIMITS.platform.operations.watchTimeoutMs / 1000} seconds, printing each stage. Exit 0 live, 3 refused, ${EXIT.stillChecking} still checking.` },
     { name: "timeout", type: "string", description: `With --wait, stop waiting after this many seconds (at most ${LIMITS.platform.operations.watchTimeoutMs / 1000}) and exit ${EXIT.stillChecking}. Setting it implies --wait. The check continues either way.` },
-    { name: "hover", type: "string", description: `With edit: the ${GALLERY.hover.secondsMin} to ${GALLERY.hover.secondsMax} seconds of a video that play as the hover preview, without sound, as start-end in seconds (12.5-17) or minutes (0:21-0:26), or auto for our pick.` },
+    { name: "hover", type: "string", description: `With edit: the ${GALLERY.hover.secondsMin} to ${GALLERY.hover.secondsMax} seconds of a video that play as the hover preview, with the video's sound, as start-end in seconds (12.5-17) or minutes (0:21-0:26), or auto for our pick.` },
     { name: "poster", type: "string", description: "With edit: the time in seconds of the frame a video shows before it plays." },
     { name: "cards", type: "boolean", description: "With edit: make this video's hover preview the one the game's cards play." },
     { name: "clear-title", type: "boolean", description: "With edit: remove the title." },

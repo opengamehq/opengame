@@ -46,6 +46,7 @@ const config = {
       reservedLabels: limits.play.scoreMeta.reservedLabels } },
   parentOrigins: limits.platform.sdk.parentOrigins,
   developmentParentOrigins: limits.platform.sdk.developmentParentOrigins,
+  proofTtlSeconds: limits.play.proofTtlSeconds,
   rateWindowMs: limits.platform.sdk.rateWindowMs,
   handshakeRetryMs: limits.platform.sdk.handshakeRetryMs,
   eventPolicy: { numericBounds: limits.play.frameEventNumericBounds, keys: limits.play.frameEventPropertyKeys, bytesMax: limits.play.frameEventBytesMax, stringCharsMax: limits.play.frameEventStringCharsMax, digitRunMin: limits.play.frameEventDigitRunMin },
@@ -150,6 +151,11 @@ const radioBytes = gzipSync(await readFile('dist/radio.js')).byteLength;
 if (!Number.isSafeInteger(sdk.radioGzipBytesMax)) throw new Error(`Set platform.sdk.radioGzipBytesMax in limits.json from the measured radio entry: ${radioBytes} bytes gzip`);
 if (radioBytes > sdk.radioGzipBytesMax) throw new Error(`radio.js exceeds its gzip budget: ${radioBytes} > ${sdk.radioGzipBytesMax}`);
 console.log(`radio.js: ${radioBytes} bytes gzip`);
+
+/* The verifier for a creator's own server. No browser global, no core and no dependency in it,
+   so it runs in a Worker as it does in Node; tests/verify.test.mjs holds the built file to that. */
+await build({ entryPoints: ['src/verify.ts'], bundle: true, platform: 'neutral', target: 'es2022', format: 'esm', minify: true, legalComments: 'none', outfile: 'dist/verify.js',
+  define: Object.fromEntries(Object.entries(limits.play.proofVerifier).map(([key, value]) => [`__VERIFY_CONFIG__.${key}`, JSON.stringify(value)]).concat([['__VERIFY_CONFIG__', JSON.stringify(limits.play.proofVerifier)]])) });
 
 /* Native exports and the platform's /_og/sdk.js use the complete global. */
 await build({ ...options, entryPoints: ['src/bridge.ts'], format: 'esm', outfile: 'dist/bridge.js',

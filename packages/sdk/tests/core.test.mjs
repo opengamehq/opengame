@@ -230,8 +230,8 @@ test('import has no listeners or timers; standalone init resolves without a four
   assert.equal(env.embedded, false); assert.equal(env.connected, false); assert.equal(h.og.player.id, 'dev-guest');
   assert.equal(h.og.player.handle, null, 'a local guest has no handle, as a hosted guest has none');
   assert.equal(h.timers.size, 0); assert.equal(h.messages.length, 0);
-  // No credential: a game has no server of its own to show one to, and the token is a bearer.
-  assert.deepEqual(Object.keys(h.og.player), ['id', 'handle', 'ogNumber', 'signedIn', 'avatar', 'onChange', 'signingIn', 'onSigningIn', 'stats', 'requestSignIn']);
+  // No credential: the session token writes scores. `proof` is what a game's own server is shown.
+  assert.deepEqual(Object.keys(h.og.player), ['id', 'handle', 'ogNumber', 'signedIn', 'avatar', 'onChange', 'signingIn', 'onSigningIn', 'stats', 'proof', 'requestSignIn']);
   h.og.ready(); h.og.ready();
   assert.equal(h.messages.length, 1); assert.equal(h.messages[0].target, h.win.location.origin);
   assert.equal(h.messages[0].data.phase, 'playable');
@@ -980,4 +980,34 @@ test('a failed hand-over ends signingIn with the guest still there', () => {
   h.send({ type: 'sign-in-progress', pending: false });
   assert.deepEqual(heard, [false, true, false]);
   assert.equal(h.og.player.signedIn, false);
+});
+
+test('a player proof: only where the page offers it, for a nonce the server could have made, on a port of its own', async () => {
+  const h = harness(); h.og.init();
+  const nonce = 'server-made-nonce-0001', tick = () => new Promise(resolve => setImmediate(resolve));
+  h.send({ type: 'session', token: 'test-only', capabilities: ['related-games'] });
+  assert.equal((await h.og.player.proof({ nonce })).error, 'unavailable');
+  h.send({ type: 'session', token: 'test-only', capabilities: ['player-proof'] });
+  for (const bad of ['short', 'x'.repeat(129), 'has a space in it', 12345678901234567890, undefined]) assert.equal((await h.og.player.proof({ nonce: bad })).error, 'invalid_request');
+  assert.equal(h.messages.some(message => message.data.type === 'proof'), false, 'none of that reached the page');
+
+  const asked = h.og.player.proof({ nonce }); await tick();
+  const request = h.messages.at(-1);
+  assert.equal(JSON.stringify(request.data), JSON.stringify({ type: 'proof', nonce, og: 1 })); assert.equal(request.target, 'https://opengame.io');
+  h.send({ type: 'proof', ok: true, proof: { token: 'forged', expiresAt: 'now' } });
+  request.ports[0].postMessage({ og: 1, type: 'proof', ok: true, proof: { token: 'a.b.c', expiresAt: '2026-12-23T00:00:00.000Z' } });
+  assert.equal(JSON.stringify(await asked), JSON.stringify({ ok: true, value: { token: 'a.b.c', expiresAt: '2026-12-23T00:00:00.000Z' } }));
+
+  for (const [reply, error] of [[{ ok: false, error: 'rate_limited' }, 'rate_limited'], [{ ok: true }, 'invalid_response'], [{ ok: true, proof: { token: 7 } }, 'invalid_response']]) {
+    const pending = h.og.player.proof({ nonce }); await tick();
+    h.messages.at(-1).ports[0].postMessage({ og: 1, type: 'proof', ...reply });
+    assert.equal((await pending).error, error);
+  }
+  // A silent page ends in a timeout, and losing the capability ends the wait at once.
+  const silent = h.og.player.proof({ nonce }); await tick();
+  h.advance(limits.play.sessionRefreshTimeoutMs + limits.platform.sdk.handshakeRetryMs);
+  assert.equal((await silent).error, 'timeout');
+  const ended = h.og.player.proof({ nonce }); await tick();
+  h.send({ type: 'session', token: 'test-only', capabilities: ['related-games'] });
+  assert.equal((await ended).error, 'unavailable');
 });

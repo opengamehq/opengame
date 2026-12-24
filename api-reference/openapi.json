@@ -23644,7 +23644,7 @@
           }
         ],
         "summary": "Read a game's related games",
-        "description": "The games this one is linked to, which its page shows under Related games above More from @handle, and the account's other games it could be linked to, deleted ones left out (not to a token pinned to one game, which reads this game's links alone and gets no `choices`). A link is a pair between two of your own games and shows on both pages. `shown` is true for a game that is published and listed now: a link to a draft is kept and shows nothing until that game is live. A game has at most 8 (`max`). What `opengame related` prints. Requires the `read` or `deploy` scope for this game.",
+        "description": "The games this one is linked to, which its page shows under Related games, and the account's other games it could be linked to, deleted ones left out (not to a token pinned to one game, which reads this game's links alone and gets no `choices`). A link is a pair between two of your own games and shows on both pages. `shown` is true for a game that is published and listed now: a link to a draft is kept and shows nothing until that game is live. A game has at most 8 (`max`). What `opengame related` prints. Requires the `read` or `deploy` scope for this game.",
         "parameters": [
           {
             "name": "id",

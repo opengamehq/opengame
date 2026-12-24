@@ -22,6 +22,9 @@ test('the built package supports a strict isolated NodeNext consumer', async () 
 import { bridge, type BridgeOperation, type OpenGameBridge } from '@opengamehq/sdk/bridge';
 import { og as adapterOg } from '@opengamehq/sdk/og-platform';
 import { readAvatar, watchAvatar, type Avatar } from '@opengamehq/sdk/avatar';
+import { verifyPlayerProof, type ProofResult } from '@opengamehq/sdk/verify';
+const proof = await og.player.proof({ nonce: crypto.randomUUID() });
+if (proof.ok) { const proven: ProofResult = await verifyPlayerProof(proof.value.token, { game: 'abc123', nonce: null }); if (proven.ok) console.log(proven.player.idStrength); else console.log(proven.reason); }
 const drawn: Avatar | null = readAvatar(og.player.avatar);
 const shirt: string | null | undefined = drawn?.outfit?.colors.shirt.hex;
 const stopWatching: () => void = watchAvatar(og, (next) => console.log(next?.head.shape, shirt));

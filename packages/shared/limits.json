@@ -1007,6 +1007,16 @@
   },
   "play": {
     "sessionRefreshTimeoutMs": 10000,
+    "proofTtlSeconds": 600,
+    "proofVerifier": {
+      "tokenCharsMax": 4096,
+      "clockSkewSeconds": 30,
+      "keysFreshMs": 300000,
+      "keysStaleMs": 3600000,
+      "keysRetryMs": 30000,
+      "keysFailedRetryMs": 5000,
+      "keysTimeoutMs": 5000
+    },
     "frameProgress": {
       "reportIntervalMs": 1000,
       "heartbeatMs": 5000
@@ -2547,9 +2557,9 @@
     "sdk": {
       "handshakeTimeoutMs": 4000,
       "handshakeRetryMs": 500,
-      "coreGzipBytesMax": 17580,
+      "coreGzipBytesMax": 18020,
       "bridgeGzipBytesMax": 71680,
-      "adapterGzipBytesMax": 18810,
+      "adapterGzipBytesMax": 19240,
       "avatarGzipBytesMax": 3072,
       "radioGzipBytesMax": 8192,
       "radio": {

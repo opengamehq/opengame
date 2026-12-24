@@ -1,5 +1,13 @@
 # opengame-sdk changelog
 
+## 1.0.22
+
+Player proofs in embeds, where the id lasts one visit, and in private previews, which a server refuses unless it passes `allowPreview`. (23 Dec 2026)
+
+## 1.0.21
+
+`og.player.proof({ nonce })` and `verifyPlayerProof` from `@opengamehq/sdk/verify`: a token OpenGame signs, so a game's own server knows who is playing and can make a ban hold. (23 Dec 2026)
+
 ## 1.0.20
 
 `og.related()` and `og.openRelated(publicId)`: the creator's other games they linked under Related games, and a way to take the player to one after the page asks. (11 Dec 2026)

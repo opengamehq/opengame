@@ -14,7 +14,7 @@ export type BridgeEvent = 'player' | 'signingIn' | 'pause' | 'mute' | 'fullscree
  * session as `og.achievements`; native adapters receive their results as JSON. */
 export type BridgeOperation = 'init' | 'track' | 'openLink' | 'fullscreen' | 'signIn' | 'invite.code' | 'invite.link'
   | 'board.submit' | 'board.top' | 'board.me' | 'board.around'
-  | 'achievements.unlock' | 'achievements.list';
+  | 'achievements.unlock' | 'achievements.list' | 'player.proof';
 export type BridgeHandler = (kind: 'result' | 'event', id: number, name: string, json: string, bytes?: Uint8Array) => void;
 
 /** Native callers copy strings across their FFI. No engine owns a session:
@@ -43,7 +43,7 @@ function bounded(json: string): string {
   return json;
 }
 const operations = new Set<BridgeOperation>(['init', 'track', 'openLink', 'fullscreen', 'signIn', 'invite.code', 'invite.link',
-  'board.submit', 'board.top', 'board.me', 'board.around', 'achievements.unlock', 'achievements.list']);
+  'board.submit', 'board.top', 'board.me', 'board.around', 'achievements.unlock', 'achievements.list', 'player.proof']);
 function argumentsObject(json: string): Record<string, unknown> {
   const value: unknown = JSON.parse(bounded(json));
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
@@ -101,6 +101,7 @@ export function createBridge(client: OpenGameClient): OpenGameBridge {
       case 'board.around': return client.leaderboard(string(args.key)).around(query(args));
       case 'achievements.unlock': return client.achievements.unlock(string(args.id));
       case 'achievements.list': return client.achievements.list();
+      case 'player.proof': return client.player.proof({ nonce: string(args.nonce) });
       default: return invalid();
     }
   };

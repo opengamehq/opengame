@@ -1,6 +1,6 @@
 {
   "name": "@opengamehq/sdk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "The OpenGame SDK for browser games: players, leaderboards, achievements and events.",
   "keywords": [
@@ -52,6 +52,10 @@
     "./radio": {
       "types": "./dist/radio.d.ts",
       "import": "./dist/radio.js"
+    },
+    "./verify": {
+      "types": "./dist/verify.d.ts",
+      "import": "./dist/verify.js"
     }
   },
   "files": [

@@ -8021,7 +8021,7 @@
               "string",
               "null"
             ],
-            "description": "A video's silent 854×480 hover loop, once live."
+            "description": "A video's 854×480 hover loop, with the video's sound, once live."
           },
           "width": {
             "type": [

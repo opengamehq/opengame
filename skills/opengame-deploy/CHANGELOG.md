@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.32
+
+A game server checks who is playing with a signed player proof instead of trusting the ID the game sends. (23 Dec 2026)
+
 ## 1.1.31
 
 `controls` takes `touch`, for a game that plays on a phone or a tablet with its own on-screen controls, and `requires.orientation` (`landscape`, `portrait` or `any`) says which way up a phone holds it. (21 Dec 2026)

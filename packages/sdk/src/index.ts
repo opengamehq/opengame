@@ -8,6 +8,7 @@ import { externalGameLink } from "@opengame/shared/game-links";
 import { joinLink, normaliseJoinCode } from "@opengame/shared/join-code";
 import { readAvatarLook } from "@opengame/shared/avatar-look";
 import { readCharacterRecipe } from "@opengame/shared/character-look-wire";
+import { DEV_PROOF_PREFIX, PROOF_ISSUER, PROOF_NONCE } from "@opengame/shared/player-proof";
 import { sanitizeGameEventProps, type GameEventPolicy } from "@opengame/shared/game-events";
 import { Leaderboards, type Leaderboard, type LeaderboardConfig, type PlayerStats } from "./leaderboards.js";
 export type { Leaderboard, LeaderboardColumn, LeaderboardFormat, LeaderboardPage, LeaderboardQuery, LeaderboardRun, LeaderboardShape, LeaderboardVariant,
@@ -31,10 +32,13 @@ declare const __SDK_CONFIG__: {
   leaderboards: LeaderboardConfig;
   eventPolicy: GameEventPolicy; handshakeRetryMs: number; parentOrigins: string[]; developmentParentOrigins: string[]; rateWindowMs: number;
   externalLinkUrlCharsMax: number; externalLinkConfirmationMs: number;
+  proofTtlSeconds: number;
   version: string; handshakeTimeoutMs: number; sessionPendingTimeoutMs: number; eventBatchMs: number; eventsPerMinute: number;
   eventNameMax: number; eventBytesMax: number; eventKeys: readonly string[]; eventsApiOrigin: string;
 };
-export type Capability = 'identity' | 'leaderboards' | 'analytics' | 'external-links' | 'avatar' | 'related-games';
+export type Capability = 'identity' | 'leaderboards' | 'analytics' | 'external-links' | 'avatar' | 'related-games' | 'player-proof';
+/** A signed token that identifies the player, for your server. `expiresAt` is an ISO time. */
+export type PlayerProof = Readonly<{ token: string; expiresAt: string }>;
 /** One of the games this game's creator linked it to on OpenGame, as `og.related()` lists it.
  * `coverUrl` is an image to draw, or null. There is no page address: `og.openRelated(publicId)`
  * asks OpenGame to take the player there. */
@@ -53,7 +57,7 @@ export type Player = Readonly<{ id: string | null; handle: string | null; ogNumb
 export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string; reason?: string };
 type Listener<T> = (value: T) => void;
 const hostedParents = __SDK_CONFIG__.parentOrigins;
-const capabilityNames = new Set<Capability>(['identity', 'leaderboards', 'analytics', 'external-links', 'avatar', 'related-games']);
+const capabilityNames = new Set<Capability>(['identity', 'leaderboards', 'analytics', 'external-links', 'avatar', 'related-games', 'player-proof']);
 const emptyPlayer: Player = Object.freeze({ id: null, handle: null, ogNumber: null, signedIn: false });
 const loopback = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 /** Local identities. The guest has no handle, as a hosted guest has none. */
@@ -239,7 +243,13 @@ class Client {
    * fails. `onSigningIn` follows it as `onChange` follows the player: now, then on each
    * change. `onChange` runs with the account before `onSigningIn` reports false.
    *
-   * `stats()` returns the player's entry on each board in the game's manifest. */
+   * `stats()` returns the player's entry on each board in the game's manifest.
+   *
+   * `proof({ nonce })` returns a short-lived token, signed by OpenGame, that identifies the
+   * player. Send it to your server, which checks it with `verifyPlayerProof` from
+   * `@opengamehq/sdk/verify`. A server cannot trust `id` alone, because the player controls
+   * the page. Your server makes the nonce for this connection: 16 to 128 letters, digits,
+   * `_` or `-`. Request a new proof for each connection. */
   readonly player = (() => { const client = this; return {
     get id() { return client.playerValue.id; },
     get handle() { return client.playerValue.handle; },
@@ -259,14 +269,11 @@ class Client {
     /** The player's entry on each board the game declares, in one request: a career board's
      * running totals (XP, lifetime totals) as well as their best runs. Fails like a board read. */
     stats: (): Promise<Result<PlayerStats>> => this.boards.stats(),
-    /* No credential() here, deliberately. There was one, documented as something to
-       verify on the game's own server. Since runtime contract 2027-03 a game can reach
-       a server of its own, but that server still has nothing to verify against: the
-       published Ed25519 key set is empty, so tokens are the HMAC form only our Workers
-       can check, and the multiplayer guide tells creators to issue their own token. It
-       also handed game code the bearer token for this game's scores. When creator
-       server keys exist, this comes back with them, and with a verifier that checks
-       gid, exp and preview. */
+    /** A signed token that identifies the player, for the game's server to check. */
+    proof: ({ nonce }: { nonce: string }): Promise<Result<PlayerProof>> => this.prove(nonce),
+    /* `proof`, and never the session token: that one is this game's credential for writing
+       scores, so it is not handed out to be posted to a server. There was a `credential()` here
+       that did, and it was removed. A proof is good for one thing, saying who is playing. */
     requestSignIn: (): Result => {
       this.feature('sign_in');
       if (!this.capabilities.includes('identity')) return { ok: false, error: 'unavailable' };
@@ -336,7 +343,7 @@ class Client {
   async related(): Promise<Result<readonly RelatedGame[]>> {
     await this.init();
     if (this.localMode) return { ok: true, value: Object.freeze([]) };
-    const reply = await this.ask({ type: 'related' });
+    const reply = await this.ask('related-games', { type: 'related' });
     if (!reply.ok) return reply;
     const games = readRelated(reply.value);
     return games ? { ok: true, value: games } : { ok: false, error: 'invalid_response' };
@@ -347,32 +354,46 @@ class Client {
    * its own list, and resolves `ok` just before it leaves this one, so save first; Keep playing
    * resolves `cancelled`. */
   openRelated(publicId: string): Promise<Result> {
-    return this.ask({ type: 'open-related', publicId }, typeof publicId !== 'string' || !publicIdPattern.test(publicId) ? 'invalid_request'
+    return this.ask('related-games', { type: 'open-related', publicId }, typeof publicId !== 'string' || !publicIdPattern.test(publicId) ? 'invalid_request'
       : this.win?.navigator.userActivation?.isActive ? '' : 'gesture_required', __SDK_CONFIG__.externalLinkConfirmationMs + __SDK_CONFIG__.handshakeRetryMs)
       .then(reply => reply.ok ? { ok: true, value: undefined } : reply);
   }
-  /* One question to the page about its related games, answered on a port of its own as
-     open-link's is, so no other window's message can stand in for the reply. */
-  private readonly asks = new Set<(result: Result<unknown>) => void>();
-  private ask(message: Record<string, unknown>, refusal = '', wait = __SDK_CONFIG__.handshakeTimeoutMs): Promise<Result<unknown>> {
+  private async prove(nonce: string): Promise<Result<PlayerProof>> {
+    await this.init();
+    const valid = typeof nonce === 'string' && PROOF_NONCE.test(nonce);
+    if (this.localMode && valid) {
+      const { id, signedIn, handle } = this.playerValue, iat = Math.floor(Date.now() / 1000), exp = iat + __SDK_CONFIG__.proofTtlSeconds;
+      // Readable by the verifier only with `allowDev`, and by no JWT library: nothing signed it.
+      const claims = { iss: PROOF_ISSUER, aud: 'dev', sub: id, signedIn, idStrength: signedIn ? 'account' : 'browser', handle, version: 'dev', nonce, jti: eventId(), iat, exp };
+      return { ok: true, value: Object.freeze({ token: `${DEV_PROOF_PREFIX}.${btoa(JSON.stringify(claims)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')}.dev`, expiresAt: new Date(exp * 1000).toISOString() }) };
+    }
+    const reply = await this.ask('player-proof', { type: 'proof', nonce }, valid ? '' : 'invalid_request', __SDK_CONFIG__.sessionPendingTimeoutMs);
+    if (!reply.ok) return reply;
+    const { token, expiresAt } = (reply.value ?? {}) as Record<string, unknown>;
+    return typeof token === 'string' && typeof expiresAt === 'string' ? { ok: true, value: Object.freeze({ token, expiresAt }) } : { ok: false, error: 'invalid_response' };
+  }
+  /* One question to the page, about its related games or the player's proof, answered on a
+     port of its own as open-link's is, so no other window's message can stand in for the reply. */
+  private readonly asks = new Map<(result: Result<unknown>) => void, Capability>();
+  private ask(capability: Capability, message: Record<string, unknown>, refusal = '', wait = __SDK_CONFIG__.handshakeTimeoutMs): Promise<Result<unknown>> {
     if (this.disposed) return Promise.resolve({ ok: false, error: 'disposed' });
-    if (!this.capabilities.includes('related-games') || !this.parentOrigin) return Promise.resolve({ ok: false, error: 'unavailable' });
+    if (!this.capabilities.includes(capability) || !this.parentOrigin) return Promise.resolve({ ok: false, error: 'unavailable' });
     if (refusal) return Promise.resolve({ ok: false, error: refusal });
     return new Promise(resolve => {
       const { port1, port2 } = new MessageChannel();
       const finish = (result: Result<unknown>) => { clearTimeout(timer); port1.close(); this.asks.delete(finish); resolve(result); };
       // Opening one waits on the player's answer in the page's dialog, as openLink's does.
       const timer = setTimeout(() => finish({ ok: false, error: 'timeout' }), wait);
-      this.asks.add(finish);
+      this.asks.set(finish, capability);
       port1.onmessage = ({ data }) => {
         if (data?.og === 1 && data.type === message.type && typeof data.ok === 'boolean')
-          finish(data.ok ? { ok: true, value: data.games } : { ok: false, error: typeof data.error === 'string' ? data.error : 'invalid_response' });
+          finish(data.ok ? { ok: true, value: data.games ?? data.proof } : { ok: false, error: typeof data.error === 'string' ? data.error : 'invalid_response' });
       };
       const sent = this.send(message, [port2]);
       if (!sent.ok) finish(sent);
     });
   }
-  private endAsks(error: string) { for (const finish of this.asks) finish({ ok: false, error }); }
+  private endAsks(error: string, kept: readonly Capability[] = []) { for (const [finish, capability] of this.asks) if (!kept.includes(capability)) finish({ ok: false, error }); }
 
   /** @internal Human waiting under the warm poster has no network deadline. */
   waitForPlay(signal?: AbortSignal): Promise<Result> {
@@ -585,7 +606,7 @@ class Client {
         : JSON.stringify(['token', data.token, preview]);
       // Capability removal first, so a pending request reports why it ended.
       if (!available.includes('external-links')) this.cancelLink?.('unavailable');
-      if (!available.includes('related-games')) this.endAsks('unavailable');
+      this.endAsks('unavailable', available);
       if (this.localMode || account !== this.account) {
         this.cancelLink?.('session_changed');
         this.finishPlayWaiters({ ok: false, error: 'session_changed' });
@@ -801,4 +822,6 @@ const core = existing && Object.hasOwn(existing, 'og') && Object.hasOwn(existing
    The guide's `if (og.invite.code)` would then throw at boot; an empty invite says no code
    and no link instead, which is what that page can offer. */
 if (!('invite' in core.og)) try { Object.defineProperty(core.og, 'invite', { value: Object.freeze({ code: null, link: () => null }) }); } catch { /* frozen: nothing to add to */ }
+/* The same for a core from before og.player.proof, whose `if (proof.ok)` is then simply false. */
+if (!('proof' in core.og.player)) try { Object.defineProperty(core.og.player, 'proof', { value: async () => ({ ok: false, error: 'unavailable' }) }); } catch { /* frozen */ }
 export const { OpenGameClient, og } = core;

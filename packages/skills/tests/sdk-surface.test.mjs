@@ -139,6 +139,7 @@ export function sdkSurface() {
     "@opengamehq/sdk/bridge": valueExports(sdkSource("bridge.ts")),
     "@opengamehq/sdk/og-platform": valueExports(sdkSource("og-platform.ts")),
     "@opengamehq/sdk/radio": valueExports(sdkSource("radio.ts")),
+    "@opengamehq/sdk/verify": valueExports(sdkSource("verify.ts")),
   };
   // og.radio's methods and fields, from its `Radio` type: `radio.x` and `OpenGame.radio.x`.
   const radioType = /export type Radio = \{([\s\S]*?)\n\};/.exec(sdkSource("radio.ts"))?.[1] ?? "";

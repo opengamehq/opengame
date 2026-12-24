@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.5
+
+- `opengame-sdk` 1.0.22 — Covers player proofs in embeds and private previews.
+- `opengame-all-in-one` 1.0.48 — Includes SDK 1.0.22.
+
+## 1.12.4
+
+- `opengame-sdk` 1.0.21 — Covers `og.player.proof()` and `verifyPlayerProof`, so a game's own server knows who is playing.
+- `opengame-deploy` 1.1.32 — Tells a game server to check a signed player proof instead of trusting the ID the game sends.
+- `opengame-all-in-one` 1.0.47 — Includes SDK 1.0.21 and Deploy 1.1.32.
+
 ## 1.12.3
 
 - `opengame-deploy` 1.1.31 — Covers mobile support in `opengame.json` (`touch` in `controls`, `requires.orientation`), deploying to a new event after Game Jam #1's close, and the opengamesandbox.com game domain.

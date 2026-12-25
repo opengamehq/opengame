@@ -245,7 +245,8 @@ each field can be):
 ```
 
 `opengame check` validates them. Once a deploy's private preview is ready, `opengame
-deploy --wait`, or the next `opengame status` in the folder, saves each one through
+deploy --wait`, or the next `opengame status` in the folder, saves each one that is
+missing, retired or worded differently through
 `PUT /api/v1/games/{id}/achievements`; the deploy's page saves them too. Declared
 achievements are created or updated with their title, description and `active: true`.
 Removing an achievement from `opengame.json` does not switch it off. To retire one, run

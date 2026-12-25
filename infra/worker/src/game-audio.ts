@@ -22,7 +22,7 @@ import { injectBeforeFirstElement } from "./html-inject";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-51-output-at-zero";
+export const GAME_AUDIO_VERSION = "audio-52-veils";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -2866,6 +2866,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       yield;
       if (late()) throw new Error('over budget');
       const style = getComputedStyle(node);
+      // What sits out of the flow and shows nothing, for a class on something above it to show
+      // (dom.unseen, routePart).
+      if (job.unseen && job.unseen.length < 64 && outOfFlow(style) && !showsNow(style)) job.unseen.push(node);
       if (style.display === 'none') return null;
       // A part of the page drawn on its own (THE PAGE IN PARTS, below) is left out of every
       // other drawing, and one this walk lifts is left out of it from here on.
@@ -4628,7 +4631,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // - on a page past partsElements elements, every one that sits straight under the page's
   //   own full-size containers, so the page's own drawing is what is left and no one decode
   //   is long.
-  // Never an element that covers half the view (its children are looked at instead), one under
+  // Never an element that covers half the view (its children are looked at instead), but for a
+  // veil (A VEIL OVER THE VIEW, below), one under
   // an ancestor that filters, blends, masks, turns or scales what is in it, or one turned in
   // three dimensions: those stay in the page's drawing, as before. At most partsMax at a time.
   //
@@ -4709,15 +4713,71 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // Whether an element can be drawn apart, and the ancestors whose boxes clip it. An ancestor
   // clips only where it is in the chain of boxes the element is laid out against: a column
   // with overflow hidden does not clip a fixed tooltip inside it.
+  //
+  // A VEIL OVER THE VIEW (25 Dec 2026). A sniper scope's black surround, a hurt flash, a vignette,
+  // a fade between maps: one element over the whole view with little or nothing in it, which a
+  // game shows and hides many times a minute. Covering the view, it was never a part, so it was
+  // in the page's own drawing, and on a page of hundreds of elements that is made again only
+  // seconds later: one shooter's scope came into a clip after the player had let go of it, stayed
+  // over the play that followed, and was missing while they aimed. A veil is now a part like any
+  // other: its picture is drawn once and how faint it is is read from the page in every frame.
+  //
+  // It has at most VEIL_ELEMENTS elements in it, no canvas or video, and is no larger than half as
+  // much again as the view (a map panned under the camera is not one: its picture would be cut).
+  // One that holds pieces a HUD would have (small positioned boxes of their own) may be the HUD's
+  // own container, whose pieces are better drawn each on its own, so it is a veil only once it has
+  // been seen to come or go twice, and one with words among more than VEIL_WORDS elements never is.
+  // Each is a picture the size of the view, so there are at most VEILS_MAX, and the one longest
+  // out of sight gives its place to a new one.
+  const VEILS_MAX = 4;
+  const VEIL_ELEMENTS = 24;
+  const VEIL_WORDS = 8;
+  const VEIL_IDLE_MS = 1500;
+  const showsNow = (style) => style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0.01;
+  const idleVeil = (parts, now) => {
+    let found = null;
+    for (const part of parts.list) if (part.veil && now - part.shownAt > VEIL_IDLE_MS && (!found || part.shownAt < found.shownAt)) found = part;
+    return found;
+  };
+  const veilLike = (el) => !shadowOf(el) && el.offsetWidth <= innerWidth * 1.5 && el.offsetHeight <= innerHeight * 1.5
+    && el.getElementsByTagName('*').length <= VEIL_ELEMENTS && !el.querySelector('canvas,video');
+  // Whether what is in it is stacked within it: where it is not, its pieces' own z-indexes are the
+  // page's, and one picture of them all cannot stand at each.
+  const stacksAlone = (style) => style.position === 'fixed' || style.zIndex !== 'auto' || Number(style.opacity) < 1 || holdsFixed(style) || style.isolation === 'isolate' || /opacity|z-index/.test(style.willChange || '');
+  const mayVeil = (session, el) => {
+    const parts = session.parts;
+    // Not while veils are put off for a slow one (pauseFor), nor where the page is not cut around
+    // them (partCuts), which would leave each of them under the HUD, a pause screen among them.
+    if (session.partCuts === 0 || performance.now() < parts.veilsPausedUntil || !veilLike(el)) return false;
+    if (parts.list.filter((part) => part.veil).length >= VEILS_MAX && !idleVeil(parts, performance.now())) return false;
+    const inside = el.getElementsByTagName('*');
+    if (!inside.length) return true;
+    if (inside.length > VEIL_WORDS && /\S/.test(el.textContent || '')) return false;
+    const flips = parts.flips.get(el);
+    const known = Boolean(flips) && flips.count >= 2;
+    const own = getComputedStyle(el);
+    const alone = stacksAlone(own);
+    const open = own.overflowX === 'visible' || own.overflowY === 'visible';
+    for (const inner of inside) {
+      const style = getComputedStyle(inner);
+      const box = inner.getBoundingClientRect();
+      if (open && (box.width > innerWidth * 1.5 || box.height > innerHeight * 1.5)) return false;
+      if (style.position === 'static') continue;
+      if (!alone && style.zIndex !== 'auto') return false;
+      if (!known && !coversView(inner, style, box)) return false;
+    }
+    return true;
+  };
   const holdsFixed = (style) => style.transform !== 'none' || (style.translate && style.translate !== 'none') || style.filter !== 'none' || style.perspective !== 'none'
     || /transform|perspective|filter/.test(style.willChange || '') || /paint|layout|strict|content/.test(style.contain || '');
-  const liftCheck = (el, style) => {
+  const liftCheck = (el, style, veil) => {
     if (!(el instanceof HTMLElement) || el instanceof HTMLCanvasElement || el instanceof HTMLVideoElement || el === document.body) return null;
     if (!outOfFlow(style) || style.mixBlendMode !== 'normal' || zoomedBy(style)) return null;
     const place = boxOf(el, style);
     if (!place) return null;
-    // A box over half the view is a container of the page, not a part of it.
-    if (coversView(el, style, place.rect)) return null;
+    // A box over half the view is a container of the page, not a part of it, unless it is a veil.
+    const covers = coversView(el, style, place.rect);
+    if (covers && !(veil && veilLike(el))) return null;
     const clips = [];
     let position = style.position;
     for (let up = parentOf(el); up && up !== document.documentElement; up = parentOf(up)) {
@@ -4731,7 +4791,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (above.overflowX !== 'visible' || above.overflowY !== 'visible' || /paint|strict|content/.test(above.contain || '')) clips.push(up);
       position = above.position;
     }
-    return { clips: clips };
+    return { clips: clips, veil: covers };
   };
   // What the element is laid out against is the view or one of the page's own full-size
   // containers: what sits against those is the page's furniture (a HUD's corners, a panel, a
@@ -4752,7 +4812,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   };
   const liftPart = (session, el, check, gen) => {
     const parts = session.parts;
-    const part = { root: el, clips: check.clips, gen: gen, images: [], ink: null, dirty: true, dirtyAt: performance.now(), next: 0, drawn: -Infinity, cost: 0, animUntil: 0, tier: 1,
+    if (check.veil && parts.list.filter((each) => each.veil).length >= VEILS_MAX) {
+      const idle = idleVeil(parts, performance.now());
+      if (idle) dropPart(session, idle, false);
+    }
+    const part = { root: el, veil: check.veil, shownAt: performance.now(), hushed: false, hushAt: -Infinity, inside: false, clips: check.clips, gen: gen, images: [], ink: null, dirty: true, dirtyAt: performance.now(), next: 0, drawn: -Infinity, cost: 0, animUntil: 0, tier: 1,
       failed: 0, windows: null, gone: false, hidden: false, baked: false, size: null, recheck: false, checked: 0, drawing: false, place: null, alpha: 1, clip: null, key: null, visibility: '', scale: 0, sceneId: -1 };
     parts.byRoot.set(el, part);
     parts.list.push(part);
@@ -4775,7 +4839,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const session = job.lift.session, parts = session.parts;
     if (parts.off || parts.never.has(node) || parts.list.length >= rec.partsMax) return false;
     if (!job.lift.roots.has(node) && !underFrames(node, job.lift.big, style)) return false;
-    const check = liftCheck(node, style);
+    const check = liftCheck(node, style, job.lift.roots.has(node) && mayVeil(session, node));
     if (!check) return false;
     liftPart(session, node, check, job.gen);
     job.lifted = true;
@@ -4843,7 +4907,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     }
     // What turns out to paint over most of the view is no part of the page but the page: it
     // goes back into the page's own drawing.
-    if ((x1 - x0) * (y1 - y0) > innerWidth * innerHeight * 0.75) throw new Error(UNLIFT);
+    if ((x1 - x0) * (y1 - y0) > innerWidth * innerHeight * (job.veil ? 2.25 : 0.75)) throw new Error(UNLIFT);
     // Held to twice the view a side, about the root's own box and never from a far corner.
     const limit = 2 * Math.max(innerWidth, innerHeight, 1);
     if (x1 - x0 > limit) { x0 = Math.max(x0, place.w / 2 - limit / 2); x1 = Math.min(x1, x0 + limit); }
@@ -4903,10 +4967,74 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     movers.set(animation, found);
     return found;
   };
+  // The page drawn next, ahead of its spacing, for a veil it holds or is to be cut around. Once
+  // for each veil in a recording, once in three seconds for all of them or half the page's usual
+  // spacing where that is longer (a game may make a new one each time it shows it), and never
+  // where the last drawing failed or cost the game a frame. Asked while the page is being drawn,
+  // it is kept until that drawing lands, which may have copied the veil as it was.
+  const soonForVeil = (session, el) => {
+    const dom = session.dom, parts = session.parts, now = performance.now();
+    if (parts.hurried.has(el) || dom.stalls || dom.broken) return;
+    if (dom.busy) { parts.hurryFor = el; return; }
+    if (dom.failed || now - parts.hurriedAt < Math.max(3000, dom.spent * rec.domCostFactor / 2)) return;
+    parts.hurried.add(el);
+    parts.hurriedAt = now;
+    dom.next = Math.min(dom.next, now);
+  };
+  // AN ELEMENT SHOWN IS AN ARRIVAL (25 Dec 2026). A banner, a menu or a scope a game keeps in the
+  // page and shows with a style or a class was not in the page's held drawing any more than one
+  // added to the page is, and it waited for the next one. It is a part at once, as an added one
+  // is (settleParts), where the held copy says it painted nothing.
+  const liftShown = (session, el) => {
+    const dom = session.dom, parts = session.parts;
+    if (parts.off || dom.broken || !dom.cloneMap || !dom.images.length || !(el instanceof HTMLElement) || !el.isConnected) return false;
+    if (parts.list.length >= rec.partsMax || parts.byRoot.has(el) || parts.never.has(el) || (parts.refused.get(el) || 0) > performance.now()) return false;
+    const held = dom.cloneMap.get(el);
+    if (held) {
+      const faded = Boolean(held.style) && held.style.opacity !== '' && Number(held.style.opacity) <= 0.01;
+      if (!faded && !(dom.cloneMarks && dom.cloneMarks.paintsIn.get(held) === 0)) return false;
+    }
+    if ((parts.passed.get(el) || 0) > performance.now()) return false;
+    const style = getComputedStyle(el);
+    if (!outOfFlow(style) || style.display === 'none' || style.visibility !== 'visible' || partOf(session, el)) return false;
+    // At nothing still, but on its way in: a transition's first frame.
+    if (!showsNow(style) && !(typeof el.getAnimations === 'function' && el.getAnimations().length)) return false;
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) return false;
+    // An SVG is copied whole, with any HTML in it.
+    const check = !el.closest('foreignObject') && underFrames(el, new Map(), style) ? liftCheck(el, style, mayVeil(session, el)) : null;
+    // One that will not do is not asked again in every frame it changes in.
+    if (!check) { parts.passed.set(el, performance.now() + 500); return false; }
+    liftPart(session, el, check, 0);
+    // Drawn again around it, so what the page paints over it is over it in the clip.
+    dom.dirty = true;
+    dom.changedAll = true;
+    if (check.veil) soonForVeil(session, el);
+    return true;
+  };
+  // What a change to an element's own attributes did to whether it shows (settleParts).
+  const lookAt = (session, el, now) => {
+    const parts = session.parts;
+    if (!el.isConnected || partOf(session, el) || liftShown(session, el)) return;
+    // Whether it covers the view is read once a second: most of what changes does not.
+    let known = parts.flips.get(el);
+    if (known && !known.covers && now - known.at < 1000) return;
+    const style = getComputedStyle(el);
+    const shows = showsNow(style);
+    if (!known) parts.flips.set(el, known = { covers: false, at: -Infinity, shows: shows, count: 0 });
+    if (now - known.at >= 1000 && shows) { known.at = now; known.covers = outOfFlow(style) && coversView(el, style, el.getBoundingClientRect()); }
+    if (known.shows === shows) return;
+    known.shows = shows;
+    known.count++;
+    if (!known.covers || !veilLike(el)) return;
+    // The page's held drawing still shows one that has just gone, over the whole clip.
+    if (!shows) soonForVeil(session, el);
+    if (known.count >= 2 && style.display !== 'none') wishLift(session, el, now);
+  };
   // The outermost element round a node that can be drawn apart is asked for (parts.wish), and
   // the page's next drawing, a whole one, lifts it as it reaches it.
   const wishLift = (session, node, now) => {
     const parts = session.parts;
+    if (liftShown(session, node)) return true;
     if (parts.off || session.dom.broken || parts.list.length + parts.wish.size >= rec.partsMax) return false;
     const path = [];
     for (let up = node.nodeType === 1 ? node : parentOf(node); up && up !== document.body && up !== document.documentElement; up = parentOf(up)) path.push(up);
@@ -4916,13 +5044,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (parts.never.has(el) || (parts.refused.get(el) || 0) > now) continue;
       const style = getComputedStyle(el);
       if (!outOfFlow(style)) continue;
-      if (liftCheck(el, style)) {
+      const check = liftCheck(el, style, at === 0 && el === node && mayVeil(session, el));
+      if (check) {
         parts.wish.add(el);
         session.dom.dirty = true;
         session.dom.changedAll = true;
+        // The held drawing has the veil as it stood, over the whole clip until the next one.
+        if (check.veil) soonForVeil(session, el);
         return true;
       }
-      parts.refused.set(el, now + 2000);
+      // One that failed only for covering the view is not refused: it may be a veil when it is
+      // shown itself, and something moving inside it asked here.
+      if (at === 0 || !veilLike(el)) parts.refused.set(el, now + 2000);
     }
     return false;
   };
@@ -4937,6 +5070,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const pauseParts = (parts, now) => {
     parts.slow++;
     parts.pausedUntil = Math.max(parts.pausedUntil, now + Math.min(rec.domStallMaxMs, rec.domBackoffMs * Math.pow(2, parts.slow - 1)));
+  };
+  // A veil's picture is the size of the view and says nothing of what a label costs, so a slow one
+  // puts off the veils alone, all of them, since a game may make a new one for every hit: the
+  // pictures they have go on being shown as faint as the page has them.
+  const pauseFor = (parts, part, now) => {
+    if (!part.veil) { pauseParts(parts, now); return; }
+    parts.veilsSlow++;
+    parts.veilsPausedUntil = Math.max(parts.veilsPausedUntil, now + Math.min(rec.domStallMaxMs, rec.domBackoffMs * Math.pow(2, parts.veilsSlow - 1)));
   };
   // A turn at the thread, shared by every part being drawn: one idle period is asked for, and
   // each drawing that comes to it while it lasts goes straight on, so three small parts are
@@ -4956,6 +5097,15 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     parts.turns = next.catch(() => 0);
     return next;
   };
+  // A part hidden since it was last placed is not drawn: drawn while the page does not show it, it
+  // is a picture of nothing, which took the place of the one it had, and the part was out of the
+  // clip for the first pictures after it came back. It keeps what it has, and the change it is owed.
+  const hiddenNow = (part) => {
+    if (part.drawn === -Infinity) return false;
+    const style = getComputedStyle(part.root);
+    if (style.display === 'none' || (typeof part.root.checkVisibility === 'function' && !part.root.checkVisibility())) return true;
+    return part.visibility === 'visible' && style.visibility !== 'visible' && !showsInside(part, performance.now());
+  };
   const drawPart = async (session, part) => {
     const dom = session.dom, parts = session.parts;
     part.dirty = false;
@@ -4963,7 +5113,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const windows = [];
     const job = { deadline: performance.now() + rec.domDeadlineMs, sliceMs: rec.domSliceMs, sliceIdleMs: rec.domSliceIdleMs, spent: 0, bytes: 0, slowest: 0, lightOnly: dom.lightOnly,
       cache: dom.cache, files: dom.files, pictures: dom.pictures, sizes: dom.sizes, refused: dom.refused, scale: session.scale, windows: windows, stop: new AbortController(), active: 0, queue: [],
-      parts: parts, partRoot: part.root, faceList: dom.faceList, scrollRules: dom.scrollRules, inkFonts: new Set(), inkBox: [Infinity, Infinity, -Infinity, -Infinity], inkClips: [],
+      parts: parts, partRoot: part.root, veil: part.veil, faceList: dom.faceList, scrollRules: dom.scrollRules, inkFonts: new Set(), inkBox: [Infinity, Infinity, -Infinity, -Infinity], inkClips: [],
       fetching: session.fetchStop.signal };
     job.turn = () => partTurn(parts, job);
     job.turnLeft = () => parts.sliceUntil - performance.now();
@@ -4971,11 +5121,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     try {
       job.firstBudget = Math.max(0.5, await job.turn());
       if (session.stopped || part.gone || !part.root.isConnected) return false;
+      if (hiddenNow(part)) { part.dirty = true; return false; }
       const scene = session.scene;
       const scale = session.scale;
       const style = getComputedStyle(part.root);
       // Whether it can still be drawn apart, and what clips it now, as when it was lifted.
-      const check = liftCheck(part.root, style);
+      const check = liftCheck(part.root, style, part.veil);
       if (!check) throw new Error(UNLIFT);
       part.clips = check.clips;
       const key = inlineKey(part.root);
@@ -4994,6 +5145,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       try { pictures = await withBudget(drawPage(stills, 1, 1, job, layers), job); }
       catch (error) { if (!error || error.message !== 'nothing to draw') throw error; }
       if (session.stopped || part.gone) return false;
+      // Or hidden while it was being copied.
+      if (hiddenNow(part)) { part.dirty = true; return false; }
       images = [];
       const ink = job.ink || { x: 0, y: 0, w: 1, h: 1 };
       // Whether this drawing's own paint put the parts off. Its other layers are painted all the
@@ -5015,7 +5168,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         job.spent += paintedFor;
         // A paint this slow is judged here and now, not at the next look: the drawings in
         // flight beside it would otherwise each paint before it was.
-        if (paintedFor > rec.domStepMaxMs && !pausedHere) { pauseParts(parts, performance.now()); pausedHere = true; }
+        if (paintedFor > rec.domStepMaxMs && !pausedHere) { pauseFor(parts, part, performance.now()); pausedHere = true; }
       }
       for (const image of part.images) { image.canvas.width = 0; image.canvas.height = 0; }
       part.images = images;
@@ -5040,7 +5193,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       part.failed++;
       // The page is drawn again at once, ahead of its spacing: until it lands the part is in
       // the clip nowhere.
-      if ((error && error.message === UNLIFT) || part.failed >= 3) { dropPart(session, part, true); markDirty(session); dom.next = 0; }
+      if ((error && error.message === UNLIFT) || part.failed >= 3) {
+        dropPart(session, part, true);
+        markDirty(session);
+        // A veil that came since the held drawing is not in it, and one is made for every hit in
+        // some games: the page is drawn for it in its own time.
+        if (!part.veil || part.gen > 0) dom.next = 0;
+      }
       else { part.dirty = true; part.next = performance.now() + 1000 * part.failed; }
       return false;
     } finally {
@@ -5073,8 +5232,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     let stalled = false, clean = false;
     for (const part of parts.list) {
       if (!part.windows || part.drawing) continue;
-      if (stalledDuring(part.windows)) stalled = true;
-      else clean = true;
+      if (stalledDuring(part.windows)) { if (part.veil) pauseFor(parts, part, now); else stalled = true; }
+      else if (!part.veil) clean = true;
+      else if (now >= parts.veilsPausedUntil) parts.veilsSlow = 0;
       part.windows = null;
     }
     if (stalled) pauseParts(parts, now);
@@ -5086,10 +5246,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     for (const part of parts.list) {
       // One the page is not showing (a menu closed by its container) is not drawn, and keeps
       // whatever change it is owed for when it is shown (placeParts).
-      if (part.gone || part.drawing || part.hidden || !landed(session, part)) continue;
+      if (part.gone || part.drawing || part.hidden || part.hushed || (part.veil && now < parts.veilsPausedUntil) || !landed(session, part)) continue;
       if (part.images.length || part.drawn > -Infinity) {
         // A canvas drawn into a part's picture (A FEW LIVE LAYERS) moves only as often as the part is drawn.
-        if (now < part.animUntil || now - part.drawn > (part.baked ? 1000 : rec.partRefreshMs) || part.scale !== session.scale || part.sceneId !== session.sceneId) markPart(part, now);
+        if (now < part.animUntil || (now - part.drawn > (part.baked ? 1000 : rec.partRefreshMs) && (part.place || !part.veil)) || part.scale !== session.scale || part.sceneId !== session.sceneId) markPart(part, now);
         if (!part.dirty || !late || now < part.next) continue;
       } else if (now < part.next || lately > 3000 / rec.partCostFactor) continue;
       due.push(part);
@@ -5129,9 +5289,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   // is drawn in parts, and a tooltip drawn as a part still sits over the pause screen. Kept
   // until the canvases on screen or the parts change.
   // What the page's own layers are cut around: all of that, or the canvases and videos alone
-  // once a drawing has run out of layers with the parts among its cuts (noPartCuts). The parts
+  // once a drawing has run out of layers with the parts among its cuts (partCuts). The parts
   // are then painted over the layer they were lifted out of (copyFrame).
-  const cutsOf = (session) => session.noPartCuts ? session.scene.map((item) => ({ el: item.el, tier: item.tier, part: null })) : marksOf(session);
+  // The veils stay among the cuts for one more try: painted over the whole layer, a scope's black
+  // surround would hide the HUD that stands over it.
+  const cutsOf = (session) => session.partCuts === 0 ? session.scene.map((item) => ({ el: item.el, tier: item.tier, part: null }))
+    : session.partCuts === 1 ? marksOf(session).filter((mark) => !mark.part || mark.part.veil) : marksOf(session);
   const marksOf = (session) => {
     const parts = session.parts;
     const key = session.sceneId + ':' + parts.version + ':' + session.scene.length;
@@ -5194,6 +5357,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       for (const node of record.removedNodes) if (node.nodeType !== 8 && !(node.nodeType === 1 && parts.byRoot.has(node))) maybe = false;
       if (maybe && parts.arrivals.length < 256) { parts.arrivals.push(record); return true; }
     }
+    if (record.type === 'attributes' && target instanceof HTMLElement && /^(class|style|hidden|open|data-.*)$/.test(record.attributeName || '') && parts.looks.size < 64) {
+      parts.looks.add(target);
+      // A class or a mark on something above an element that shows nothing is how many games show it.
+      if (record.attributeName !== 'style') for (const el of session.dom.unseen) if (el !== target && target.contains(el) && parts.looks.size < 64) parts.looks.add(el);
+    }
     // A class changed on an ancestor restyles what is under it, and a class or a style changed
     // there may change what clips it, or whether it can be drawn apart at all (an ancestor
     // given overflow: hidden, or a scale): looked at again at the next frame (settleParts).
@@ -5225,16 +5393,21 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
             if (!node.isConnected) continue;
             const style = getComputedStyle(node);
             if (style.display === 'none') continue;
-            const check = parts.list.length < rec.partsMax && !parts.never.has(node) && outOfFlow(style) && underFrames(node, big, style) ? liftCheck(node, style) : null;
+            const check = parts.list.length < rec.partsMax && !parts.never.has(node) && outOfFlow(style) && underFrames(node, big, style) ? liftCheck(node, style, mayVeil(session, node)) : null;
             if (!check) { spoken = false; continue; }
             // Landed already: the page's held drawing was made before it arrived. One being
             // made now may have walked it in, though, and is followed by another without it.
             liftPart(session, node, check, 0);
+            if (check.veil) { session.dom.dirty = true; session.dom.changedAll = true; soonForVeil(session, node); }
             if (session.dom.busy) { session.dom.dirty = true; session.dom.changedAll = true; }
           }
         } catch { spoken = false; }
         if (!spoken) baseChanged(session, record, now);
       }
+    }
+    if (parts.looks.size) {
+      for (const el of parts.looks) { try { lookAt(session, el, now); } catch { /* Left to the page's own drawing. */ } }
+      parts.looks.clear();
     }
     if (parts.hot.size) {
       for (const el of parts.hot) if (el.isConnected && !partOf(session, el) && !wishLift(session, el, now)) parts.cold.set(el, now + 2000);
@@ -5250,11 +5423,21 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       part.recheck = false;
       part.checked = now;
       let check = null;
-      try { check = liftCheck(part.root, getComputedStyle(part.root)); } catch { check = null; }
+      try { check = liftCheck(part.root, getComputedStyle(part.root), part.veil); } catch { check = null; }
       if (check) part.clips = check.clips;
       else { parts.refused.set(part.root, now + 5000); dropPart(session, part, false); markDirty(session); session.dom.next = 0; }
     }
     if (!parts.sorted && parts.list.length) { try { sortParts(parts); } catch { parts.sorted = true; } }
+  };
+  // Whether anything in a hidden part says it is visible all the same: such a part is drawn as it
+  // stands. Read when the part is hidden and four times a second from then on.
+  const showsInside = (part, now) => {
+    if (now - part.hushAt < 250) return part.inside;
+    part.hushAt = now;
+    const inside = part.root.getElementsByTagName('*');
+    part.inside = inside.length > 256;
+    if (!part.inside) for (const el of inside) if (getComputedStyle(el).visibility === 'visible') { part.inside = true; break; }
+    return part.inside;
   };
   // Where each part is this frame, how faint, and what clips it. True when any is to be drawn.
   const placeParts = (session) => {
@@ -5281,7 +5464,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (shown && part.hidden) markPart(part, now);
       part.hidden = !shown;
       if (!shown) continue;
-      // Hidden or shown through an ancestor, which no change inside the part says.
+      // Hidden or shown through an ancestor, which no change inside the part says. One drawn while
+      // it showed keeps that picture and is only left out of the clip while it is hidden, so it
+      // goes and comes back in the frame it does on the page.
+      if (style.visibility === 'visible') part.hushAt = -Infinity;
+      part.hushed = part.drawn > -Infinity && part.visibility === 'visible' && style.visibility !== 'visible' && !showsInside(part, now);
+      if (part.hushed) continue;
       if (part.drawn > -Infinity && style.visibility !== part.visibility) markPart(part, now);
       const place = boxOf(root, style);
       // Turned out of the plane, or scaled or turned by something above it since it was
@@ -5293,6 +5481,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       if (!part.images.length) continue;
       const alpha = Number(style.opacity) * fadeOf(parentOf(root));
       if (!(alpha > 0.004)) continue;
+      part.shownAt = now;
       let clip = null;
       for (const el of part.clips) {
         if (!el.isConnected) continue;
@@ -5322,6 +5511,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     for (const part of parts.list.slice()) dropPart(session, part, false);
     parts.wish.clear();
     parts.hot.clear();
+    parts.looks.clear();
     parts.arrivals = [];
   };
   // A pointer over a part, a press or a focus inside one: :hover, :active and :focus change
@@ -5561,6 +5751,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       job.gen = parts.gen;
       if (!only && !parts.off) {
         job.gen = ++parts.gen;
+        job.unseen = [];
         job.lift = { all: dom.heavy, roots: new Set(parts.wish), session: session, big: new Map() };
         parts.wish.clear();
       }
@@ -5651,7 +5842,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         let again = false;
         // Too many layers with the parts among the cuts: cut around the canvases and videos
         // alone, which is what a page's layers were counted against before there were parts.
-        if (job.crowdedBy === 'layers' && !session.noPartCuts && scene.some((mark) => mark.part)) { session.noPartCuts = true; again = true; }
+        if (job.crowdedBy === 'layers' && session.partCuts > 0 && scene.some((mark) => mark.part)) {
+          session.partCuts--;
+          again = true;
+          if (session.partCuts === 0) for (const part of parts.list.slice()) if (part.veil) dropPart(session, part, false);
+        }
         else if (job.crowdedBy === 'layers' && !session.crowded) { session.crowded = true; session.lastScan = -Infinity; again = true; }
         else if (job.crowdedBy === 'elements' && job.walkedShadow && !dom.lightOnly) { dom.lightOnly = true; again = true; }
         if (again) dom.dirty = true;
@@ -5672,6 +5867,8 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       parts.hold = false;
       dom.windows = windows;
       dom.busy = false;
+      dom.spent = job.spent;
+      dom.failed = !images;
       if (session.stopped || dom.broken) return;
       // A failed drawing (above) leaves the held one standing.
       if (images) {
@@ -5697,10 +5894,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         // Parts this drawing lifted were not among what it was cut around: it is drawn once
         // more, around them, so what the page paints over a part is over it in the clip.
         if (job.lifted) { dom.dirty = true; dom.changedAll = true; dom.aroundParts = !around; }
+        if (job.unseen) dom.unseen = job.unseen;
         if (!only) dom.lastFull = performance.now();
         if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
       }
       dom.last = performance.now();
+      if (parts.hurryFor) { const el = parts.hurryFor; parts.hurryFor = null; soonForVeil(session, el); }
     };
     const idle = globalThis.requestIdleCallback;
     if (typeof idle === 'function') idle.call(globalThis, () => void run(), { timeout: 250 });
@@ -6141,7 +6340,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // the scan is: what arrived is looked at, and the layout the game's frame left to be done
     // is done, as the browser was about to do it, so reading each part's box in the copy costs
     // the read and not the page's layout.
-    if (session.parts.list.length || session.parts.arrivals.length || session.parts.hot.size) {
+    if (session.parts.list.length || session.parts.arrivals.length || session.parts.hot.size || session.parts.looks.size) {
       try { settleParts(session, now); if (session.parts.list.length) void document.documentElement.offsetWidth; } catch { /* The next frame settles them. */ }
       refreshParts(session, now);
     }
@@ -6735,7 +6934,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
           // arrived since) was, or would have been, in the layer over the last mark the
           // drawing does know: it goes over that layer, as a menu's buttons go over the
           // menu's own ground, until the page is drawn again around it.
-          if (was === undefined) while (layerAt <= lastWas + 1 && layerAt < dom.images.length) paintLayer(dom.images[layerAt++]);
+          // But a veil goes under that layer: it covers the view, and what else is in the layer is
+          // most often the HUD that stands over it, which would be out of the clip until then.
+          if (was === undefined && !part.veil) while (layerAt <= lastWas + 1 && layerAt < dom.images.length) paintLayer(dom.images[layerAt++]);
           reached.push(part);
           for (const image of part.images) if (image.after === null || done.has(image.after) || !present.has(image.after)) paintPart(part, image);
           continue;
@@ -6900,10 +7101,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
       dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, outputs: 0, outputsSeen: 0, stuck: 0, settleUntil: 0, tick: 0, dead: false, raised: false, sizeSettled: false, topEdges: null, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
       dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, nextWords: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, aroundParts: false, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
-        ...pageCaches(), windows: [], stalls: 0, heavy: false, patience: 1, partsGen: 0, partsVersion: 0, sheet: '', faceList: [], scrollRules: '', viewDrawn: '' },
-      parts: { list: [], byRoot: new Map(), wish: new Set(), hot: new Set(), heat: new WeakMap(), cold: new WeakMap(), never: new WeakSet(), refused: new WeakMap(), arrivals: [], gen: 0, version: 0, sorted: true, off: false,
+        ...pageCaches(), windows: [], stalls: 0, heavy: false, patience: 1, partsGen: 0, partsVersion: 0, sheet: '', faceList: [], scrollRules: '', viewDrawn: '', unseen: [], spent: 0, failed: false },
+      parts: { list: [], byRoot: new Map(), wish: new Set(), hot: new Set(), looks: new Set(), flips: new WeakMap(), hurried: new WeakSet(), hurriedAt: -Infinity, hurryFor: null, veilsSlow: 0, veilsPausedUntil: 0, passed: new WeakMap(), heat: new WeakMap(), cold: new WeakMap(), never: new WeakSet(), refused: new WeakMap(), arrivals: [], gen: 0, version: 0, sorted: true, off: false,
         spent: [], running: 0, turns: Promise.resolve(0), sliceUntil: 0, frame: 0, hold: false, drawn: 0, mark: 0, slow: 0, pausedUntil: 0 },
-      fetchStop: new AbortController(), noPartCuts: false, stillsWaiting: null, lastPartsMark: -1,
+      fetchStop: new AbortController(), partCuts: 2, stillsWaiting: null, lastPartsMark: -1,
       watch: null, mediaTaps: new Map(), mediaContext: null,
       hardware: false, streaming: false, streamTried: false, stream: null, streamDry: 0, asked: 0, askedLook: 0, streamed: 0, streamedLook: 0, lastStamp: -1,
       plain: false, fillGiven: false, sizeWhy: null, rateWait: 0, rateUpAt: -Infinity, laggingRun: 0, dueAll: 0, behindAll: 0, frames: 0, frameMs: 0, gameSeen: 0, streamMs: 0,

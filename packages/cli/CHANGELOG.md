@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.36
+
+- A deploy that changes no achievement no longer saves each of them again. Once
+  the deploy is ready, the CLI reads the game's achievements and saves only the
+  ones in opengame.json that are missing, retired or worded differently, so
+  `--wait`, `--publish` and `opengame status` finish sooner. A token without the
+  `read` permission saves every one, as before.
+
 ## 0.13.35
 
 - A deploy with hundreds of files over 1 MiB finishes in one run. Such a deploy

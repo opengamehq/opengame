@@ -60,8 +60,8 @@
     "id": "melonjs",
     "path": "melonjs/build/index.js",
     "text": "        console.warn(`melonJS: audio context resume failed: ${reason}`);\n        this.state = \"suspended\";\n\n    delete state.retryCounters[sound_name];\n    const errmsg = `melonJS: failed loading ${sound_name}${reason.message ? `: ${reason.message}` : \"\"}`;\n    if (!stopOnError) {\n      audioEngine.mute(true);",
-    "source": "https://unpkg.com/melonjs@20.24.0/build/index.js",
-    "sha256": "facd6e288b5b1b2fd5e5526d7f15241ef5bbfe1bdccbd726c8a3215ba4f5b008",
+    "source": "https://unpkg.com/melonjs@20.24.1/build/index.js",
+    "sha256": "255f90770e00c502542486d4fa7cc8938c940eddeaf3c12e03f176ca6a95cc07",
     "kind": "upstream-source",
     "paths": []
   },

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "52f19b25ae145de4b9f8b72a04db0b18a0f67d37"
+    "commit": "6ad680d7e0dde0e920184766252708382e3c73e2"
   },
-  "digest": "64170ce18983489d85baef8dc2406a93fc159afa70d07bd8b8b468fac7f64438",
+  "digest": "681bc6ba30edb1e88547bfec5d2adb5ffc49bb344c888ac9bb443da267744472",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -14,6 +14,12 @@
     },
     {
       "path": "packages/cli/tests/runbook.test.ts",
+      "reaches": [
+        "listed in PRIVATE_TESTS"
+      ]
+    },
+    {
+      "path": "packages/cli/tests/token-limit.test.ts",
       "reaches": [
         "listed in PRIVATE_TESTS"
       ]
@@ -209,7 +215,7 @@
     {
       "path": "package-lock.json",
       "bytes": 27911,
-      "sha256": "3da1201ac8fcf5f77863c964ab767e9a4d0b66ec9560e608ba2a2ccf963de1b6",
+      "sha256": "27778bea1f1e952bef3b24b432433123c02f4592be7d1c22e66a518d18e37da2",
       "executable": false
     },
     {
@@ -226,8 +232,8 @@
     },
     {
       "path": "packages/cli/CHANGELOG.md",
-      "bytes": 49177,
-      "sha256": "ec1424ab4cdf9372abffc7a46ee77daf4ddd3ad5562ccb06d499b50ce4c316dc",
+      "bytes": 49631,
+      "sha256": "b8ee17140c90f8e7ca817fb9afde80805488c0470707ba598f22409c4c6d23f2",
       "executable": false
     },
     {
@@ -245,7 +251,7 @@
     {
       "path": "packages/cli/package.json",
       "bytes": 1991,
-      "sha256": "b4ca1ebf1fa40609c3573543f31b42cda5d5735caecda9aaa6ec6c8e641729b4",
+      "sha256": "de86371684ac1af30052e15041a4e5ac069884021dd4bfa2dd9f27c12090bd13",
       "executable": false
     },
     {
@@ -352,8 +358,8 @@
     },
     {
       "path": "packages/cli/src/deploy.ts",
-      "bytes": 126657,
-      "sha256": "ca256697499be572dd440a1059f3a1701d2c4e7f5556cada6a022bcdb91e4aca",
+      "bytes": 127159,
+      "sha256": "2ac3a0bb6971d2195bae427618798b64644d82b375e0f2841d62a4cf0d7a5a9b",
       "executable": false
     },
     {
@@ -430,8 +436,8 @@
     },
     {
       "path": "packages/cli/src/incremental.ts",
-      "bytes": 24255,
-      "sha256": "7917871abff0af76a4e03b5bffcba66d76ca281122b9f8056be041c215b98db6",
+      "bytes": 27040,
+      "sha256": "495620410878887bd4f94ef6e2b94aba19fe98dacd8af0ec87bb0cd64b6d68fb",
       "executable": false
     },
     {
@@ -646,8 +652,8 @@
     },
     {
       "path": "packages/cli/src/transport.ts",
-      "bytes": 29156,
-      "sha256": "6efada85f2c91bb38771bd2423ed8ace3bb0e715b94dcc25cca61fe63b5164aa",
+      "bytes": 31124,
+      "sha256": "5fb49ff07c9542d1f355fc75acc09cfbf52c871fd166818c164a74068011a692",
       "executable": false
     },
     {
@@ -778,8 +784,8 @@
     },
     {
       "path": "packages/cli/tests/archive-parts.test.ts",
-      "bytes": 15924,
-      "sha256": "113577a53b95e3ed918e86d0ec53b4cb3ee6f14e997903026162fff62ed79358",
+      "bytes": 16895,
+      "sha256": "9192bc22e4604f402bb5fc6c4403e71d9ebddc86eb9a73f40743cbf210be9f93",
       "executable": false
     },
     {
@@ -1563,6 +1569,24 @@
       "executable": false
     },
     {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.35/init-mod.json",
+      "bytes": 316,
+      "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.35/init-plain.json",
+      "bytes": 276,
+      "sha256": "a5ae52e22a699b3e24fcf3cc7970abd37d6ead679614758edb2637e13330007d",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.35/init-vite.json",
+      "bytes": 357,
+      "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
+      "executable": false
+    },
+    {
       "path": "packages/cli/tests/fixtures/manifests/0.13.4/init-mod.json",
       "bytes": 316,
       "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
@@ -2254,8 +2278,8 @@
     },
     {
       "path": "packages/cli/tests/operation-wait.test.ts",
-      "bytes": 9702,
-      "sha256": "3a34d677a94d94c82064944f9d07c124be7c0989b9b80d182bdc0ae9ddb21f0f",
+      "bytes": 10297,
+      "sha256": "9946d511a01a3b7ebdb5a90205e13cdaacf6458a163a697dbdbe14bef62c2fa3",
       "executable": false
     },
     {
@@ -2451,9 +2475,15 @@
       "executable": false
     },
     {
+      "path": "packages/cli/tests/transport-fixture.ts",
+      "bytes": 8252,
+      "sha256": "19d3b02f14a6c6b154d6da506c8fb9a1d3d2ddfe512ef292eeb4c3e37f65c6fa",
+      "executable": false
+    },
+    {
       "path": "packages/cli/tests/transport.test.ts",
-      "bytes": 38203,
-      "sha256": "49b2149f77f8752de9e24c8da31ca9bd83b692e8102e526ff3818b45e295024d",
+      "bytes": 34341,
+      "sha256": "6ad6728439ecc1812bd94ea817a2c547c01eaf96d9fc486a38f10c1e207c8b9f",
       "executable": false
     },
     {

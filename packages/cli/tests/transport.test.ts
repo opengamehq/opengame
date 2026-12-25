@@ -13,111 +13,13 @@ import { Gate, HELD_BYTES_MAX, Meter, READ_AHEAD_BYTES_MAX, sendFiles, TRANSPORT
 import { Api, UploadInterrupted } from "../src/http";
 import { CliError, Output } from "../src/output";
 import { safeReadLargeFile } from "../src/safe-fs";
+import { fakeServer, fill, firstPage, quiet, sha, synthetic } from "./transport-fixture";
 
 /* The transport a CLI uses against a server that says fileParts (src/transport.ts). Until 12 Nov 2026 every file
    cost a PUT and a verification of its own, eight at a time in 32-file pages, which the server answered by reading
    the file back, and a large file went up whole and started again after any drop. */
 
 const UPLOAD = LIMITS.platform.incrementalUpload, MULTIPART = LIMITS.platform.deploy.multipart;
-const quiet = () => new Output(true, () => {});
-const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-
-/** A stand-in for the upload routes: pages of up to the size asked for, a verification page, and parts. */
-function fakeServer(files: IncrementalFile[], options: { held?: Record<string, number[]>; dropPart?: (hash: string, part: number, attempt: number) => boolean;
-  missingOnce?: string } = {}) {
-  const distinct = [...new Map(files.map(file => [file.sha256, file])).values()];
-  const verified = new Set<string>(), parts = new Map<string, Set<number>>(Object.entries(options.held ?? {}).map(([hash, list]) => [hash, new Set(list)]));
-  const log = { pageHeaders: [] as (Record<string, string> | undefined)[], verifies: [] as { hashes: string[]; timeoutMs?: number }[], signings: [] as number[][],
-    puts: 0, partPuts: [] as string[], checksums: [] as (string | undefined)[], live: 0, peak: 0, streams: new Set<number>(),
-    plans: 0, packs: [] as { files: number; bytes: number }[] };
-  const attempts = new Map<string, number>();
-  let missingOnce = options.missingOnce;
-  // As the server pages: a cursor into every distinct file, listing the ones in that stretch still unverified.
-  const pageAt = (cursor: number, asked: number) => {
-    const slice = distinct.slice(cursor, cursor + asked).filter(file => !verified.has(file.sha256));
-    return { missing: slice.map(file => ({ sha256: file.sha256, byteSize: file.byteSize, upload: { sha: file.sha256 } })), reusedFiles: 0, reusedBytes: 0,
-      totalFiles: files.length, totalBytes: files.reduce((sum, file) => sum + file.byteSize, 0), nextCursor: cursor + asked < distinct.length ? cursor + asked : null };
-  };
-  const busy = async <T>(work: () => Promise<T>) => {
-    log.live++; log.peak = Math.max(log.peak, log.live);
-    try { await new Promise(resolve => setTimeout(resolve, 5)); return await work(); } finally { log.live--; }
-  };
-  const api = {
-    json: async (path: string, init: { body?: { hashes?: string[]; parts?: number[] }; headers?: Record<string, string>; timeoutMs?: number; bytes?: Uint8Array; responseBytesMax?: number } = {}) => {
-      if (path.endsWith("/files/plan")) {
-        log.plans++;
-        assert.equal(init.responseBytesMax, UPLOAD.planResponseBytesMax, "a plan's answer may be past the ordinary response cap");
-        return { files: distinct.filter(file => !verified.has(file.sha256)).map(file => ({ sha256: file.sha256, byteSize: file.byteSize })), totalFiles: distinct.length };
-      }
-      if (path.endsWith("/files/pack")) {
-        // The wire format file-packs.ts reads: a four-byte length, the JSON header, then the files end to end.
-        const body = Buffer.from(init.bytes!), length = body.readUInt32LE(0);
-        const head = JSON.parse(body.subarray(4, 4 + length).toString()) as { files: { sha256: string; byteSize: number }[] };
-        assert.ok(body.byteLength <= UPLOAD.bodyBytesMax, `a pack of ${body.byteLength} bytes`);
-        assert.ok(head.files.length <= UPLOAD.packFilesMax);
-        let at = 4 + length;
-        const fresh: string[] = [];
-        for (const file of head.files) {
-          // A file past packFileBytesMax comes alone, and only to a server that says soloPacks (file-packs.ts).
-          assert.ok(file.byteSize <= UPLOAD.packFileBytesMax || (head.files.length === 1 && file.byteSize <= SOLO_PACK_FILE_BYTES_MAX));
-          assert.equal(sha(body.subarray(at, at + file.byteSize)), file.sha256);
-          at += file.byteSize;
-          if (!verified.has(file.sha256)) fresh.push(file.sha256);
-          verified.add(file.sha256);
-        }
-        assert.equal(at, body.byteLength);
-        log.packs.push({ files: head.files.length, bytes: body.byteLength });
-        return { files: fresh.map(hash => ({ sha256: hash, byteSize: distinct.find(file => file.sha256 === hash)!.byteSize, verified: true })) };
-      }
-      if (path.includes("?cursor=")) {
-        log.pageHeaders.push(init.headers);
-        return { files: pageAt(Number(new URL(path, "https://x.invalid").searchParams.get("cursor")), Number(init.headers?.["x-opengame-upload-page-files"] ?? UPLOAD.batchFilesMax)) };
-      }
-      if (path.endsWith("/files/verify")) {
-        const hashes = init.body!.hashes!;
-        log.verifies.push({ hashes, ...(init.timeoutMs ? { timeoutMs: init.timeoutMs } : {}) });
-        if (missingOnce && hashes.includes(missingOnce)) {
-          missingOnce = undefined;
-          parts.get(hashes[0]!)?.delete(1);
-          throw new CliError("upload_missing", "1 of 5 parts of a file have not arrived. Send them and try again.", 5, { retry: "later" });
-        }
-        for (const hash of hashes) verified.add(hash);
-        return { files: hashes.map(hash => ({ sha256: hash, byteSize: distinct.find(file => file.sha256 === hash)!.byteSize, verified: true })) };
-      }
-      const partMatch = /\/files\/([0-9a-f]{64})\/parts$/.exec(path);
-      if (partMatch) {
-        const hash = partMatch[1]!, file = distinct.find(item => item.sha256 === hash)!, asked = init.body!.parts!;
-        if (asked.length) log.signings.push(asked);
-        const have = parts.get(hash) ?? new Set<number>();
-        return { file: { sha256: hash, byteSize: file.byteSize, partBytes: MULTIPART.partBytes, partCount: archivePartCount(file.byteSize, MULTIPART.partBytes),
-          uploaded: false, uploadedParts: [...have].sort((a, b) => a - b) },
-        parts: asked.map(part => ({ partNumber: part, url: `https://r2.invalid/${hash}?part=${part}`, expiresInSeconds: 3600,
-          headers: { "content-length": String(archivePartBytes(file.byteSize, MULTIPART.partBytes, part)) } })) };
-      }
-      throw new Error(`unexpected ${path}`);
-    },
-    uploadFile: (value: { sha: string }, bytes: Uint8Array, progress: (sent: number) => void, checksum?: string, streams?: number) => busy(async () => {
-      log.puts++; log.checksums.push(checksum); log.streams.add(streams ?? 1);
-      assert.equal(sha(bytes), value.sha);
-      progress(bytes.byteLength);
-    }),
-    uploadPart: (value: { url: string }, bytes: Uint8Array, progress: (sent: number) => void) => busy(async () => {
-      const url = new URL(value.url), hash = url.pathname.slice(1), part = Number(url.searchParams.get("part"));
-      const key = `${hash}:${part}`, attempt = (attempts.get(key) ?? 0) + 1;
-      attempts.set(key, attempt);
-      log.partPuts.push(key);
-      if (options.dropPart?.(hash, part, attempt)) throw new UploadInterrupted("the connection dropped");
-      progress(bytes.byteLength);
-      if (!parts.has(hash)) parts.set(hash, new Set());
-      parts.get(hash)!.add(part);
-    }),
-  } as unknown as Api;
-  return { api, log, verified, parts };
-}
-
-/** A large file whose bytes are made on demand, so a test can send a gigabyte without holding one. */
-const synthetic = (byteSize: number, label: string): IncrementalFile => ({ path: `assets/${label}.pak`, byteSize, sha256: sha(Buffer.from(label)) });
-const fill = (offset: number, length: number) => new Uint8Array(length).fill(offset / MULTIPART.partBytes & 0xff);
 
 test("small files go up with checksum PUTs in long pages, and are verified a page at a time", async () => {
   const entries: [string, Uint8Array][] = Array.from({ length: 300 }, (_, index) => [`f/${String(index).padStart(3, "0")}.js`, Buffer.from(`export default ${index};`)]);
@@ -201,6 +103,7 @@ test("a verification that finds a part missing sends what storage lacks and veri
     { route: "files", read: async (_file, offset, length) => fill(offset, length) });
   assert.equal(fake.log.partPuts.filter(key => key.endsWith(":1")).length, 2, "part 1, lost by storage, went up again");
   assert.equal(fake.log.verifies.length, 2);
+  assert.deepEqual(fake.log.signings, [[1, 2, 3, 4, 5]], "the URLs signed on the first pass still serve the second");
   assert.equal(fake.verified.has(big.sha256), true);
 });
 
@@ -378,7 +281,6 @@ const smallFiles = (count: number, size = 16) => {
   const byPath = new Map(files.map((file, index) => [file.path, contents[index]!]));
   return { files, read: async (file: IncrementalFile, offset: number, length: number) => byPath.get(file.path)!.subarray(offset, offset + length), byPath };
 };
-const firstPage = async (api: Api) => (await api.json("/x?cursor=0", { headers: TRANSPORT_HEADERS })).files;
 
 test("a verification that fails on an early page fails the upload instead of being dropped", async () => {
   const { files, read } = smallFiles(UPLOAD.pageFilesMax + 40);
@@ -529,4 +431,48 @@ test("with packs, a pack the server refuses is the command's error, and nothing 
   await assert.rejects(sendFiles(fake.api, "token", "operation", files, await firstPage(fake.api), quiet(), { route: "files", packs: true, read }),
     { code: "upload_size_mismatch" });
   assert.ok(after <= UPLOAD.concurrency, `${after} packs went up after the refusal; only those already started may finish`);
+});
+
+test("the first request names parts the file has and storage may hold, sends only the rest, and copes with a server that plans fewer", async () => {
+  const long = synthetic((MULTIPART.partsPerRequestMax + 6) * MULTIPART.partBytes, "long");
+  const held = Array.from({ length: MULTIPART.partsPerRequestMax }, (_, index) => index + 1);
+  const read = async (_file: IncrementalFile, offset: number, length: number) => fill(offset, length);
+  const resumed = fakeServer([long], { held: { [long.sha256]: held } });
+  await sendFiles(resumed.api, "token", "operation", [long], await firstPage(resumed.api), quiet(), { route: "files", packs: true, read });
+  assert.deepEqual(resumed.log.signings, [held, [65, 66, 67, 68, 69, 70]], "the first parts asked for, then the ones storage lacks, in one request");
+  assert.equal(resumed.log.partPuts.length, 6);
+
+  // Joined by a run whose verification's answer was lost, and one verified by it: neither sends a byte.
+  for (const state of [{ uploaded: true }, { verified: true }]) {
+    const file = synthetic(2 * MULTIPART.partBytes, `state-${JSON.stringify(state)}`), fake = fakeServer([file]);
+    const json = fake.api.json.bind(fake.api);
+    (fake.api as unknown as { json: typeof json }).json = (async (path: string, init?: Parameters<typeof json>[1]) => {
+      const answer = await json(path, init);
+      return path.endsWith("/parts") ? { file: { ...(answer.file as object), ...state }, parts: [] } : answer;
+    }) as typeof json;
+    await sendFiles(fake.api, "token", "operation", [file], await firstPage(fake.api), quiet(), { route: "files", packs: true, read });
+    assert.equal(fake.log.partPuts.length, 0);
+    assert.equal(fake.log.verifies.length, state.verified ? 0 : 1);
+  }
+
+  // A server that refuses the numbers is asked for its plan alone, and its answer is followed.
+  const file = synthetic(3 * MULTIPART.partBytes, "refused"), fake = fakeServer([file]);
+  const json = fake.api.json.bind(fake.api);
+  let refused = 0;
+  (fake.api as unknown as { json: typeof json }).json = (async (path: string, init?: Parameters<typeof json>[1]) => {
+    if (path.endsWith("/parts") && !refused++) throw new CliError("invalid_request", "This file has 2 parts, so there is no part 3.", 1);
+    return json(path, init);
+  }) as typeof json;
+  await sendFiles(fake.api, "token", "operation", [file], await firstPage(fake.api), quiet(), { route: "files", packs: true, read });
+  assert.equal(fake.verified.size, 1);
+
+  // Any other refusal is the answer, and is not asked about twice.
+  const gone = fakeServer([file]), goneJson = gone.api.json.bind(gone.api);
+  let asks = 0;
+  (gone.api as unknown as { json: typeof json }).json = (async (path: string, init?: Parameters<typeof json>[1]) => {
+    if (path.endsWith("/parts")) { asks++; throw new CliError("upload_expired", "This upload expired.", 1); }
+    return goneJson(path, init);
+  }) as typeof json;
+  await assert.rejects(sendFiles(gone.api, "token", "operation", [file], await firstPage(gone.api), quiet(), { route: "files", packs: true, read }), { code: "upload_expired" });
+  assert.equal(asks, 1);
 });

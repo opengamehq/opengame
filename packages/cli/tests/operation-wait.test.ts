@@ -12,7 +12,7 @@ const id = "33333333-3333-4333-8333-333333333333";
 const cursor = "a".repeat(64);
 const op = { id, gameId, state: "checking", releaseId: null, error: null };
 
-async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "legacy" | "timeout" | "quiet" | "busy" | "late") {
+async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "legacy" | "timeout" | "quiet" | "busy" | "limited" | "late") {
   let reads = 0;
   const times: number[] = [];
   const api = await fakeApi((req, res) => {
@@ -44,6 +44,8 @@ async function runStatus(mode: "changed" | "reconnect" | "revoked" | "fatal" | "
     if (mode === "late" && Date.now() - times[0]! < 5_500) return reply(res, 200, { operation: op });
     if (mode === "late") return reply(res, 200, { operation: { ...op, state: "ready", releaseId: "44444444-4444-4444-8444-444444444444" } });
     if (mode === "busy" && reads === 2) return reply(res, 503, { error: "temporarily_unavailable" }, { "retry-after": "4" });
+    // An upload that used the whole of the token's minute, refused on the first read after it.
+    if (mode === "limited" && reads === 2) return reply(res, 429, { error: "rate_limited", retry: "later", retryAfterSeconds: 4 }, { "retry-after": "4" });
     return reply(res, 200, { operation: { ...op, state: "ready", releaseId: "44444444-4444-4444-8444-444444444444", ...(mode === "legacy" ? {} : { waitCursor: "b".repeat(64) }) } });
   });
   const root = await tempDir("og-status-wait-");
@@ -102,6 +104,13 @@ test("a backed-off pace inside the deadline's last second is moved to the read t
 
 test("a watch honours the server's Retry-After on a failed read", async () => {
   const { result, reads, times } = await runStatus("busy");
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.equal(reads, 3);
+  assert.ok(times[2]! - times[1]! >= 3_900, `waited ${times[2]! - times[1]!} ms of the four seconds asked`);
+});
+
+test("a watch waits out the token's spent minute", async () => {
+  const { result, reads, times } = await runStatus("limited");
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.equal(reads, 3);
   assert.ok(times[2]! - times[1]! >= 3_900, `waited ${times[2]! - times[1]!} ms of the four seconds asked`);

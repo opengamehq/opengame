@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { archivePartBytes, archivePartCount, archivePartUploadSchema, SOLO_PACK_FILE_BYTES_MAX, type IncrementalFile } from "@opengame/protocol";
 import { LIMITS } from "@opengame/shared";
 import { Api, UploadInterrupted, type UploadHeaders, uploadRetryPauseMs } from "./http";
-import { page as readPage, retryShortly, type Page } from "./incremental";
+import { page as readPage, retryShortly, waitOutLimit, type Page } from "./incremental";
 import { readableBytes } from "./bytes";
 import { CliError, type Output } from "./output";
 
@@ -42,6 +42,13 @@ export const HELD_BYTES_MAX = UPLOAD.concurrency * MULTIPART.partBytes;
  * under the memory gate. Without the cap a page of 256 files of up to 1 MiB was read whole, outside the gate,
  * and the next page beside it: about 512 MiB on top of HELD_BYTES_MAX (Greptile on the 0.9.2 mirror). */
 export const READ_AHEAD_BYTES_MAX = 2 * MULTIPART.partBytes;
+
+/** At most this many files sent in parts are under way at once, each from its first request until it is verified.
+ * They used to start in the same tick however many there were, three requests each, and a few hundred spent what the
+ * token may ask in a minute before a byte had gone up. Every deploy that fitted that minute still goes up all at once,
+ * and past it the minute is what holds a deploy back, not this. Far more than there are streams, since a file waits on
+ * the server far longer than it holds a stream, and a smaller gate left streams idle. */
+export const LARGE_FILES_MAX = 200;
 
 /** Waits for every task to settle, then rejects with the first failure if there was one. Promise.all rejects at
  * the first failure while the rest are still reading and sending, and they then outlive the command. */
@@ -115,7 +122,9 @@ export async function sendFiles(api: Api, token: string, operation: string, file
   const byHash = new Map(files.map(file => [file.sha256, file]));
   const references = new Map<string, number>();
   for (const file of files) references.set(file.sha256, (references.get(file.sha256) ?? 0) + 1);
-  const streams = new Gate(UPLOAD.concurrency), memory = new Gate(HELD_BYTES_MAX);
+  /* `large` is taken outside `streams` and never inside it: a file's parts take streams while the file holds its place
+     here, so a file that held a stream as well would wait for its own parts. */
+  const streams = new Gate(UPLOAD.concurrency), memory = new Gate(HELD_BYTES_MAX), large = new Gate(LARGE_FILES_MAX);
   const meter = new Meter(options.now);
   const started = Date.now();
   const pagePath = (cursor: number) => `/api/v1/operations/${operation}/${options.route}?cursor=${cursor}`;
@@ -135,6 +144,7 @@ export async function sendFiles(api: Api, token: string, operation: string, file
      settles, so awaiting the set at the end would find nothing and complete an upload nobody confirmed. */
   let firstFailure: { error: unknown } | null = null;
   const fail = (error: unknown) => { failed = true; firstFailure ??= { error }; };
+  const request = <T>(run: () => Promise<T>) => retryShortly(output, () => waitOutLimit(output, run, () => failed));
   const stopIfFailed = () => { if (firstFailure) throw firstFailure.error; };
   const counted = new Set<string>(), inFlight = new Map<string, number>();
   /* Bytes this run put on the wire: PUT progress, retries included, and each pack's body once
@@ -166,7 +176,7 @@ export async function sendFiles(api: Api, token: string, operation: string, file
   };
   const verifyPath = `/api/v1/operations/${operation}/files/verify`;
   const verify = async (hashes: string[], timeoutMs?: number) => {
-    const answer = await retryShortly(output, () => api.json(verifyPath, { token, method: "POST", body: { hashes }, timeoutMs }));
+    const answer = await request(() => api.json(verifyPath, { token, method: "POST", body: { hashes }, timeoutMs }));
     const listed = Array.isArray(answer.files) ? answer.files as { sha256?: unknown; verified?: unknown }[] : null;
     // Hashes verified before this request are left out of the answer; anything listed must be one asked about.
     if (!listed || listed.some(row => typeof row?.sha256 !== "string" || !hashes.includes(row.sha256) || row.verified !== true)) {
@@ -223,7 +233,7 @@ export async function sendFiles(api: Api, token: string, operation: string, file
     let upload = item.upload;
     await attempt(item.sha256, progress => api.uploadFile(upload, bytes, sent => progress(sent), item.sha256, UPLOAD.concurrency), async () => {
       // A page read again signs the files still missing in it; one no longer missing has been verified.
-      const fresh = await retryShortly(output, () => loadPage(cursor));
+      const fresh = await request(() => loadPage(cursor));
       const still = fresh.missing.find(row => row.sha256 === item.sha256);
       if (!still) { count(item.sha256); return false; }
       upload = still.upload; return true;
@@ -235,27 +245,17 @@ export async function sendFiles(api: Api, token: string, operation: string, file
   /** A file this run may still send alone in a pack when its parts cannot reach storage (sendLarge below). */
   const soloable = (item: { byteSize: number }) => options.soloPacks === true && item.byteSize <= SOLO_PACK_FILE_BYTES_MAX;
   const unreachable = (error: unknown) => error instanceof CliError && error.code === "upload_interrupted";
-  /* Set once one file's parts have failed every try (sendLarge below). Every large file starts in the same tick, so a
-     check before the first await would see it unset for all of them: it is read again before each PUT and each retry,
+  /* Set once one file's parts have failed every try (sendLarge below). Up to LARGE_FILES_MAX files start in the same
+     tick, so a check before the first await would see it unset for all of them: it is read again before each PUT and each retry,
      and a file waiting for a stream, or for its next try, goes through the server instead. */
   let storageBlocked = false;
   const skipStorage = () => new CliError("upload_interrupted", "Our file storage cannot be reached from this network.", 5, { retry: "later" });
   const partFile = async (item: Page["missing"][number], fallback = false) => {
     const file = byHash.get(item.sha256)!;
-    const plan = async () => {
-      const answer = await retryShortly(output, () => api.json(partsPath(item.sha256), { token, method: "POST", body: { parts: [] } }));
-      const row = answer.file as { byteSize?: unknown; partBytes?: unknown; partCount?: unknown; uploadedParts?: unknown; uploaded?: unknown; verified?: unknown } | undefined;
-      if (row?.verified === true) return null;
-      if (!row || row.byteSize !== item.byteSize || typeof row.partBytes !== "number" || row.partBytes < 1
-        || row.partCount !== archivePartCount(item.byteSize, row.partBytes) || !Array.isArray(row.uploadedParts)) {
-        throw new CliError("invalid_upload", "The server returned an invalid upload. Run opengame deploy again.", 5);
-      }
-      return { partBytes: row.partBytes, partCount: row.partCount as number, uploaded: row.uploaded === true, have: new Set(row.uploadedParts as number[]) };
-    };
     // Signed URLs for this file's parts, asked for a request's worth at a time and renewed near the end of their life.
     const signed = new Map<number, Signed>();
-    const sign = async (numbers: number[], partBytes: number) => {
-      const answer = await retryShortly(output, () => api.json(partsPath(item.sha256), { token, method: "POST", body: { parts: numbers } }));
+    const ask = (numbers: number[]) => request(() => api.json(partsPath(item.sha256), { token, method: "POST", body: { parts: numbers } }));
+    const keep = (answer: Record<string, unknown>, numbers: number[], partBytes: number) => {
       const list = Array.isArray(answer.parts) ? answer.parts : [];
       for (const value of list) {
         const part = archivePartUploadSchema.safeParse(value);
@@ -266,9 +266,28 @@ export async function sendFiles(api: Api, token: string, operation: string, file
         signed.set(part.data.partNumber, { ...part.data, at: Date.now() });
       }
     };
+    const sign = async (numbers: number[], partBytes: number) => keep(await ask(numbers), numbers, partBytes);
+    /* The plan, and the first parts' URLs in the same answer: a request a file, where the plan and its URLs were two. */
+    const plan = async (numbers: number[]) => {
+      const answer = await ask(numbers).catch(error => {
+        // A part number the server's own plan does not have, were its part size ever to differ from this CLI's: ask what the plan is.
+        if (!numbers.length || !(error instanceof CliError) || error.code !== "invalid_request") throw error;
+        return ask([]);
+      });
+      const row = answer.file as { byteSize?: unknown; partBytes?: unknown; partCount?: unknown; uploadedParts?: unknown; uploaded?: unknown; verified?: unknown } | undefined;
+      if (row?.verified === true) return null;
+      if (!row || row.byteSize !== item.byteSize || typeof row.partBytes !== "number" || row.partBytes < 1
+        || row.partCount !== archivePartCount(item.byteSize, row.partBytes) || !Array.isArray(row.uploadedParts)) {
+        throw new CliError("invalid_upload", "The server returned an invalid upload. Run opengame deploy again.", 5);
+      }
+      keep(answer, numbers, row.partBytes);
+      return { partBytes: row.partBytes, partCount: row.partCount as number, uploaded: row.uploaded === true, have: new Set(row.uploadedParts as number[]) };
+    };
+    const opening = Array.from({ length: Math.min(archivePartCount(item.byteSize, MULTIPART.partBytes), MULTIPART.partsPerRequestMax) }, (_, index) => index + 1);
     const fresh = (part: number) => { const held = signed.get(part); return !!held && Date.now() - held.at < held.expiresInSeconds * 900; };
     for (let pass = 1; ; pass++) {
-      const state = await plan();
+      // A second pass has its URLs already, and asks only which parts storage holds.
+      const state = await plan(pass === 1 ? opening : []);
       if (!state) { count(item.sha256); return; }
       if (!state.uploaded) {
         const todo = Array.from({ length: state.partCount }, (_, index) => index + 1).filter(part => !state.have.has(part));
@@ -278,8 +297,9 @@ export async function sendFiles(api: Api, token: string, operation: string, file
           await sign(batch, state.partBytes);
           if (!fresh(part)) throw new CliError("invalid_upload", "The server did not sign a part it was asked for. Run opengame deploy again.", 5);
         };
-        // One signing request for the first parts now, so the pool's workers do not each ask for their own.
-        if (todo.length) await sign(todo.filter(part => !fresh(part)).slice(0, MULTIPART.partsPerRequestMax), state.partBytes);
+        /* The answer above signed the file's first parts. When storage holds those already, or the URLs have aged, one
+           signing request for the first parts left, so the pool's workers do not each ask for their own. */
+        if (todo.slice(0, UPLOAD.concurrency).some(part => !fresh(part))) await sign(todo.filter(part => !fresh(part)).slice(0, MULTIPART.partsPerRequestMax), state.partBytes);
         await settled(todo.map(part => streams.run(1, () => memory.run(archivePartBytes(item.byteSize, state.partBytes, part), async () => {
           if (failed) return;
           const size = archivePartBytes(item.byteSize, state.partBytes, part), offset = (part - 1) * state.partBytes;
@@ -348,7 +368,7 @@ export async function sendFiles(api: Api, token: string, operation: string, file
       const body = Buffer.concat([length, head, ...bodies]);
       const key = `pack:${items[0]!.sha256}`;
       inFlight.set(key, 0); report();
-      const answer = await retryShortly(output, () => api.json(packPath, { token, method: "POST", bytes: body,
+      const answer = await request(() => api.json(packPath, { token, method: "POST", bytes: body,
         // its share of the slowest supported rate, as a PUT's deadline is (http.ts put)
         timeoutMs: Math.ceil(body.byteLength * UPLOAD.concurrency / LIMITS.platform.deploy.minimumUploadBytesPerSecond) * 1000 }))
         .finally(() => inFlight.delete(key));
@@ -380,7 +400,8 @@ export async function sendFiles(api: Api, token: string, operation: string, file
      on 13 Dec 2026 every Spanish provider blocked R2's upload addresses during LaLiga matches, and a creator's five
      textures of 1 to 1.7 MB failed seven deploys in a row while every pack beside them landed. Through the server
      costs a function's time and bandwidth that a direct upload does not, so it is the way round, not the way. */
-  const sendLarge = async (item: Page["missing"][number]) => {
+  const sendLarge = (item: Page["missing"][number]) => large.run(1, async () => {
+    if (failed) return;
     if (!soloable(item)) return partFile(item);
     if (!storageBlocked) {
       try { return await partFile(item, true); }
@@ -391,9 +412,9 @@ export async function sendFiles(api: Api, token: string, operation: string, file
       }
     }
     return sendPack([item]);
-  };
+  });
   const sendPacked = async () => {
-    const answer = await retryShortly(output, () => api.json(`/api/v1/operations/${operation}/files/plan`, { token, method: "POST", responseBytesMax: UPLOAD.planResponseBytesMax }));
+    const answer = await request(() => api.json(`/api/v1/operations/${operation}/files/plan`, { token, method: "POST", responseBytesMax: UPLOAD.planResponseBytesMax }));
     const rows = Array.isArray(answer.files) ? answer.files as { sha256?: unknown; byteSize?: unknown }[] : null;
     if (!rows || rows.some(row => typeof row?.sha256 !== "string" || byHash.get(row.sha256)?.byteSize !== row.byteSize)) {
       throw new CliError("invalid_response", "The server returned an invalid file upload plan. Retry the deploy.", 5);
@@ -425,10 +446,10 @@ export async function sendFiles(api: Api, token: string, operation: string, file
       }
       const ahead = early.length && options.readAhead ? await options.readAhead(early) : new Map<string, Uint8Array>();
       const pageCursor = cursor;
-      const work = settle(pending.map(item => item.byteSize > MULTIPART.aboveBytes ? partFile(item) : wholeFile(item, pageCursor, ahead)));
+      const work = settle(pending.map(item => item.byteSize > MULTIPART.aboveBytes ? large.run(1, async () => { if (!failed) await partFile(item); }) : wholeFile(item, pageCursor, ahead)));
       const next = current.nextCursor;
       if (next !== null && seen.has(next)) throw new CliError("invalid_response", "The file upload plan repeated a page. Retry the deploy.", 5);
-      const following = next === null ? null : retryShortly(output, () => loadPage(next));
+      const following = next === null ? null : request(() => loadPage(next));
       following?.catch(() => {});
       await older;
       stopIfFailed();

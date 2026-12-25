@@ -32,7 +32,7 @@ import type { PackagingReceipt } from "./packaging-receipt";
 import { showAllowance } from "./allowance";
 import { syncAchievements } from "./achievements";
 import { linkFromManifest, manifestRelated } from "./related";
-import { filesFromArchive, uploadMissingFiles } from "./incremental";
+import { filesFromArchive, uploadMissingFiles, waitOutLimit } from "./incremental";
 import { uploadArchiveParts, type ArchiveSource } from "./archive-parts";
 import { descriptorReaderAvailable, safeReadFile } from "./safe-fs";
 import { assertUnitySourceRoot, createUnityArchive, LARGE_ASSET_DELIVERY, planDelivery, readSmallUnityAssets, readUnityAsset, readUnityAssetPart, readUnityAssetPlan, unityFileUnion, unityInputDigest } from "./unity-assets";
@@ -875,7 +875,10 @@ async function watch(api: Api, token: string, initial: Operation, output: Output
       // One failed read of a deploy that is still running is not the deploy
       // failing. Keep following it through a few, and stop on the fourth in a row.
       if (Date.now() >= deadline) break;
-      if (error instanceof CliError && error.exitCode === 5 && error.retry !== "never" && error.retry !== "after-fix" && ++misses <= WATCH_MISSES) {
+      // The token's spent minute is one of those: an upload of many files can end having used all of it.
+      const passing = error instanceof CliError && (error.exitCode === 5 ? error.retry !== "never" && error.retry !== "after-fix"
+        : error.code === "rate_limited" && (error.retryAfterSeconds ?? 60) <= 60);
+      if (passing && ++misses <= WATCH_MISSES) {
         const now = Date.now();
         readNotBefore = lastRead(now + retryWaitMs(error.retryAfterSeconds, pollIntervalMs, now, Infinity),
           now + retryWaitMs(error.retryAfterSeconds, pollDelayMs(pollIntervalMs, misses - 1, capMs), now, Infinity));
@@ -1313,7 +1316,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         const uploadFiles = assetUpload ? unityFileUnion(fileManifest!, pending.unityAssets!.assets, delivery, "served") : fileManifest;
         // Unity keeps the route it always had; every later kind uses the general one.
         const assetRoute = delivery === LARGE_ASSET_DELIVERY ? "/api/v1/deploys/unity-assets" : "/api/v1/deploys/external-assets";
-        let response = await timed("create", () => api.json(assetUpload ? assetRoute : fileUpload ? "/api/v1/deploys/files" : "/api/v1/deploys", {
+        /* The token's spent minute is waited out here too: an upload that dropped while it was paused comes back to this
+           request within seconds. It is refused before the key is looked up, so asking again starts nothing twice. */
+        let response = await timed("create", () => waitOutLimit(output, () => api.json(assetUpload ? assetRoute : fileUpload ? "/api/v1/deploys/files" : "/api/v1/deploys", {
           token, body: { ...pending.request, ...(fileManifest ? { files: fileManifest } : {}),
             ...(assetUpload ? { delivery, assets: pending.unityAssets!.assets } : {}) }, idempotencyKey: pending.key,
           /* A large-game plan lists every file's path, digest and size, about 150 bytes a
@@ -1322,7 +1327,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
              is still sent plain (encodeJsonBody). */
           ...(assetUpload ? { gzip: { sentMax: LIMITS.platform.incrementalUpload.bodyBytesMax, decodedMax: LIMITS.platform.incrementalUpload.assetPlanBodyBytesMax } } : {}),
           // A server that says fileParts signs checksum PUTs and answers long pages for a client that asks (transport.ts).
-          ...(fileUpload && limits.fileParts ? { headers: TRANSPORT_HEADERS } : {}) }));
+          ...(fileUpload && limits.fileParts ? { headers: TRANSPORT_HEADERS } : {}) })));
         if (assetUpload && (response.delivery !== delivery || response.inputDigest !== pending.unityAssets!.inputDigest)) {
           throw new CliError("invalid_response", "The server returned a different asset identity. Keep the saved deploy and retry.", 5);
         }

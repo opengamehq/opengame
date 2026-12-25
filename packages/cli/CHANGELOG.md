@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.35
+
+- A deploy with hundreds of files over 1 MiB finishes in one run. Such a deploy
+  could make more requests than a token may in a minute, so it stopped with
+  `rate_limited` and had to be run again. These files now take two requests each
+  instead of three and start fewer at a time, and an upload that still reaches
+  the limit says so once (`upload_paused` with `--jsonl`), waits and goes on by
+  itself. `--wait` rides out that limit too.
+
 ## 0.13.34
 
 - `opengame stats` no longer counts your own plays of your game: not in plays,

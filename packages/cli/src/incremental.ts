@@ -114,6 +114,42 @@ export function page(value: unknown, files: IncrementalFile[], filesMax: number 
   return row;
 }
 
+/** The time a pause below is measured in. An object, so a test can pass a minute without waiting one. */
+export const pauseClock = { now: () => performance.now(), sleep: (ms: number): Promise<unknown> => sleep(ms) };
+const pauses = new WeakMap<Output, { until: number }>();
+/** How many times one request is refused this way before the deploy says so. Up to a minute each, and in one upload
+ * a request meets it once or twice, so this many means something else is spending the token's allowance. */
+const LIMIT_WAITS_MAX = 5;
+
+/** Runs a request, waiting out the token's own limit when it is spent.
+ *
+ * The server takes a fixed number of requests a minute from one token (`rate_limited`), which is the ceiling on what a
+ * leaked token can do, so the upload is what has to fit. It answers with the seconds left in that minute, and the
+ * refusal is for the whole token rather than for the request that met it. So one refusal pauses every request made
+ * through here, and none is sent only to be refused. Until 25 Dec 2026 the refusal ended the deploy: a game of 402
+ * files past 1 MiB failed five runs in a row, 11 minutes 45 seconds.
+ *
+ * Go inside retryShortly, never around it: a refused request was not tried, so it uses none of that one's attempts.
+ * `stopped` ends a wait early, for an upload that has already failed and will report that failure instead. */
+export async function waitOutLimit<T>(output: Output, run: () => Promise<T>, stopped: () => boolean = () => false): Promise<T> {
+  for (let refusals = 0; ;) {
+    for (let left; (left = (pauses.get(output)?.until ?? 0) - pauseClock.now()) > 0;) {
+      if (stopped()) throw new CliError("upload_interrupted", "The upload stopped. Run opengame deploy again to resume it.", 5, { next: "opengame deploy" });
+      await pauseClock.sleep(Math.min(left, 1000));
+    }
+    try { return await run(); }
+    catch (error) {
+      if (!(error instanceof CliError) || error.code !== "rate_limited" || stopped()) throw error;
+      const seconds = Math.max(1, error.retryAfterSeconds ?? 60);
+      if (seconds > 60 || ++refusals > LIMIT_WAITS_MAX) throw error;
+      /* Said once a command: requests in flight together are refused together, and a long upload meets this every minute.
+         In the server's own words first, because a deploy with --notes can also meet its account's hourly allowance for them. */
+      if (!pauses.has(output)) output.emit({ type: "notice", code: "upload_paused", message: `${error.message} The deploy goes on by itself in ${seconds} s, and pauses again if it needs to; everything already sent is kept.` });
+      pauses.set(output, { until: Math.max(pauses.get(output)?.until ?? 0, pauseClock.now() + seconds * 1000) });
+    }
+  }
+}
+
 /** Progress counts a file only after the server verified its hash and size. Bytes
  * in flight are displayed separately from server-confirmed completed bytes. */
 /** The retry described in uploadMissingFiles, for any upload request to the API: the
@@ -315,7 +351,7 @@ export async function uploadMissingFiles(api: Api, token: string, operation: str
 
 /** Asks the server to put the verified files together, and keeps asking while it says it is still doing so. */
 async function completeUpload(api: Api, token: string, operation: string, route: string, output: Output, totalFiles: number, totalBytes: number, started: number) {
-  let response = await retryShortly(output, () => api.json(`/api/v1/operations/${operation}/${route}/complete`, { token, method: "POST" }));
+  let response = await retryShortly(output, () => waitOutLimit(output, () => api.json(`/api/v1/operations/${operation}/${route}/complete`, { token, method: "POST" })));
   output.emit({ type: "progress", stage: "upload", operation, message: `Verified ${totalFiles} files (${totalBytes} bytes)`,
     files: totalFiles, totalFiles, bytes: totalBytes, total: totalBytes, elapsedMs: Date.now() - started });
   /* A server since 12 Nov 2026 answers completion within half the request timeout and goes on putting the archive
@@ -326,7 +362,7 @@ async function completeUpload(api: Api, token: string, operation: string, route:
     output.emit({ type: "progress", stage: "upload", operation, message: "Putting the uploaded files together on the server",
       files: totalFiles, totalFiles, bytes: totalBytes, total: totalBytes, elapsedMs: Date.now() - started });
     await sleep(ASSEMBLY_POLL_MS);
-    response = await retryShortly(output, () => api.json(`/api/v1/operations/${operation}/${route}/complete`, { token, method: "POST" }));
+    response = await retryShortly(output, () => waitOutLimit(output, () => api.json(`/api/v1/operations/${operation}/${route}/complete`, { token, method: "POST" })));
   }
   return response;
 }

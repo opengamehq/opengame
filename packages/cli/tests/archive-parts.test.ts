@@ -38,11 +38,14 @@ async function body(req: IncomingMessage) { const chunks: Buffer[] = []; for awa
 async function partsServer(options: { archiveParts?: boolean; drop?: (part: number, attempt: number) => boolean;
   /** Answers this many signing requests with the server's own 503 first. */
   signOutages?: number;
+  /** This many deploy requests are refused by the token's own limit first, with a second left in its minute. */
+  limitedCreates?: number;
   /** Storage forgets the upload after this many parts: later part PUTs answer 404, and the object is there. */
   completedElsewhereAfter?: number }) {
   let origin = "", state = "uploading", size = 0;
   const requests: Record<string, unknown>[] = [], puts: Put[] = [], held = new Map<number, Buffer>(), signed = new Map<number, number>();
   const keys = new Set<string>(), signings: number[][] = [];
+  let limited = options.limitedCreates ?? 0;
   let outages = options.signOutages ?? 0, objectThere = false, forgotten = 0;
   const count = () => Math.ceil(size / PART);
   const length = (part: number) => part < count() ? PART : size - PART * (count() - 1);
@@ -64,6 +67,11 @@ async function partsServer(options: { archiveParts?: boolean; drop?: (part: numb
     }
     res.setHeader("content-type", "application/json");
     if (url.pathname === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+    if (url.pathname === "/api/v1/deploys" && limited-- > 0) {
+      await body(req);
+      res.statusCode = 429; res.setHeader("retry-after", "1");
+      res.end(JSON.stringify({ error: "rate_limited", message: "This token has made too many requests.", retry: "later", retryAfterSeconds: 1 })); return;
+    }
     if (url.pathname === "/api/v1/deploys") {
       const request = JSON.parse((await body(req)).toString());
       requests.push(request); keys.add(String(req.headers["idempotency-key"]));
@@ -213,6 +221,16 @@ test("a server that does not say it takes parts gets one PUT, as before", async 
     assert.equal(result.code, 0, result.stdout);
     assert.equal(fake.requests[0]!.multipart, undefined);
     assert.equal(fake.puts.length, 0);
+  } finally { await fake.close(); }
+});
+
+test("a deploy request refused by the token's spent minute waits for the next one, as a resume inside it needs", async () => {
+  const fake = await partsServer({ archiveParts: true, limitedCreates: 2 });
+  try {
+    const result = await fake.deploy();
+    assert.equal(result.code, 0, result.stdout);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(result.events.filter(event => event.code === "upload_paused").length, 1);
   } finally { await fake.close(); }
 });
 

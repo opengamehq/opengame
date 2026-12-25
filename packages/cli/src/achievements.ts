@@ -9,6 +9,31 @@ import { confirm } from "./prompt";
 type Declared = NonNullable<GameManifest["achievements"]>;
 type Operation = { id: string; state: string; gameId: string | null; releaseId: string | null };
 
+/**
+ * The declared achievements the server does not already hold as declared: missing, retired or
+ * worded differently. Each save is a request of its own and most deploys change none, so a
+ * creator waited about 14 s for saves that changed nothing (25 Dec 2026).
+ *
+ * Only the server's list decides. The website and `opengame achievements retire` change it
+ * without this folder knowing. A list that cannot be read or understood means every one is
+ * sent, as before: reading it needs the `read` scope, which a deploy-only token lacks.
+ */
+async function unsaved(api: Api, token: string, path: string, declared: Declared): Promise<Declared> {
+  let listed: unknown;
+  try { listed = (await api.json(path, { token })).achievements; }
+  catch (error) {
+    if (error instanceof CliError && error.exitCode === EXIT.upgrade) throw error;
+    return declared;
+  }
+  if (!Array.isArray(listed)) return declared;
+  const held = new Map((listed as (Partial<Definition> | null)[]).map(row => [row?.achievement_id, row]));
+  // The words the server would store: it trims them, and may keep an empty description as null.
+  return declared.filter(({ id, title, description }) => {
+    const row = held.get(id);
+    return !(row?.active === true && row.title === title.trim() && (row.description ?? "") === (description ?? "").trim());
+  });
+}
+
 /** Save declared achievements once per ready operation. Status retries a failed save.
  * Retirement is a creator's explicit API request: a client-side publication check
  * cannot prevent a rollback between its read and write. */
@@ -18,11 +43,14 @@ export async function syncAchievements(api: Api, token: string, root: string, op
   const state = await readProject(root, api.origin);
   if (state.achievements?.gameId === gameId && state.achievements.saved === op.id) return;
 
+  const path = `/api/v1/games/${gameId}/achievements`;
+  const changed = await unsaved(api, token, path, declared);
+  const unchanged = declared.length - changed.length;
   let saved = 0;
   let failure: { id: string; error: unknown } | null = null;
-  for (const achievement of declared) {
+  for (const achievement of changed) {
     try {
-      await api.json(`/api/v1/games/${gameId}/achievements`, { token, method: "PUT",
+      await api.json(path, { token, method: "PUT",
         body: { achievementId: achievement.id, title: achievement.title, description: achievement.description ?? "", active: true, operationId: op.id } });
       saved++;
     } catch (error) { failure = { id: achievement.id, error }; break; }
@@ -36,6 +64,10 @@ export async function syncAchievements(api: Api, token: string, root: string, op
   });
   const lines: string[] = [];
   if (saved) lines.push(`Saved ${saved} ${saved === 1 ? "achievement" : "achievements"} from opengame.json.`);
+  if (unchanged && !superseded) {
+    lines.push(declared.length === 1 ? "The achievement in opengame.json was already saved."
+      : `${unchanged === declared.length ? "All" : `${unchanged} of`} ${declared.length} achievements in opengame.json ${unchanged === 1 ? "was" : "were"} already saved.`);
+  }
   if (superseded) lines.push(failure?.error instanceof Error ? failure.error.message : "A newer deploy already saved this game’s achievements, so this older one left them unchanged.");
   else if (failure) {
     const { id, error } = failure;

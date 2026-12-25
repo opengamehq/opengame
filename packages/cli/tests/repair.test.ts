@@ -405,10 +405,13 @@ test("a deploy an allowance refuses is closed, and status says when it frees up 
    start a second operation under a new key. */
 test("the token's request throttle leaves the saved deploy open with its key", async () => {
   const h = await harness((req, res) => {
-    if (req.url === "/api/v1/deploys") return json(res, 429, { error: "rate_limited", message: "This token has made too many requests. Wait a minute.", retryAfterSeconds: 60 }, { "retry-after": "60" });
+    if (req.url === "/api/v1/deploys") return json(res, 429, { error: "rate_limited", message: "This token has made too many requests. Wait a minute.", retryAfterSeconds: 1 }, { "retry-after": "1" });
   });
   try {
-    await h.cli("deploy", h.root, "--no-wait");
+    // Waited out five times (waitOutLimit), a second each here, and then said.
+    const refused = await h.cli("deploy", h.root, "--no-wait");
+    assert.equal(refused.events.at(-1)!.code, "rate_limited");
+    assert.equal(new Set(h.seen.filter(call => call.url === "/api/v1/deploys").map(call => call.key)).size, 1);
     const saved = JSON.parse(await readFile(join(h.root, ".opengame/project.json"), "utf8"));
     assert.notEqual(saved.deploy.terminal, true);
     assert.equal(saved.deploy.refused, undefined);

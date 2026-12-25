@@ -7455,8 +7455,13 @@ export function frameAncestorsOf(policy: string | null): string[] {
  * so callers pass the platform's ancestors and nothing a creator added.
  */
 export function withGameAudio(response: Response, parents: string[], after = ""): Response {
+  return injectBeforeFirstElement(response, gameAudioTag(response, parents, after));
+}
+
+/** What withGameAudio puts in, for index.ts to add as it compresses the page (gzip-page.ts). */
+export function gameAudioTag(response: Response, parents: string[], after = ""): string {
   const runtime = gameAudioRuntime(parents, { outside: connectsOut(response.headers.get("Content-Security-Policy")) });
   // `after` is the edge SDK tag (platform-sdk.ts), placed behind the host runtime as
   // a derived tree places /_og/sdk.js behind /_og/host.js, and before any game script.
-  return injectBeforeFirstElement(response, `<script data-og-audio="${GAME_AUDIO_VERSION}">${runtime}</script>${after}`);
+  return `<script data-og-audio="${GAME_AUDIO_VERSION}">${runtime}</script>${after}`;
 }

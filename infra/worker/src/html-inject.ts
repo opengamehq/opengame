@@ -36,11 +36,16 @@ export function injectBeforeFirstElement(response: Response, injection: string):
     return new Response(null, { status: response.status, headers });
   }
 
-  const injectionBytes = ENCODER.encode(injection);
+  return new Response(injected(response.body, ENCODER.encode(injection)), { status: response.status, headers });
+}
+
+/** The page with `injectionBytes` in its place, enqueued as that same array, in one piece,
+ * which is how gzip-page.ts knows it from the page's own bytes. */
+export function injected(body: ReadableStream<Uint8Array>, injectionBytes: Uint8Array): ReadableStream<Uint8Array> {
   let state: StateValue = State.Seek;
   let dashCount = 0;
 
-  const stream = response.body.pipeThrough(
+  return body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
         if (state === State.Done || chunk.length === 0) {
@@ -196,6 +201,4 @@ export function injectBeforeFirstElement(response: Response, injection: string):
       },
     }),
   );
-
-  return new Response(stream, { status: response.status, headers });
 }

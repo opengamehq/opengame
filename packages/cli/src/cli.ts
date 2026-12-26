@@ -325,6 +325,26 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     examples: ["opengame gui search inventory --style pixel-art --limit 5", "opengame gui sets zelda", "opengame gui set mossmarket-seasons", "opengame gui types",
       "opengame gui get mossmarket-seasons", "opengame gui get mossmarket-seasons title-screen --out ui-reference --size 960", "opengame gui search pause menu --type pause --json",
       "opengame gui videos racing --limit 5", "opengame gui search --category gear --limit 100 --offset 100", "opengame gui sets --has-video --style pixel-art", "opengame gui get harbor-dash --video", "opengame gui get harbor-dash --video-only --size 960", "opengame gui library"] },
+  characters: {
+    args: "<search|show|get|animations|types|library> [args]", description: "Search and download the OpenGame Game Character Database: OpenGame's own original 3D characters, rigged GLB models free to use in your own games, not to redistribute. show prints one, get saves its model and pictures without writing over a file, animations lists the moves that play on any of them, and types lists filter values. library lists what you saved on opengame.io/gcd after opengame login, the one action that signs in.", flags: [
+      { name: "style", type: "string", description: "With search: an art style, such as anime or photoreal. opengame characters types lists them. Separate several with commas." },
+      { name: "genre", type: "string", description: "With search: a genre, such as fantasy-rpg." },
+      { name: "role", type: "string", description: "With search: a role, such as hero or villain-boss." },
+      { name: "body", type: "string", description: "With search: a body type, such as heavy or mech." },
+      { name: "istra", type: "boolean", description: "With search: only the Istra cast, OpenGame's flagship hero in every version." },
+      { name: "sort", type: "string", values: ["best", "az", "detail", "shuffle"], description: "With search: the order. Defaults to best." },
+      { name: "group", type: "string", description: "With animations: a group, such as locomotion or dance." },
+      { name: "limit", type: "string", description: "With search and animations: how many to list. Defaults to 24 characters or 50 animations." },
+      { name: "offset", type: "string", description: "With search and animations: skip this many, for the next page." },
+      { name: "out", type: "string", description: "With get: the folder to save into. Defaults to one named after the character." },
+      { name: "model-only", type: "boolean", description: "With get: save the model without its pictures." },
+      { name: "animated", type: "boolean", description: "With get: save the model with every animation inside it, in one GLB, instead of the model alone." },
+      { name: "fbx", type: "boolean", description: "With get: save the model as FBX, in a zip with its pictures, and each --animation as FBX, for Unity and Unreal." },
+      { name: "small", type: "boolean", description: "With get: save the small copy for a web page. Its loader needs Draco and WebP, which Unity, Unreal and Godot do not read." },
+      { name: "animation", type: "string", description: "With get: save these animations too, by name, separated by commas." },
+      json],
+    examples: ["opengame characters search knight --style anime --limit 12", "opengame characters show istra-flint-of-observatory", "opengame characters get istra-flint-of-observatory --out ./characters", "opengame characters get istra-flint-of-observatory --animated --model-only", "opengame characters get istra-flint-of-observatory --fbx --animation standard_run,breathing_idle",
+      "opengame characters get istra-flint-of-observatory --model-only --animation standard_run,combo_punch", "opengame characters animations run", "opengame characters types", "opengame characters library"] },
   setup: { description: "Install the OpenGame skills for your coding agents and keep them updated with the CLI. Other commands also do it on first run and after an update.", flags: [
     { name: "agent", type: "string", values: ["claude", "codex", "cursor", "opencode"], description: "Comma-separated agents to install for. Detected when omitted." },
     { name: "no-skills", type: "boolean", description: "Stop installing and updating the skills, removing nothing. opengame setup turns it back on." }, json],
@@ -362,7 +382,7 @@ const EXIT_CODES = [
    after, signed in or not, and works when opengame.io itself cannot be reached. Its one
    signed-in action, `gui library`, asks opengame.io, whose answer carries the launch refusal
    itself (`requireLaunched` behind every /api/v1 credential), so it needs no question here. */
-const BEFORE_LAUNCH = new Set(["login", "logout", "whoami", "setup", "gui"]);
+const BEFORE_LAUNCH = new Set(["login", "logout", "whoami", "setup", "gui", "characters"]);
 /* Commands that work on the creator's own machine and send nothing to OpenGame, so they run
    before launch and say the opening day beside their result (launchNotice). `deploy` and
    every command that asks the server keep the refusal above. */
@@ -376,11 +396,12 @@ const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
   "media", "banner", "share-image", "updates", "related", "listing"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "listing", "gui"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "listing", "gui", "characters"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
   { name: "OPENGAME_GUI_URL", description: "The Game UI Database origin opengame gui reads. Defaults to https://gui.opengame.io. Set it when you were given a different origin." },
+  { name: "OPENGAME_CHARACTERS_URL", description: "The Game Character Database origin opengame characters reads. Defaults to https://characters.opengame.io. Set it when you were given a different origin." },
   { name: "OPENGAME_TOKEN", description: "A token from settings, for CI and agents. Never pass a token as a flag." },
   { name: "OPENGAME_CREDENTIAL_STORE", description: "Set to file to store the login in ~/.config/opengame/auth.json instead of the macOS Keychain." },
   { name: "XDG_CONFIG_HOME", description: "Where the login file and a pending login live, as $XDG_CONFIG_HOME/opengame. Defaults to ~/.config." },
@@ -676,6 +697,7 @@ async function main() {
   if (command === "publish") { await (await import("./publish")).publishCommand(root, flags, output); return; }
   if (command === "jams") { await (await import("./jams")).jamsCommand(positional[0], flags, output); return; }
   if (command === "gui") { await (await import("./gui")).guiCommand(positional[0], positional.slice(1), flags, output); return; }
+  if (command === "characters") { await (await import("./characters")).charactersCommand(positional[0], positional.slice(1), flags, output); return; }
   if (command === "achievements") { await (await import("./achievements")).achievementsCommand(positional[0], positional[1], root, flags, output); return; }
   if (command === "delete") { await (await import("./take-down")).deleteCommand(root, flags, output); return; }
   if (command === "jam") { await (await import("./jam-entry")).jamEntryCommand(positional[0], root, flags, output, positional[1]); return; }

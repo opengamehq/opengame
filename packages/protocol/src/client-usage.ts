@@ -61,7 +61,7 @@ export const CLI_USAGE_COMMANDS = [
  * one: it reads the Game UI Database at gui.opengame.io, which takes no token, and that host
  * counts its own uses. Its one read of opengame.io, `gui library` (an account's saves), goes
  * uncounted by command here, as a local command's would. */
-export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "skills", "token", "version", "help", "gui"] as const;
+export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "skills", "token", "version", "help", "gui", "characters"] as const;
 
 /** The MCP server's tools, sent as `mcp:<tool>`. */
 export const MCP_USAGE_TOOLS = ["opengame_stats"] as const;

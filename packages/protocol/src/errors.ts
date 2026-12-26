@@ -299,6 +299,8 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      not have, which the command's own search finds, and a picture or a clip whose file is
      somebody's or cannot be written. */
   gui_not_found: input, gui_file_exists: input, gui_unwritable: input,
+  // opengame characters: the same three for the Game Character Database (packages/cli/src/open-database.ts names the two about files).
+  characters_not_found: input, characters_file_exists: input, characters_unwritable: input,
   /* `opengame gui library` against a server from before its route: the library is still on
      the website, and no retry gives that server the route. */
   library_unavailable: { exit: 5, retry: "after-fix" },

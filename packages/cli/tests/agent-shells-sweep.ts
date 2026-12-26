@@ -80,6 +80,9 @@ export const RUNS: Record<string, string[][]> = {
      that is refused before anything is asked. */
   gui: [["gui", "search", "inventory", "--style", "pixel-art", "--has-video"], ["gui", "types"], ["gui", "videos", "--limit", "2"], ["gui", "set", "no-such-set"],
     ["gui", "get", "no-such-set", "--size", "640"], ["gui", "get", "no-such-set", "--video-only"]],
+  /* The Game Character Database, the same way through OPENGAME_CHARACTERS_URL: a character and a
+     list of filters the stand-in does not have, and an action that is refused before anything is asked. */
+  characters: [["characters", "show", "nobody"], ["characters", "types"], ["characters", "fetch"]],
   // Both games at once is refused before any request, so it ends on its own too.
   stats: [["stats", "{root}"], ["stats", gameId, "--game", gameId]],
 };
@@ -130,7 +133,7 @@ export async function sweep(mode: "json" | "plain", extraEnv: Record<string, str
         await writeFile(join(fresh.dir, "index.html"), "<!doctype html><title>Night shift</title>");
         const args = template.map(arg => arg === "{root}" ? root.dir : arg === "{fresh}" ? fresh.dir : arg);
         const signedOut = command === "login";
-        const env = cleanEnv({ OPENGAME_API_URL: origin, OPENGAME_GUI_URL: origin, NO_PROXY: "127.0.0.1", XDG_CONFIG_HOME: config.dir, OPENGAME_CREDENTIAL_STORE: "file",
+        const env = cleanEnv({ OPENGAME_API_URL: origin, OPENGAME_GUI_URL: origin, OPENGAME_CHARACTERS_URL: origin, NO_PROXY: "127.0.0.1", XDG_CONFIG_HOME: config.dir, OPENGAME_CREDENTIAL_STORE: "file",
           ...(signedOut ? {} : { OPENGAME_TOKEN: token }), ...extraEnv });
         const run = await spawnCli(mode === "json" ? [...args, "--jsonl"] : args, { env, stdin: "open", deadlineMs: 15_000, tty });
         await fresh.remove();

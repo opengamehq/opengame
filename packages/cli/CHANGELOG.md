@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.38
+
+- `opengame characters` searches and downloads the OpenGame Game Character
+  Database: OpenGame's own original 3D characters, rigged and animated, free to
+  use in your own games, including games you sell, with no credit needed. Please
+  don't redistribute the files, even for free, or put them in a package, asset
+  pack or library. It needs no sign-in and no token.
+- `opengame characters search knight --style anime` finds characters,
+  `opengame characters show <slug>` prints one, `opengame characters types` lists
+  every filter value, and `opengame characters animations run` finds animations.
+- `opengame characters get <slug>` saves the model and its eight pictures into
+  `--out <folder>`, and never writes over a file that is already there. The model
+  is a plain GLB that three.js, Babylon.js, Blender and Godot open.
+  `--animated` saves it with every animation inside, `--fbx` saves it for Unity
+  and Unreal, `--small` saves the copy for web pages, and `--animation
+  standard_run,breathing_idle` saves those animations beside it. `--model-only`
+  leaves the pictures out.
+- `opengame characters library` lists the characters you saved on
+  opengame.io/gcd. It is the one `characters` action that signs in.
+
 ## 0.13.37
 
 - `players` in opengame.json, and `--min-players` and `--max-players` on `init`

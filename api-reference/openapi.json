@@ -24187,6 +24187,11 @@
                       "fpsMax": 30
                     },
                     "encode": {
+                      "blankEnds": {
+                        "flatRange": 8,
+                        "silenceDb": -50,
+                        "minMs": 500
+                      },
                       "loudnessLufs": -16,
                       "truePeakDbtp": -1.5
                     },

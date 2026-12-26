@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "639ef671b5980730cfafaa2a850d16863d1fc1a1"
+    "commit": "7c919c239efa10d709867af7770fe778f49af5ed"
   },
-  "digest": "4fb51d85f0f19474085545e242e2cf49b10570c7664bdc33b6e5eb46f8a2fcc0",
+  "digest": "9413378ebed7244f5991799bf76d1cba085b2a27624fb85d4e3a2bfcc98c651a",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -184,8 +184,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1905662,
-      "sha256": "b1959feb2a8cf2858c597b7c02d10c9edaf6c5176b7558c095094fb6837ab3f0",
+      "bytes": 1905843,
+      "sha256": "fdb3a6ed578e2db5f919259804cff96f90133e400289057b454dd339364285cc",
       "executable": false
     },
     {

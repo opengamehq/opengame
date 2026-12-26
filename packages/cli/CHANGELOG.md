@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.37
+
+- `players` in opengame.json, and `--min-players` and `--max-players` on `init`
+  and `publish`, take up to 100 players instead of 16, so a game on its own
+  servers can list its real size.
+
 ## 0.13.36
 
 - A deploy that changes no achievement no longer saves each of them again. Once

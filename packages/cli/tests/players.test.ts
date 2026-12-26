@@ -4,6 +4,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { manifestSchema } from "@opengame/protocol";
+import { LIMITS } from "@opengame/shared";
 import { playersFlags, resolveAuto } from "../src/auto";
 import { initProject } from "../src/init";
 import { publishAnswers } from "../src/publish";
@@ -48,7 +49,8 @@ test("an older file's multiplayer deploys as it did, and a file cannot say both"
 
 test("players the file gets wrong is refused with what it takes", async () => {
   await assert.rejects(resolved({ players: { mode: "private", min: 6, max: 4 } }), /no larger than the largest/);
-  await assert.rejects(resolved({ players: { mode: "online", max: 99 } }), /players:/);
+  await assert.rejects(resolved({ players: { mode: "online", max: LIMITS.platform.manifest.playersMax + 1 } }), /players:/);
+  assert.equal((await resolved({ players: { mode: "online", max: 100 } })).manifest.multiplayer?.maxPlayers, 100, "a game on its own servers lists its real size");
   await assert.rejects(resolved({ players: "lots" }), /players:/);
   await assert.rejects(resolved({ players: { mode: "private" } }), /players:/);
 });

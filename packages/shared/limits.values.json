@@ -2531,7 +2531,7 @@
     },
     "manifest": {
       "bytesMax": 65536,
-      "playersMax": 16,
+      "playersMax": 100,
       "lobbySettingsMax": 4,
       "lobbyChoicesMax": 6,
       "lobbyIdCharsMax": 16,

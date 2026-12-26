@@ -1719,12 +1719,12 @@
                 "description": "With p2p, the fewest players a session needs: 1 when it can also be played alone. Defaults to 2.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 16
+                "maximum": 100
               },
               "maxPlayers": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 16,
+                "maximum": 100,
                 "description": "The most players in one session: 1 with none."
               },
               "lobbies": {
@@ -45027,13 +45027,13 @@
                           "min": {
                             "type": "integer",
                             "minimum": 1,
-                            "maximum": 16,
+                            "maximum": 100,
                             "description": "The fewest players a session needs: 1 when it can also be played alone. Defaults to 2."
                           },
                           "max": {
                             "type": "integer",
                             "minimum": 2,
-                            "maximum": 16,
+                            "maximum": 100,
                             "description": "The most players in one session."
                           }
                         }

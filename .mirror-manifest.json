@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "e4ba50204f9eb5413e479d490e7365679aa610ac"
+    "commit": "43ed4764ae25d0d304ec530e6e02f5bba8c99874"
   },
-  "digest": "9234fbc947469f22b08278d3e9437f8e82adfc4b4ae3a0a56cef7c210baf3f0b",
+  "digest": "eec934dafdfcf6e7550cd099b9b8a2d91fd0a2799aedf54ad0981a5db3eeeb67",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -2603,7 +2603,7 @@
     {
       "path": "packages/preflight/src/engine-registry.json",
       "bytes": 38993,
-      "sha256": "e5eb3954dc53409c647026aa6aaa5042b02e682335e7515716130242f5a5a041",
+      "sha256": "e4f180450abeed89aa4046c96de07c5fa405a7229b99ed99f6a172618bf91964",
       "executable": false
     },
     {
@@ -2759,7 +2759,7 @@
     {
       "path": "packages/preflight/tests/engines.test.ts",
       "bytes": 65850,
-      "sha256": "37854dfc15dd1140bcf09a747ea03a662ea881378f939bed863fa08f15f56493",
+      "sha256": "b158b0c07177bd213f207fcf87a3d7503c288dcde1be56e15a898aa42c26cdc4",
       "executable": false
     },
     {
@@ -2825,7 +2825,7 @@
     {
       "path": "packages/preflight/tests/fixtures/engine-signatures.json",
       "bytes": 46636,
-      "sha256": "6e6fc4e914de35a25f9609d8a2e3977746576dd25b9a7e57ff2f675c5158376a",
+      "sha256": "5f32d2d679b415b4384d29170d05a7d0f9f9905c17b3730bfe7394bbc59e4e84",
       "executable": false
     },
     {
@@ -11219,7 +11219,7 @@
     {
       "path": "templates/melonjs/README.md",
       "bytes": 961,
-      "sha256": "88fdf3ac2a865629e393ae39d4ff81bd11f5f536dd3505d148e28e640d7045fd",
+      "sha256": "b9510a1c61e81dee8f096de403b727e1ec3da01097c4d347731d6446a510cc3d",
       "executable": false
     },
     {
@@ -11237,13 +11237,13 @@
     {
       "path": "templates/melonjs/package-lock.json",
       "bytes": 35570,
-      "sha256": "2a09fa2df541edef01b67649e32d1e66e54f66270746752e33d2d902fe418493",
+      "sha256": "25cb07de88c71dd83a86bb6455867e5496843c8c76213a024b4fe53237a9d2b5",
       "executable": false
     },
     {
       "path": "templates/melonjs/package.json",
       "bytes": 346,
-      "sha256": "f658e6db3f700bee344e518590047a1a2bc2eeeb9205789a24c0dd17fa73dea3",
+      "sha256": "466ecb29ae37c0190e5335672586b59adf2205b58fa183ddf15656529e68afd6",
       "executable": false
     },
     {

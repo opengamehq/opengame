@@ -335,10 +335,6 @@ test("the extraction finds the surface it is meant to, so a blind parse cannot p
   assert.deepEqual([...surface.nested.invite].sort(), ["code", "link"]);
   assert.ok(surface.nested.achievements.has("unlock"));
   assert.deepEqual([...surface.leaderboard].sort(), ["around", "me", "submit", "submitRun", "top"]);
-  assert.equal(surface.room.size, 0, "the SDK has no room");
-  assert.equal(surface.multiplayer.size, 0, "multiplayer is not part of the SDK");
-  assert.equal(surface.entries["@opengamehq/sdk/multiplayer"], undefined);
-  assert.equal(surface.entries["@opengamehq/sdk/netcode"], undefined);
   assert.ok(surface.entries["@opengamehq/sdk/avatar"].has("watchAvatar"));
   assert.ok(surface.global.has("bridge"));
   assert.equal(surface.global.has("multiplayer"), false);

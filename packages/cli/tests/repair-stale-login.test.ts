@@ -1,5 +1,5 @@
 // A saved login whose account went away, from repair.test.ts (repair-harness.ts says why).
-import test from "node:test";
+import test, { describe } from "node:test";
 import assert from "node:assert/strict";
 import { token, harness, json } from "./repair-harness";
 
@@ -32,7 +32,8 @@ test("a saved login for an account removed from the platform is replaced, not a 
 // it now has its own code, and a saved login for one is as stale as a removed tester's.
 // So is one the moderators banned (account_banned), which since 20261029180000 is a
 // non-member and so is refused even a read.
-for (const [error, message, said] of [
+// Each row has a server and a config folder of its own, so their five-second polls overlap.
+describe("a saved login for a refused account", { concurrency: true }, () => { for (const [error, message, said] of [
   ["account_inactive", "This account is suspended or deleted, so it cannot use the platform.", /suspended or deleted/],
   ["account_banned", "OpenGame's moderators have banned this account.", /moderators have banned/],
   // /api/v1/auth/me asks the launch switch before membership, so not_launched arrives
@@ -60,4 +61,4 @@ for (const [error, message, said] of [
     assert.match(notice?.message ?? "", said);
     assert.equal(h.seen.filter(request => request.url === "/api/v1/auth/device").length, 2);
   } finally { await h.close(); }
-});
+}); });

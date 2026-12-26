@@ -89,10 +89,8 @@ test("help --json describes every command, flag, exit code and environment varia
       assert.ok(flag.type === "boolean" || flag.type === "string", `${name} ${flag.name} type`);
       assert.ok(flag.description.length > 10, `${name} ${flag.name} has no description`);
     }
-    const one = events((await spawnCli([name, "--help", "--jsonl"], { stdin: "closed" })).stdout);
-    assert.equal(one.length, 1, `${name} --help --json prints one line`);
-    assert.equal((one[0]!.data as { command: string }).command, name);
   }
+  // `<command> --help --jsonl` for every command is cli.test.ts's "command help is readable": one line, naming the command.
   assert.deepEqual(schema.exitCodes.map(row => row.code), [0, 1, 2, 3, 4, 5, 6, 7, 75]);
 
   const source = fileURLToPath(new URL("../src/", import.meta.url));

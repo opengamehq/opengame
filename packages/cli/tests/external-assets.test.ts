@@ -229,7 +229,9 @@ test("auto moves the largest small files out, ties by path, until the boot archi
   assert.ok(incrementalArchiveBytes([...boot, order[chosen.length - 1]!]) > LIMITS.platform.incrementalUpload.archiveBytesMax);
 }));
 
-test("auto moves files out until the boot archive fits its file count", async () => temporary(async root => {
+test("auto moves files out until the boot archive fits its file count", async t => temporary(async root => {
+  // The choice is made by comparing with the cap, so a cap of 200 decides the same way as 25,000.
+  t.mock.property(LIMITS.bundle, "fileCountMax", 200);
   await writeFile(join(root, "index.html"), "<canvas>");
   const paths: string[] = [];
   for (let index = 0; index < LIMITS.bundle.fileCountMax + 10; index++) paths.push(`tiles/t${index}.bin`);

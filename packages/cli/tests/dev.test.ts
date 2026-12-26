@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { writeFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -451,12 +452,15 @@ test("one file past the per-file cap is pointed at a plan only when the plan's o
    large-game-v1, which names no engine, so the refusal read "in a  asset plan. If this is
    a  game, ... as  shows", with three blanks where the names go. The count is
    read from bundle.fileCountMax, because that cap is no longer 3,000. */
-test("the count refusal names the large-game plan, not blanks, when only a plan for any engine fits", async () => {
+test("the count refusal names the large-game plan, not blanks, when only a plan for any engine fits", async t => {
+  // The sentence depends on which plans fit, not on how many files there are, so the cap comes
+  // down to 200 here. environments.test.ts packs a project of the real 25,000.
+  t.mock.property(LIMITS.bundle, "fileCountMax", 200);
   const root = await tempDir("og-dev-count-");
   try {
     await mkdir(join(root.dir, "data"));
     await writeFile(join(root.dir, "index.html"), "<title>Game</title>");
-    for (let i = 0; i <= LIMITS.bundle.fileCountMax; i++) await writeFile(join(root.dir, "data", `f${i}.txt`), "x");
+    for (let i = 0; i <= LIMITS.bundle.fileCountMax; i++) writeFileSync(join(root.dir, "data", `f${i}.txt`), "x");
     await assert.rejects(collectFiles(root.dir), (error: Error & { code?: string }) => {
       assert.equal(error.code, "bundle_limit");
       assert.doesNotMatch(error.message, /\ba {2}|\bas {2}|a  asset/);

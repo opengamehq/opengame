@@ -94,10 +94,19 @@ export async function bundledSources(): Promise<string[]> {
   return (await bundleInputs()).filter(file => !file.includes("node_modules") && !file.endsWith(".json"));
 }
 
+/* Asked for every declaration behind every expression in the bundles, so each file's answer is
+   kept: resolving the name each time was most of what the walk itself cost. */
+const limitFileAnswers = new WeakMap<ts.SourceFile, boolean>();
+function isLimitFile(file: ts.SourceFile): boolean {
+  let answer = limitFileAnswers.get(file);
+  if (answer === undefined) limitFileAnswers.set(file, answer = limitFiles.has(resolve(file.fileName)));
+  return answer;
+}
+
 /** The dotted path of a property declared in a limits file, or null for anything else. */
 function jsonPath(declaration: ts.Declaration): string[] | null {
   const file = declaration.getSourceFile();
-  if (!limitFiles.has(resolve(file.fileName))) return null;
+  if (!isLimitFile(file)) return null;
   const path: string[] = [];
   let node: ts.Node | undefined = declaration;
   while (node && !ts.isSourceFile(node)) {
@@ -130,7 +139,7 @@ function objectPaths(checker: ts.TypeChecker, node: ts.Node): string[][] {
   const out: string[][] = [];
   for (const each of types) {
     for (const declaration of each.getSymbol()?.declarations ?? []) {
-      if (!limitFiles.has(resolve(declaration.getSourceFile().fileName))) continue;
+      if (!isLimitFile(declaration.getSourceFile())) continue;
       if (!ts.isObjectLiteralExpression(declaration)) continue;
       // The root object, a named member, or (inside an array, read whole already) nothing.
       if (ts.isExpressionStatement(declaration.parent) || ts.isSourceFile(declaration.parent)) out.push([]);
@@ -224,11 +233,16 @@ function castAliasMembers(checker: ts.TypeChecker, name: ts.Identifier): string[
  * to keep each of these objects whole, so nothing a cast promises can be missing.
  */
 export function browserCastsIn(files: string[], base: string): { path: string; at: string }[] {
-  const program = ts.createProgram(files, {
+  const options: ts.CompilerOptions = {
     allowJs: true, checkJs: false, resolveJsonModule: true, esModuleInterop: true, noEmit: true, skipLibCheck: true,
     module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022,
     jsx: ts.JsxEmit.ReactJSX, types: ["node"],
-  });
+  };
+  // This tree is half comments, and in a TypeScript file a JSDoc comment types nothing. A
+  // JavaScript file's are read whatever this says, because there they do.
+  const host = ts.createCompilerHost(options);
+  host.jsDocParsingMode = ts.JSDocParsingMode.ParseNone;
+  const program = ts.createProgram(files, options, host);
   const checker = program.getTypeChecker();
   const browser = join(shared, "limits.browser.json");
   const out: { path: string; at: string }[] = [];
@@ -239,8 +253,12 @@ export function browserCastsIn(files: string[], base: string): { path: string; a
       if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
         let inner: ts.Expression = node.expression;
         while (ts.isParenthesizedExpression(inner) || ts.isNonNullExpression(inner)) inner = inner.expression;
-        const type = checker.getTypeAtLocation(inner);
-        for (const each of type.isUnion() ? type.types : [type]) {
+        // `[...] as const` and `{...} as Shape`: a value written out here is declared here, not in
+        // the limits, and typing every such table in the tree was most of this walk.
+        const written = ts.isObjectLiteralExpression(inner) || ts.isArrayLiteralExpression(inner) || ts.isLiteralExpression(inner) || ts.isTemplateExpression(inner)
+          || ts.isArrowFunction(inner) || ts.isFunctionExpression(inner);
+        const type = written ? undefined : checker.getTypeAtLocation(inner);
+        for (const each of !type ? [] : type.isUnion() ? type.types : [type]) {
           for (const declaration of each.getSymbol()?.declarations ?? []) {
             if (resolve(declaration.getSourceFile().fileName) !== browser || !ts.isObjectLiteralExpression(declaration)) continue;
             const owner = ts.isPropertyAssignment(declaration.parent) ? jsonPath(declaration.parent)?.join(".") : "";
@@ -263,6 +281,34 @@ export function browserCastsIn(files: string[], base: string): { path: string; a
     visit(file);
   }
   return out;
+}
+
+/**
+ * Whether a file could hold a value typed from a limits file: it names one in an import, or
+ * imports a file that does, however far down. Asking the checker about every expression is
+ * nearly all this costs, and more than half of what the mirror exports (the kit, the SDK's
+ * examples) cannot reach limits at all. A type can also arrive without an import, through a
+ * global declaration or a script file, so when one of those can reach limits every file is walked.
+ */
+function canReachLimits(program: ts.Program, checker: ts.TypeChecker): (file: ts.SourceFile) => boolean {
+  const importers = new Map<ts.SourceFile, ts.SourceFile[]>();
+  const ambient: ts.SourceFile[] = [];
+  for (const file of program.getSourceFiles()) {
+    const add = (target: ts.SourceFile | undefined) => { if (target) importers.set(target, [...(importers.get(target) ?? []), file]); };
+    const visit = (node: ts.Node): void => {
+      // Import and export statements, import(), require() and import types: any string naming a module.
+      if (ts.isStringLiteralLike(node)) add(checker.getSymbolAtLocation(node)?.declarations?.find(ts.isSourceFile));
+      if (ts.isModuleDeclaration(node) && (node.flags & ts.NodeFlags.GlobalAugmentation || ts.isStringLiteral(node.name))) ambient.push(file);
+      ts.forEachChild(node, visit);
+    };
+    if (!program.isSourceFileFromExternalLibrary(file) && !program.isSourceFileDefaultLibrary(file)) {
+      if (!ts.isExternalModule(file) && !file.fileName.endsWith(".json")) ambient.push(file);
+      visit(file);
+    }
+  }
+  const reached = new Set(program.getSourceFiles().filter(isLimitFile));
+  for (const file of reached) for (const importer of importers.get(file) ?? []) reached.add(importer);
+  return ambient.some(file => reached.has(file)) ? () => true : file => reached.has(file);
 }
 
 export interface LimitReads { paths: string[]; files: string[]; where: Map<string, string> }
@@ -290,21 +336,30 @@ export async function readsIn(files: string[], base: string): Promise<LimitReads
   const indexedUses = new Map<IndexedRead, number>();
   const read = new Set<string>();
   const where = new Map<string, string>();
-  let at = "";
+  // The line is worked out only when a read is found: naming one for every node in every bundled
+  // file cost more than finding the reads.
+  let walked: ts.Node | undefined;
+  const at = () => {
+    if (!walked) return "";
+    const file = walked.getSourceFile();
+    return `${relative(base, file.fileName)}:${file.getLineAndCharacterOfPosition(walked.getStart(file)).line + 1}`;
+  };
   const add = (path: string[]) => {
-    if (path.some(segment => segment.includes("."))) throw new Error(`${at} reads ${JSON.stringify(path)}, whose key holds a dot, which a dotted allowlist path cannot name.`);
+    if (path.some(segment => segment.includes("."))) throw new Error(`${at()} reads ${JSON.stringify(path)}, whose key holds a dot, which a dotted allowlist path cannot name.`);
     const key = path.join(".");
     read.add(key);
-    if (!where.has(key)) where.set(key, at);
-    if (process.env.LIMITS_READS_TRACE) console.error(`${key}\t${at}`);
+    if (!where.has(key)) where.set(key, at());
+    if (process.env.LIMITS_READS_TRACE) console.error(`${key}\t${at()}`);
   };
 
+  const reaches = canReachLimits(program, checker);
   for (const fileName of files) {
     const file = program.getSourceFile(fileName);
     if (!file) throw new Error(`TypeScript could not load ${fileName}, which esbuild bundles; the read list would be incomplete.`);
+    if (!reaches(file)) continue;
     const visit = (node: ts.Node): void => {
       if (inTypePosition(node)) return;
-      at = `${relative(base, fileName)}:${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1}`;
+      walked = node;
       if (ts.isPropertyAccessExpression(node) || (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression))) {
         for (const path of symbolPaths(checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression))) add(path);
       } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) && !node.dotDotDotToken) {
@@ -357,13 +412,12 @@ export async function readsIn(files: string[], base: string): Promise<LimitReads
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { paths } = await limitReads();
+  const { paths, where } = await limitReads();
   if (process.argv.includes("--write")) {
     const current = JSON.parse(await readFile(allowlistFile, "utf8").catch(() => "{}"));
     await writeFile(allowlistFile, JSON.stringify({ _comment: current._comment ?? "", paths }, null, 2) + "\n");
     console.log(`Wrote ${paths.length} paths to ${allowlistFile}.`);
   } else {
-    const { where } = await limitReads();
     console.log(paths.map(path => `${path}\t${where.get(path)}`).join("\n"));
   }
 }

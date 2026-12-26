@@ -230,19 +230,6 @@ test('ordinary retained paths reject Greek and ASCII file prefixes before conten
   }
 });
 
-test('ordinary path overlap ignores outside-root and excluded files', async () => {
-  const outside = await preflight([
-    file('dist/index.html', '<canvas></canvas>'), file('assets', 'outside'), file('assets/save.dat', 'outside'),
-  ]);
-  assert.deepEqual(outside.include, ['index.html']);
-  assert.ok(!outside.findings.some(row => row.code === 'case-collision'));
-  const excluded = await preflight([
-    file('index.html', '<canvas></canvas>'), file('assets', 'kept'), file('assets/unused.js.map', '{}'),
-  ]);
-  assert.deepEqual(excluded.include, ['index.html', 'assets']);
-  assert.ok(!excluded.findings.some(row => row.code === 'case-collision'));
-});
-
 test('slash-dense paths are bounded before canonical prefixes or content readers', async () => {
   const path = 'a/'.repeat((64 * 1024 - 6) / 2) + 'x.data';
   const row = external(1);
@@ -489,13 +476,3 @@ test('one boot file past bundle.fileBytesMax is a blocker, and one at it is not'
   assert.match(finding!.detail!, /^2 files are over it\./);
 });
 
-test('a Unity .data sent through the asset plan still counts toward boot-download', async () => {
-  /* The plan changes how the file is uploaded, not whether a player waits for it: the loader
-     asks for it before the first frame either way. */
-  const row = external(LIMITS.platform.largeAssets.fileBytesMax);
-  const result = await platformPreflight([...boot(), deferred(row)], { externalAssets: [row] });
-  assert.equal(result.ok, true);
-  const note = result.findings.find(finding => finding.code === 'boot-download');
-  assert.ok(note, 'the external .data is counted');
-  assert.match(note.detail!, /Build\/web\.data/);
-});

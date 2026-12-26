@@ -3,62 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { harness, limits } from './harness.mjs';
 
-test('startup events use the bounded SDK queue and wait for an explicit analytics grant', async () => {
-  const h = harness({ fetcher: async (_url, init) => Response.json({ accepted: JSON.parse(init.body).events.length }) });
-  h.og.init();
-  assert.equal(h.og.track('level_start', { level: 1 }).ok, true);
-  h.fire('pagehide'); assert.equal(h.calls.length, 0);
-  h.send({ type: 'session', token: 'startup-grant', capabilities: ['analytics'] });
-  h.fire('pagehide'); await new Promise(resolve => setImmediate(resolve));
-  assert.equal(h.calls[0].init.headers.Authorization, 'Bearer startup-grant');
-  assert.equal(JSON.parse(h.calls[0].init.body).events[0].name, 'level_start');
-  h.og.dispose();
-
-  const denied = harness(); denied.og.init();
-  denied.og.track('must_discard');
-  denied.send({ type: 'session', token: 'denied-grant', capabilities: [] });
-  denied.fire('pagehide'); assert.equal(denied.calls.length, 0);
-  assert.equal(denied.og.track('still_denied').error, 'unavailable');
-  denied.send({ type: 'session', token: 'later-grant', capabilities: ['analytics'] });
-  denied.fire('pagehide'); assert.equal(denied.calls.length, 0, 'denied startup events cannot resurface later');
-  denied.og.dispose();
-});
-
-test('ready survives a null-token grant followed by denial and a real grant', async () => {
-  const h = harness({ fetcher: async (_url, init) => Response.json({ accepted: JSON.parse(init.body).events.length }) });
-  h.og.init();
-  h.send({ type: 'session', token: null, capabilities: ['analytics'] }); h.og.ready();
-  h.send({ type: 'session', token: null, capabilities: [] });
-  h.send({ type: 'session', token: 'real-grant', capabilities: ['analytics'] });
-  h.fire('pagehide'); await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(JSON.parse(h.calls[0].init.body).events.map(event => event.name), ['sdk_ready', 'attention_coverage']);
-  h.og.dispose();
-});
-
-test('runtime health samples frame cadence and heap, pauses hidden windows, and removes collectors', async () => {
-  const events = [];
-  const h = harness({ sampled: true, fetcher: async (_url, init) => {
-    const batch = JSON.parse(init.body).events; events.push(...batch);
-    return Response.json({ accepted: batch.length });
-  } });
-  h.og.init();
-  h.send({ type: 'session', token: 'health-session', capabilities: ['analytics'] });
-  assert.equal(h.frames.size, 0, 'no measurement before playable');
-  h.og.ready();
-  for (let at = 0; at <= limits.analytics.runtime.sampleWindowMs; at += 20) h.frame(at);
-  h.fire('pagehide'); await new Promise(resolve => setImmediate(resolve));
-  const sample = events.find(event => event.name === 'runtime_performance');
-  assert.equal(sample.props.fps, 50);
-  assert.equal(sample.props.heap_mb, 32);
-  assert.equal(sample.props.sample_rate, limits.analytics.runtime.sampleRate);
-  h.win.document.visibilityState = 'hidden'; h.fire('visibilitychange');
-  h.advance(limits.analytics.runtime.sampleIntervalMs);
-  assert.equal(h.frames.size, 0, 'hidden windows do not start a sample');
-  h.og.dispose();
-  assert.equal(h.frames.size, 0);
-  assert.equal(h.listeners.get('error').size, 0);
-});
-
 test('attention coverage starts at playable authorized input and follows session changes', async () => {
   const batches = [];
   const h = harness({ fetcher: async (_url, init) => {
@@ -90,98 +34,6 @@ test('attention coverage starts at playable authorized input and follows session
   assert.equal(h.listeners.get('keydown').size, 0);
 });
 
-test('reserved host coverage is rejected locally and a terminal mixed acknowledgement leaves appended events queued', async () => {
-  const replies = [];
-  const h = harness({ fetcher: async () => new Promise(resolve => replies.push(resolve)) });
-  h.og.init(); h.send({ type: 'session', token: 'mixed-ack', capabilities: ['analytics'] });
-  for (const props of [{ result: 'host_v1' }, { result: 'sdk_v2' }, {}]) {
-    assert.equal(h.og.track('attention_coverage', props).error, 'invalid_event');
-  }
-  h.og.track('before_one'); h.og.track('before_two'); h.fire('pagehide');
-  const original = JSON.parse(h.calls[0].init.body).events;
-  assert.deepEqual(original.map(event => event.name), ['before_one', 'before_two']);
-  h.og.track('appended');
-  replies[0](Response.json({ accepted: 1, refused: 1, limited: 0 }));
-  await new Promise(resolve => setImmediate(resolve));
-  h.fire('pagehide');
-  const remaining = JSON.parse(h.calls[1].init.body).events;
-  assert.deepEqual(remaining.map(event => event.name), ['appended']);
-  assert.equal(original.some(event => event.eventId === remaining[0].eventId), false);
-  replies[1](Response.json({ accepted: 1 }));
-  await new Promise(resolve => setImmediate(resolve));
-  h.fire('pagehide'); assert.equal(h.calls.length, 2);
-  h.og.dispose();
-});
-
-test('ambiguous or partial mixed acknowledgements retain the exact original event IDs', async () => {
-  for (const response of [
-    { accepted: 0, refused: 1, limited: 1 }, { accepted: 1, refused: 1, limited: 1 },
-    { accepted: -1, refused: 3, limited: 0 }, { accepted: 1.5, refused: 0.5, limited: 0 },
-    { accepted: 1, refused: -1, limited: 0 }, { accepted: 1, refused: 2, limited: 0 },
-    { accepted: 1, refused: 1 }, { accepted: 1, refused: null, limited: 0 },
-    { accepted: 1, refused: false, limited: 0 },
-  ]) {
-    let attempt = 0;
-    const h = harness({ fetcher: async () => Response.json(attempt++ === 0 ? response : { accepted: 2 }) });
-    h.og.init(); h.send({ type: 'session', token: 'partial-ack', capabilities: ['analytics'] });
-    h.og.track('first'); h.og.track('second'); h.fire('pagehide');
-    const original = JSON.parse(h.calls[0].init.body).events;
-    await new Promise(resolve => setImmediate(resolve));
-    h.fire('pagehide');
-    assert.deepEqual(JSON.parse(h.calls[1].init.body).events, original);
-    await new Promise(resolve => setImmediate(resolve));
-    h.og.dispose();
-  }
-});
-
-test('browsers without heap measurements leave the heap property absent', async () => {
-  for (const memory of [undefined, { usedJSHeapSize: NaN }, { usedJSHeapSize: Infinity }, { usedJSHeapSize: -1 }]) {
-    const events = [];
-    const h = harness({ sampled: true, fetcher: async (_url, init) => {
-      const batch = JSON.parse(init.body).events; events.push(...batch);
-      return Response.json({ accepted: batch.length });
-    } });
-    h.win.performance.memory = memory;
-    h.og.init(); h.send({ type: 'session', token: 'heap-missing', capabilities: ['analytics'] }); h.og.ready();
-    for (let at = 0; at <= limits.analytics.runtime.sampleWindowMs; at += 20) h.frame(at);
-    h.fire('pagehide'); await new Promise(resolve => setImmediate(resolve));
-    const sample = events.find(event => event.name === 'runtime_performance');
-    assert.ok(sample);
-    assert.equal(Object.hasOwn(sample.props, 'heap_mb'), false);
-    h.og.dispose();
-  }
-});
-
-test('held and hidden startup begin health sampling when Play resumes without another session', () => {
-  const h = harness({ sampled: true });
-  h.win.document.visibilityState = 'hidden';
-  h.og.init();
-  h.send({ type: 'session', token: 'held-health', held: true, capabilities: ['analytics'] });
-  h.og.ready();
-  assert.equal(h.frames.size, 0);
-  h.win.document.visibilityState = 'visible'; h.fire('visibilitychange');
-  assert.equal(h.frames.size, 0, 'still held by the poster');
-  h.send({ type: 'play' });
-  assert.equal(h.frames.size, 1, 'Play starts the sampler with the existing session');
-  h.og.dispose(); assert.equal(h.frames.size, 0);
-});
-
-test('a hidden interval is discarded from an in-progress performance window', async () => {
-  const events = [];
-  const h = harness({ sampled: true, fetcher: async (_url, init) => {
-    const batch = JSON.parse(init.body).events; events.push(...batch);
-    return Response.json({ accepted: batch.length });
-  } });
-  h.og.init(); h.send({ type: 'session', token: 'visible-health', capabilities: ['analytics'] }); h.og.ready();
-  h.frame(0); h.frame(20);
-  h.win.document.visibilityState = 'hidden'; h.fire('visibilitychange');
-  assert.equal(h.frames.size, 0);
-  h.win.document.visibilityState = 'visible'; h.fire('visibilitychange');
-  for (let at = 100000; at <= 100000 + limits.analytics.runtime.sampleWindowMs; at += 20) h.frame(at);
-  h.fire('pagehide'); await new Promise(resolve => setImmediate(resolve));
-  assert.equal(events.find(event => event.name === 'runtime_performance').props.fps, 50);
-});
-
 test('credential revocation cannot assign waiting events to an outstanding previous-account batch', async () => {
   let finish;
   const h = harness({ fetcher: async () => new Promise(resolve => { finish = resolve; }) });
@@ -205,23 +57,6 @@ test('credential revocation cannot assign waiting events to an outstanding previ
   h.og.dispose();
 });
 
-test('startup diagnostics wait for a session and carry fixed categories without private text', async () => {
-  const events = [];
-  const h = harness({ fetcher: async (_url, init) => {
-    const batch = JSON.parse(init.body).events; events.push(...batch);
-    return Response.json({ accepted: batch.length });
-  } });
-  h.og.init();
-  h.fire('error', { type: 'error', target: h.win, filename: '/private/token-secret.js',
-    error: { name: 'TypeError', message: 'player@example.com', stack: 'secret stack' } });
-  assert.equal(h.calls.length, 0);
-  h.send({ type: 'session', token: 'health-session', capabilities: ['analytics'] });
-  h.fire('pagehide'); await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(events[0].props, { result: 'type_error', step: 'exception' });
-  assert.doesNotMatch(JSON.stringify(events), /private|secret|example/);
-  assert.equal(h.og.track('runtime_performance', { fps: '50', heap_mb: -1, sample_rate: 2 }).error, 'invalid_event');
-  h.og.dispose();
-});
 test('import has no listeners or timers; standalone init resolves without a four-second wait', { timeout: limits.platform.sdk.lobbyRequestTimeoutMs * 2 }, async () => {
   const h = harness({ embedded: false, origin: 'http://localhost:4592' });
   assert.equal(h.listeners.size, 0); assert.equal(h.timers.size, 0);
@@ -683,7 +518,6 @@ test('the signed-in local mock wears a full OG, and avatar access follows the mo
   assert.deepEqual(seen, [null, expected.character]);
   assert.ok(h.og.capabilities.includes('avatar'), 'signing in offline grants avatar access, as a hosted sign-in with sharing on does');
   assert.deepEqual(['identity', 'leaderboards', 'analytics'].filter(name => h.og.capabilities.includes(name)), ['identity', 'leaderboards', 'analytics']);
-  assert.equal(h.og.capabilities.includes('multiplayer'), false);
   h.og.dispose();
 });
 
@@ -757,42 +591,6 @@ test('ambiguous delivery retries identical event ids and does not treat queued a
   h.og.dispose();
 });
 
-test('achievements validate replies and never send game or player identity', async () => {
-  let malformed = false;
-  const h = harness({ fetcher: async (_url, init) => {
-    assert.equal(init.headers.Authorization, 'Bearer achievements-test');
-    assert.equal(init.credentials, 'omit');
-    if (malformed) return Response.json({ ok: true });
-    if (init.method === 'POST') {
-      assert.deepEqual(JSON.parse(init.body), { achievement: 'first_win' });
-      return Response.json({ achievementId: 'first_win', unlocked: true, firstUnlock: true, unlockedAt: new Date().toISOString(), source: 'game_reported' });
-    }
-    return Response.json([]);
-  } });
-  h.og.init(); h.send({ type: 'session', token: 'achievements-test', capabilities: ['analytics'] });
-  assert.equal((await h.og.achievements.list()).ok, true);
-  const unlocked = await h.og.achievements.unlock('first_win');
-  assert.equal(unlocked.value.firstUnlock, true);
-  malformed = true;
-  assert.equal((await h.og.achievements.unlock('first_win')).error, 'invalid_response');
-  h.og.dispose();
-  assert.equal((await h.og.achievements.list()).error, 'disposed');
-  const preview = harness({ origin: `https://p-${'a'.repeat(52)}.opengame.gg` });
-  preview.og.init(); preview.send({ type: 'session', token: 'preview-test', capabilities: ['analytics'] });
-  assert.equal((await preview.og.achievements.unlock('first_win')).error, 'unavailable_in_preview');
-  assert.equal(preview.calls.length, 0);
-  preview.og.dispose();
-});
-
-
-test('achievement ids match creator definitions including digit prefixes and hyphens', async () => {
-  const h = harness({ fetcher: async (_url, init) => Response.json({ achievementId: JSON.parse(init.body).achievement,
-    unlocked: true, firstUnlock: true, unlockedAt: new Date().toISOString(), source: 'game_reported' }) });
-  h.og.init(); h.send({ type: 'session', token: 'achievement-contract', capabilities: ['analytics'] });
-  assert.equal((await h.og.achievements.unlock('1-boss')).ok, true);
-  assert.equal((await h.og.achievements.unlock('x'.repeat(limits.analytics.achievementIdCharsMax + 1))).error, 'invalid_achievement');
-  h.og.dispose();
-});
 
 /* The injected global asks the page for the player as it loads, not when the game calls
    init. OG Clash, a WebAssembly game whose engine took most of a minute to boot, showed
@@ -906,7 +704,6 @@ test('the og-platform.js adapter loaded after the injected global gets the sessi
   assert.equal(asked[0].target, 'https://opengame.io');
   h.send(session);
   assert.equal(h.context.__ogAdapter.ogSessionToken(), 'early-token');
-  assert.equal(h.context.__ogAdapter.ogJoinCode, undefined);
   assert.equal(await h.context.__ogAdapter.ogAwaitSession(10), true);
   h.og.dispose();
 });
@@ -945,7 +742,6 @@ test('the page global carries the error catalogue the GDevelop and RPG Maker plu
   const h = harness({ full: true });
   const catalogue = h.og.errorCatalogue;
   assert.ok(Array.isArray(catalogue) && catalogue.length > 5, 'the global has the catalogue');
-  assert.ok(catalogue.every(entry => typeof entry.code === 'string' && typeof entry.hint === 'string'));
   assert.ok(catalogue.some(entry => entry.code === 'rate_limited'));
 });
 

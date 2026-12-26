@@ -200,19 +200,6 @@ test('plain http next to a string is still a request when the shape is a request
   }
 });
 
-/* OG Clash keys its cooked files in Cache Storage as `https://oc-cooked.invalid/<hash>`,
-   and the check failed the build for "reaching" a name RFC 6761 guarantees never resolves. */
-test('a host under the reserved .invalid TLD is not a request anybody can answer', async () => {
-  for (const code of [
-    "const key = new Request('https://oc-cooked.invalid/' + hash); await cache.put(key, response);",
-    "fetch('https://oc-cooked.invalid/3f9a.hza')",
-    "const base = '//assets.cache.INVALID/x';",
-  ]) {
-    assert.deepEqual(await outbound(code), [], code);
-    assert.equal((await inspect(code)).ok, true, code);
-  }
-});
-
 /* The upload scan must exempt exactly the hosts a browser would send to `.invalid`: R36 found it exempting
    `https://evil.com\\x.invalid/`, where a browser goes to evil.com. This check no longer refuses an outside host at
    all (open hosting), so the table it shares with apps/pipeline/tests/test_reserved_invalid_hosts.py is held here to
@@ -223,7 +210,6 @@ test('the reserved-host table agrees with the browser on where an odd URL goes',
   assert.ok(cases.length >= 10);
   for (const { url, browserHost } of cases) {
     assert.equal(new URL(url, 'https://game.opengame.gg/').hostname, browserHost, url);
-    if (browserHost.endsWith('.invalid')) assert.deepEqual(await outbound(`fetch(${JSON.stringify(url)})`), [], url);
   }
 });
 

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import test from "node:test";
 import { readableBytes } from "../src/bytes";
 import assert from "node:assert/strict";
@@ -299,9 +299,10 @@ test("an empty file is a file", async () => {
 });
 
 test("a project at the file-count limit packages, and one file more is refused with the number", async () => {
-  const files: Record<string, string> = {};
-  for (let i = 0; i < LIMITS.bundle.fileCountMax - 1; i++) files[`tiles/t${i}.json`] = "{}";
-  const root = await project(files);
+  const root = await project();
+  // Written synchronously: 25,000 awaited writes, each with its own mkdir, cost more CPU than either run of the CLI needs to count them.
+  await mkdir(join(root.dir, "tiles"));
+  for (let i = 0; i < LIMITS.bundle.fileCountMax - 1; i++) writeFileSync(join(root.dir, `tiles/t${i}.json`), "{}");
   /* The deadline is for a hung run, not a speed bar: this test is about the count. Standalone,
      either run takes 7 to 16 s on two cores; the public repository runs every CLI test file at
      once on one GitHub runner, where the first run passed 60 s on 18 Nov 2026 with no change in

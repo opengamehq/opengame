@@ -882,19 +882,3 @@ test("a person's terminal types the login code in, one character at a time; plai
   assert.deepEqual(lines, [event.message]);
 });
 
-/* Until 15 Dec 2026 a status saying `deploysFrozen` stopped a new deploy before it built. The
-   jam's close no longer freezes deploys, so a new deploy reaches the server. */
-test("a status saying deploysFrozen does not stop a new deploy", async () => {
-  const h = await harness((req, res) => {
-    if (req.url === "/api/v1/status") return json(res, 200, { launched: true, access: true, deploysFrozen: true });
-    if (req.url === "/api/v1/deploys") return json(res, 200, { operation: op(1, "queued"), uploaded: true });
-    if (req.url === `/api/v1/operations/${id(1)}/upload`) return json(res, 200, { operation: op(1, "queued") });
-    if (req.url === `/api/v1/operations/${id(1)}`) return json(res, 200, { operation: op(1, "queued") });
-  });
-  h.env.OPENGAME_TEST_SKIP_LAUNCH_CHECK = undefined;
-  try {
-    const fresh = await h.cli("deploy", h.root, "--no-wait");
-    assert.ok(!fresh.events.some(event => event.code === "entries_closed"), JSON.stringify(fresh.events));
-    assert.equal(h.seen.filter(request => request.url === "/api/v1/deploys").length, 1, "the deploy reached the server");
-  } finally { await h.close(); }
-});

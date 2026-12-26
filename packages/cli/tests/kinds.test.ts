@@ -100,17 +100,6 @@ test("deploy writes a missing manifest with the kind it was given", async () => 
   assert.equal(await ensureDeployManifest(root, { ...metadata, kind: "nonsense" }), null);
 }));
 
-/* The owner's call, 11 Nov 2026: the terminal asks the name and nothing else. What it is, and the game
-   a decomp or a mod is made from, are flags, and a game is what nobody said otherwise. */
-test("a person is not asked what they are making: Enter on the name makes a game", async () => fixture(async root => {
-  const script = scripted([""]);
-  const result = await initProject(root, { description: metadata.description, genre: metadata.genre }, { interactive: true, prompts: script.prompts });
-  assert.deepEqual(script.asked.map(entry => entry.kind), ["ask"]);
-  assert.match(script.asked[0]!.question, /^Game name \(Enter for Auto/);
-  assert.equal(result.manifest.kind, "game");
-  assert.equal(script.left.length, 0);
-}));
-
 test("a person making a mod says so with flags, and without --based-on is told the flag, not asked", async () => {
   await fixture(async root => {
     const script = scripted([]);

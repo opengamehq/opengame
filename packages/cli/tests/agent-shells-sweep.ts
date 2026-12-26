@@ -116,7 +116,7 @@ export function routes(origin: () => string) {
   };
 }
 
-export async function sweep(mode: "json" | "plain", extraEnv: Record<string, string> = {}, tty = false) {
+export async function sweep(mode: "json" | "plain", extraEnv: Record<string, string> = {}, tty = false, only: readonly string[] = Object.keys(RUNS)) {
   let origin = "";
   const api = await fakeApi(routes(() => origin));
   origin = api.origin;
@@ -124,8 +124,8 @@ export async function sweep(mode: "json" | "plain", extraEnv: Record<string, str
   const config = await tempDir("og-shell-config-");
   const failures: string[] = [];
   try {
-    for (const [command, runs] of Object.entries(RUNS)) {
-      for (const template of runs) {
+    for (const command of only) {
+      for (const template of RUNS[command]!) {
         const fresh = await tempDir("og-shell-fresh-");
         await writeFile(join(fresh.dir, "index.html"), "<!doctype html><title>Night shift</title>");
         const args = template.map(arg => arg === "{root}" ? root.dir : arg === "{fresh}" ? fresh.dir : arg);

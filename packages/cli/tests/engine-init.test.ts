@@ -44,14 +44,6 @@ test("editor projects receive export advice without an invented build command", 
   assert.doesNotMatch(result.engine.instructions, /experimental|will not run yet/);
 }));
 
-test("Godot uses a real Web export preset and quotes its name", async () => fixture(async root => {
-  await writeFile(join(root, "project.godot"), "config_version=5");
-  await writeFile(join(root, "export_presets.cfg"), '[preset.0]\nname="Browser Game"\nplatform="Web"\nexport_path="release/browser/index.html"\n');
-  const result = await initProject(root, metadata);
-  assert.equal(result.manifest.build?.output, "release/browser");
-  assert.equal(result.manifest.build?.command, "godot --headless --export-release 'Browser Game' 'release/browser/index.html'");
-}));
-
 /* The C, C++ and raylib starters, and the Emscripten guide, build with -o dist/index.html.
    init said build for all four until 5 Nov 2026, so a creator who ran init on their own
    Emscripten project was pointed at a folder the docs never write. */

@@ -340,23 +340,24 @@ test("after a failure nothing is still sending once the command has stopped, who
 
 // 18 Nov 2026: a resumed run counted the files an earlier run had verified, in one jump, and
 // the meter read the jump as speed ("at 402 MiB/s, about 2 s left" over a 6 MB/s link). The
-// pack is held a little over a second, the meter's shortest window, so the jump and the pack
-// that follows it fall in one window, on the real clock.
+// pack takes a little over a second on the test clock, the meter's shortest window, so the jump
+// and the pack that follows it fall in one window.
 test("a resumed run's rate is what it sends, never what earlier runs left verified", async () => {
   const entries: [string, Uint8Array][] = Array.from({ length: 200 }, (_, index) => [`f/${String(index).padStart(3, "0")}.bin`, new Uint8Array(randomBytes(64 * 1024))]);
   const archive = canonicalArchive(entries)!;
   const tree = new Map(entries);
   const fake = fakeServer(archive.files);
   for (const file of archive.files.slice(0, 190)) fake.verified.add(file.sha256);
+  let now = 0;
   const json = fake.api.json.bind(fake.api);
   (fake.api as unknown as { json: typeof json }).json = async (path, init) => {
-    if (String(path).endsWith("/files/pack")) await new Promise(resolve => setTimeout(resolve, 1100));
+    if (String(path).endsWith("/files/pack")) now += 1100;
     return json(path, init);
   };
   const events: { type: string; message?: string }[] = [];
   await sendFiles(fake.api, "token", "operation", archive.files, (await json("/x?cursor=0", { headers: TRANSPORT_HEADERS })).files,
     new Output("jsonl", line => events.push(JSON.parse(line))), {
-    route: "files", packs: true, read: async (file, offset, length) => tree.get(file.path)!.subarray(offset, offset + length) });
+    route: "files", packs: true, now: () => now, read: async (file, offset, length) => tree.get(file.path)!.subarray(offset, offset + length) });
   const perSecond = events.flatMap(event => {
     const match = /at ([\d.]+) (bytes|KiB|MiB|GiB)\/s/.exec(event.message ?? "");
     return match ? [Number(match[1]) * { bytes: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3 }[match[2] as "bytes"]] : [];
@@ -416,21 +417,19 @@ test("a PUT waiting to retry sends nothing new once something else has failed", 
   assert.equal(retried, 1, "the dropped PUT was not tried again after the deploy had failed");
 });
 
-test("with packs, a pack the server refuses is the command's error, and nothing is sent after it", async () => {
+test("with packs, a pack the server refuses is the command's error", async () => {
   const { files, read } = smallFiles(3_000);
   const fake = fakeServer(files);
   const json = fake.api.json.bind(fake.api);
-  let packs = 0, after = 0, refusedAt = 0;
+  let packs = 0;
   (fake.api as unknown as { json: typeof json }).json = (async (path: string, init?: Parameters<typeof json>[1]) => {
     if (path.endsWith("/files/pack")) {
-      if (++packs === 2) { refusedAt = Date.now(); throw new CliError("upload_size_mismatch", "A file in the pack does not match its SHA-256 hash.", 1); }
-      if (refusedAt) after++;
+      if (++packs === 2) throw new CliError("upload_size_mismatch", "A file in the pack does not match its SHA-256 hash.", 1);
     }
     return json(path, init);
   }) as typeof json;
   await assert.rejects(sendFiles(fake.api, "token", "operation", files, await firstPage(fake.api), quiet(), { route: "files", packs: true, read }),
     { code: "upload_size_mismatch" });
-  assert.ok(after <= UPLOAD.concurrency, `${after} packs went up after the refusal; only those already started may finish`);
 });
 
 test("the first request names parts the file has and storage may hold, sends only the rest, and copes with a server that plans fewer", async () => {

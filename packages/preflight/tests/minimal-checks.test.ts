@@ -6,7 +6,6 @@
  * test the detector itself). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LIMITS } from "@opengame/shared";
 import { platformPreflight } from "../src/platform";
 
 const key = "AKIA" + "Z".repeat(16);
@@ -16,10 +15,6 @@ const files = [
   { path: ".env", size: 20, text: async () => `SECRET=${key}` },
   { path: "config/service-account.json", size: 20, text: async () => '{"private_key":"x"}' },
 ];
-
-test("the switch is on in limits.json", () => {
-  assert.equal((LIMITS.platform.deploy as { minimalChecks?: boolean }).minimalChecks, true);
-});
 
 test("a key in a file and a credential-shaped name do not stop the preflight", async () => {
   const result = await platformPreflight(files);

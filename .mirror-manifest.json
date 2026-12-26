@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "70c8e6b9b0e39ab4d66340465bed3c222e02292d"
+    "commit": "83e396f11c76fffd158d1bec034072b723b7041d"
   },
-  "digest": "d332189486ef81e915dbfd745a532ce02bee35ade894dd2db12b2e633b594b9f",
+  "digest": "9234fbc947469f22b08278d3e9437f8e82adfc4b4ae3a0a56cef7c210baf3f0b",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -730,14 +730,14 @@
     },
     {
       "path": "packages/cli/tests/agent-shells-agents-1.test.ts",
-      "bytes": 559,
-      "sha256": "3c8cca2ee17bd34cf38695631d2ba03e330ffa8004e51d28613b2c8aa48fe3cf",
+      "bytes": 1221,
+      "sha256": "f82e8df012a5b7c41ae4d7b847d30cf233afd04a8324a7810ed00fbddc3f84b4",
       "executable": false
     },
     {
       "path": "packages/cli/tests/agent-shells-agents-2.test.ts",
-      "bytes": 722,
-      "sha256": "70152c2b409f0d9e08b7fed3ecee26adab795035bed813099c5f0859b8e3e44b",
+      "bytes": 579,
+      "sha256": "ce0679d41f92cd257d4a04dc840ac19bf4494090691d4748541f33d5aaa72c77",
       "executable": false
     },
     {
@@ -748,8 +748,8 @@
     },
     {
       "path": "packages/cli/tests/agent-shells-sweep.ts",
-      "bytes": 12461,
-      "sha256": "1e6c5f8deeb174a44a8b58ad2b7a71e539e3187c359a24992819b2c6517a89d8",
+      "bytes": 12492,
+      "sha256": "c92071cb5381b77574e96aa48bc6a44d22e7d39c05f9935c5e394d61230f160f",
       "executable": false
     },
     {
@@ -766,8 +766,8 @@
     },
     {
       "path": "packages/cli/tests/agent-shells.test.ts",
-      "bytes": 9983,
-      "sha256": "813afa024821f357233c6886887d1fd6e6f1a86bfe31252d6ed9a12732c2d2c0",
+      "bytes": 9864,
+      "sha256": "bd699dfbe6418e999c9ce8080c73c76a62829c93b39afe3325166a6c5424d150",
       "executable": false
     },
     {
@@ -850,8 +850,8 @@
     },
     {
       "path": "packages/cli/tests/deploy.test.ts",
-      "bytes": 57397,
-      "sha256": "efb4531150cade4d07db5f4b25894f3f857cfbce4f3a612c9303922468834dc4",
+      "bytes": 57299,
+      "sha256": "66442dcff4c37e4ac95cc45b4272a1cc0b3342a4a04c645745035dc53da8f9b4",
       "executable": false
     },
     {
@@ -862,8 +862,8 @@
     },
     {
       "path": "packages/cli/tests/dev.test.ts",
-      "bytes": 36758,
-      "sha256": "e98d8fc07c8f2dfc24b749e005f708e455d888b60aac67cff4b2bb838759530a",
+      "bytes": 37027,
+      "sha256": "42c4a3752618afcfde98d612c22548148a1993c3a2d3ef5590122ed930f6b5d6",
       "executable": false
     },
     {
@@ -874,20 +874,20 @@
     },
     {
       "path": "packages/cli/tests/engine-init.test.ts",
-      "bytes": 37824,
-      "sha256": "cc741248c98b71e11c28751b99ae028e1827298b9ec0c017179ed0fb76281251",
+      "bytes": 37255,
+      "sha256": "a5573bbfa1bfe3560816f126e5bfe2d1542ca580d91c916737378d8358afa46b",
       "executable": false
     },
     {
       "path": "packages/cli/tests/environments.test.ts",
-      "bytes": 36564,
-      "sha256": "0ff56cb9facba83a68b095fa22952b34c35882b0f012f26e15cf72cfd02151ad",
+      "bytes": 36731,
+      "sha256": "b0eee8fc9304dd76c08d4461584d384cdce9cb7b83c2c3ee4aa6199a64b713a7",
       "executable": false
     },
     {
       "path": "packages/cli/tests/external-assets.test.ts",
-      "bytes": 34247,
-      "sha256": "aa40955ec43d6c923c2c6124fbec29f0d95218b09f5d1957e4d492780f02c2aa",
+      "bytes": 34400,
+      "sha256": "ecd1637906a5ce6964f8b9879346099addcc0b0bde786663b7d460bcb983ed47",
       "executable": false
     },
     {
@@ -2230,8 +2230,8 @@
     },
     {
       "path": "packages/cli/tests/kinds.test.ts",
-      "bytes": 11462,
-      "sha256": "a23878a5963edd2275d155ea70f6f5190c8c10c9ccf976a51430af930db3e7c9",
+      "bytes": 10730,
+      "sha256": "8f403be5b6ed0dd5f9082cdb55fa9d8d3918c71dcfea75e72c6157722a8e0a10",
       "executable": false
     },
     {
@@ -2254,8 +2254,8 @@
     },
     {
       "path": "packages/cli/tests/limits-reads.ts",
-      "bytes": 21555,
-      "sha256": "52dfa76666df9314c85a4d810f5225d207b7ce8d0e87c28667d6708a84c0a1cd",
+      "bytes": 24920,
+      "sha256": "34155341675a806f69c5dc5a3944d36722deaa16d3df1a80dd8d096b23a31e60",
       "executable": false
     },
     {
@@ -2392,14 +2392,14 @@
     },
     {
       "path": "packages/cli/tests/repair-stale-login.test.ts",
-      "bytes": 4027,
-      "sha256": "4a98a3c8f2a524cc766f5d69f9e0b1a1d1c098e301115d8b15a3681868426507",
+      "bytes": 4217,
+      "sha256": "e048f7340430759d92c5faaa9050a8557040aeaf2437601a3058cc6c5e091a47",
       "executable": false
     },
     {
       "path": "packages/cli/tests/repair.test.ts",
-      "bytes": 58543,
-      "sha256": "46bd3cb7f6552a644954ff65063a0a6042bd048bf28408afdc6394c24f41ffae",
+      "bytes": 57406,
+      "sha256": "b27f18a85c18b4e8097c62aa590ff82753112f63155d19cf6cc03fe73407bf68",
       "executable": false
     },
     {
@@ -2470,8 +2470,8 @@
     },
     {
       "path": "packages/cli/tests/stats.test.ts",
-      "bytes": 16026,
-      "sha256": "21bcb19116b45c26df92b9bea229f920d412ec2951df358e8f9f0f833b8a223f",
+      "bytes": 15772,
+      "sha256": "b9d4d1fc6c0d0bae3906eb73ddf2286f33e801cab5f1d95c86642ced3261d120",
       "executable": false
     },
     {
@@ -2500,8 +2500,8 @@
     },
     {
       "path": "packages/cli/tests/transport.test.ts",
-      "bytes": 34341,
-      "sha256": "6ad6728439ecc1812bd94ea817a2c547c01eaf96d9fc486a38f10c1e207c8b9f",
+      "bytes": 34086,
+      "sha256": "d01af6f1897a96e47d63d2184d0ef6b73fa7ea3b3a46ec4c839adc5961e6b86a",
       "executable": false
     },
     {
@@ -2698,8 +2698,8 @@
     },
     {
       "path": "packages/preflight/tests/boot-download.test.ts",
-      "bytes": 7127,
-      "sha256": "87857e7dabe749c0b70c35d6064cd7a2255d9daee212395e7e39f705e04db066",
+      "bytes": 6937,
+      "sha256": "b00b4771901e7f6ffad245b898bca96f98c901b297e21efcaed13f2197eca7ab",
       "executable": false
     },
     {
@@ -2764,8 +2764,8 @@
     },
     {
       "path": "packages/preflight/tests/external-links.test.ts",
-      "bytes": 14694,
-      "sha256": "541b7e5d54d68d1eb547fc7ef2944ef2bebc46c48226413afc08b972ec0fc656",
+      "bytes": 13945,
+      "sha256": "600ba6e94a17a78d420385d47cc4fac2fd811a5478ead0a52107c9ff14747900",
       "executable": false
     },
     {
@@ -2890,8 +2890,8 @@
     },
     {
       "path": "packages/preflight/tests/large-assets.test.ts",
-      "bytes": 30965,
-      "sha256": "cf4b7b44e348541cceb27938e39771a3f81f4eb5df2055ed0e9a786b526cc69e",
+      "bytes": 29674,
+      "sha256": "61709ff9b212ec72a321da2e4cd4c03f151db17d629025bbd28a076e16f7da83",
       "executable": false
     },
     {
@@ -2902,8 +2902,8 @@
     },
     {
       "path": "packages/preflight/tests/minimal-checks.test.ts",
-      "bytes": 1647,
-      "sha256": "8894a893836e028305751b27ebc73cdb9f1c0dcebd235270175f9c1bbba2e5db",
+      "bytes": 1458,
+      "sha256": "ab78ef4d7d9f1e41e9fec0aa5b810c597b69449f89017ec2a5f90e4c731d00f3",
       "executable": false
     },
     {
@@ -3448,8 +3448,8 @@
     },
     {
       "path": "packages/sdk/tests/core.test.mjs",
-      "bytes": 67463,
-      "sha256": "d2bec170847d5fce4953708ce55f1166ad0183c574e585d8b76415f05b5a51e5",
+      "bytes": 56021,
+      "sha256": "d6097129fbac14db2052ef5d49034272c73f97c9c916201001dad87a35e0d672",
       "executable": false
     },
     {
@@ -6040,8 +6040,8 @@
     },
     {
       "path": "packages/skills/tests/sdk-surface.test.mjs",
-      "bytes": 26417,
-      "sha256": "75c28c1f10c5302164694706d3a284cfd73c79b09caffdfa83d5e9eee6e634bd",
+      "bytes": 26127,
+      "sha256": "cf8efaa216784033c13039ee3b000f8b370448e8a350ded9bd8d54745eb5ad0e",
       "executable": false
     },
     {

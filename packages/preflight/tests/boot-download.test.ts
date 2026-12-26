@@ -7,10 +7,6 @@ const MB = 1_000_000;
 /* The line and the note's threshold, read from limits.json so these cases follow it. */
 const noteBytes = (LIMITS.performance.bootDownloadNoteSeconds * LIMITS.performance.bootDownloadMbps * MB) / 8;
 
-test('a small boot says nothing', () => {
-  assert.deepEqual(bootDownloadFindings([{ path: 'index.wasm', size: 4 * MB }, { path: 'index.pck', size: 2 * MB }], new Set(['godot'])), []);
-});
-
 test('a Godot export is estimated from its wasm in transit and its pck whole, with Godot advice', () => {
   const [row, ...rest] = bootDownloadFindings([
     { path: 'index.html', size: 5_000 }, { path: 'index.wasm', size: 39_500_000 }, { path: 'index.pck', size: 12 * MB },

@@ -22,7 +22,7 @@ import { injectBeforeFirstElement } from "./html-inject";
  * The version is part of every versioned document's ETag, so a change to this script
  * reaches browsers holding the old document instead of waiting out their cache.
  */
-export const GAME_AUDIO_VERSION = "audio-52-veils";
+export const GAME_AUDIO_VERSION = "audio-53-departures";
 
 /** Only the numbers the receiver needs, so the page's half and this one read one block. */
 /** The recording block the receiver reads (`limits.play.recording`), less the page's own numbers. */
@@ -4601,6 +4601,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const layerReadable = (layer) => layer.pieces.every((piece) => readable(piece.canvas));
   const releaseDom = (dom) => {
     for (const layer of dom.images) freeLayer(layer);
+    for (const layer of dom.dropped) freeLayer(layer);
+    dom.dropped.clear();
+    dom.leaving.clear();
+    dom.mustGo.clear();
+    dom.left.clear();
     dom.images = [];
     dom.any = false;
   };
@@ -4981,6 +4986,125 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     parts.hurriedAt = now;
     dom.next = Math.min(dom.next, now);
   };
+  // AN ELEMENT HIDDEN IS A DEPARTURE (27 Dec 2026). A pause screen, a scoreboard, a menu: a game
+  // shows one over the play and puts it away again, and one of more than VEIL_ELEMENTS elements
+  // over the whole view is not a part, so it was in the page's held drawing, and stayed there
+  // until the page was drawn again. That is seconds on a large page, and up to domStallMaxMs on a
+  // busy one: a Cats vs. Dogs replay had the pause menu and its scoreboard over all sixteen
+  // seconds of play, with the menu long closed. Its pieces are parts only where a drawing of the
+  // page lifts them while it is open, and not at all once the HUD holds partsMax.
+  //
+  // So an element the held drawing paints that the page has hidden by a class or a style is taken
+  // out of the held copy (faded to nothing there, and marked as painting in no layer), and the
+  // layers it painted in are decoded again from that copy, with no walk of the page: a words
+  // turn's cost, spaced as words are (dom.leaving, refreshDom). One shown again while the copy
+  // still has it is put back the same way, so a screen opened a second time is in the clip
+  // without waiting for the page's next drawing. Until the decode lands the held pictures still
+  // show the element, which is a frame or two. Where it cannot be had soon (a drawing in flight,
+  // drawings put off after a stall) and the element covered half the view or more, its layers
+  // are not drawn at all until it lands (dom.mustGo): the HUD that shares them is out of the clip
+  // for that while, where a closed menu over the play spoils it. An element taken out of the page
+  // counts only where it covered half the view and nothing came in its place, since a HUD redrawn
+  // by replacing its elements would otherwise be blank between drawings. One that is moving (a
+  // transition or an animation on it) is left to the page's own drawing, as before.
+  //
+  // Each layer owed a decode carries when it was asked for: a drawing that lands settles only what
+  // was asked before it began, since its copy may have been written before the element went. A
+  // departure's turn never moves the page's own next drawing, so an element that blinks by a class
+  // costs decodes at the words' spacing and never holds the page's drawing off. One over half the
+  // view may go ahead of that spacing once a second while no stall is being waited out: a menu
+  // closed just after a line of words was drawn would otherwise take the HUD out with it.
+  const LEFT_MAX = 64;
+  const LEFT_HURRY_MS = 1000;
+  // Whether the held copy can be decoded again as it stands: cut for these canvases, this size of
+  // view and these parts, with no drawing around new parts owed.
+  const heldFits = (session) => {
+    const dom = session.dom;
+    return !dom.aroundParts && dom.images.length > 0 && Boolean(dom.cloneRoot) && dom.sceneId === session.sceneId && dom.partsVersion === session.parts.version
+      && dom.viewDrawn === innerWidth + 'x' + innerHeight;
+  };
+  // Whether a departure's turn may run now, or as good as.
+  const leaveSoon = (session, now) => {
+    const dom = session.dom;
+    return !dom.busy && heldFits(session) && (dom.nextWords - now <= rec.domMinIntervalMs || (!dom.stalls && now - dom.leftHurriedAt >= LEFT_HURRY_MS));
+  };
+  // The layers a mark covers, as drawPage sets them: one bit a layer, every layer past the 31st.
+  const layersIn = (mask, count) => {
+    const found = [];
+    for (let at = 0; at < count; at++) if (mask === -1 || (at <= 30 && (mask & (1 << at)))) found.push(at);
+    return found;
+  };
+  // Whether the page shows the element now. One hidden by visibility with something inside it
+  // that is visible all the same still shows that, and so does one with too much inside to ask.
+  const stillShows = (el) => {
+    if (!el.isConnected) return false;
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || !(Number(style.opacity) > 0.01)) return false;
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) return false;
+    if (style.visibility === 'visible') return true;
+    const inside = el.getElementsByTagName('*');
+    if (inside.length > 256) return true;
+    for (const inner of inside) if (getComputedStyle(inner).visibility === 'visible') return true;
+    return false;
+  };
+  const moving = (el) => typeof el.getAnimations === 'function' && el.getAnimations().length > 0;
+  // On its way in: laid out and visible, at nothing still, with a transition or an animation on it.
+  const arriving = (el) => {
+    if (!el.isConnected || !moving(el)) return false;
+    const style = getComputedStyle(el);
+    return style.display !== 'none' && style.visibility === 'visible' && (typeof el.checkVisibility !== 'function' || el.checkVisibility());
+  };
+  // The held pictures of some layers, put out of the clip until those layers are decoded again.
+  // Freed when the next drawing lands, since one in flight may have taken them up already.
+  const dropLayers = (dom, list) => {
+    let images = null;
+    for (const at of list) {
+      const layer = dom.images[at];
+      if (!layer) continue;
+      images = images || dom.images.slice();
+      images[at] = null;
+      dom.dropped.add(layer);
+    }
+    if (images) { dom.images = images; dom.any = images.some(Boolean); }
+  };
+  const leave = (session, el, removed) => {
+    const dom = session.dom, now = performance.now();
+    if (dom.broken || !dom.cloneMap || !dom.cloneMarks || !dom.images.length) return;
+    const held = dom.cloneMap.get(el);
+    const mask = held && held.style ? dom.cloneMarks.paintsIn.get(held) || 0 : 0;
+    if (!mask) return;
+    const own = held.style;
+    // Walked at nothing already: it paints nothing in the held pictures.
+    if (own.opacity !== '' && Number(own.opacity) <= 0.01) return;
+    // Its size as it was walked, which the page may no longer give (display: none, taken out).
+    const covers = (Number.parseFloat(own.width) || 0) * (Number.parseFloat(own.height) || 0) >= innerWidth * innerHeight * 0.5;
+    if (removed && !covers) return;
+    // Full: this one waits for the page's next drawing, as before. Making room by forgetting an
+    // older one would leave that one faded in the copy with nothing to put it back (Greptile).
+    if (dom.left.size >= LEFT_MAX && !dom.left.has(el)) return;
+    const was = [own.getPropertyValue('opacity'), own.getPropertyPriority('opacity')];
+    own.setProperty('opacity', '0', 'important');
+    dom.cloneMarks.paintsIn.set(held, 0);
+    dom.left.set(el, { at: now, held: held, mask: mask, was: was });
+    const layers = layersIn(mask, dom.images.length);
+    for (const at of layers) dom.leaving.set(at, now);
+    if (!covers) return;
+    for (const at of layers) dom.mustGo.set(at, now);
+    if (!leaveSoon(session, now)) dropLayers(dom, layers);
+  };
+  // Shown again while the held copy still has it taken out: put back, and its layers decoded again.
+  const comeBack = (session, el) => {
+    const dom = session.dom, now = performance.now();
+    const left = dom.left.get(el);
+    if (!left) return;
+    dom.left.delete(el);
+    if (!dom.cloneMap || dom.cloneMap.get(el) !== left.held) return;
+    // Only the opacity the departure set goes back to what the walk wrote.
+    if (left.was[0]) left.held.style.setProperty('opacity', left.was[0], left.was[1]);
+    else left.held.style.removeProperty('opacity');
+    dom.cloneMarks.paintsIn.set(left.held, left.mask);
+    for (const at of layersIn(left.mask, dom.images.length)) dom.leaving.set(at, now);
+  };
   // AN ELEMENT SHOWN IS AN ARRIVAL (25 Dec 2026). A banner, a menu or a scope a game keeps in the
   // page and shows with a style or a class was not in the page's held drawing any more than one
   // added to the page is, and it waited for the next one. It is a part at once, as an added one
@@ -5015,6 +5139,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
   const lookAt = (session, el, now) => {
     const parts = session.parts;
     if (!el.isConnected || partOf(session, el) || liftShown(session, el)) return;
+    const dom = session.dom;
+    const held = dom.cloneMap ? dom.cloneMap.get(el) : null;
+    if (held && dom.cloneMarks) {
+      if (dom.left.has(el)) { if (stillShows(el) || arriving(el)) comeBack(session, el); }
+      else if (dom.cloneMarks.paintsIn.get(held) && !moving(el) && !stillShows(el)) leave(session, el, false);
+    }
     // Whether it covers the view is read once a second: most of what changes does not.
     let known = parts.flips.get(el);
     if (known && !known.covers && now - known.at < 1000) return;
@@ -5319,6 +5449,12 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const dom = session.dom, parts = session.parts;
     const target = record.target;
     dom.dirty = true;
+    // Taken out, with nothing put in its place anywhere in the same batch of changes, and not put
+    // back somewhere else in the same script. One that comes back later is looked at again.
+    if (record.type === 'childList' && dom.cloneMap) {
+      if (!dom.batchAdded) for (const node of record.removedNodes) if (node.nodeType === 1 && !node.isConnected) leave(session, node, true);
+      for (const node of record.addedNodes) if (node.nodeType === 1 && dom.left.has(node) && parts.looks.size < 64) parts.looks.add(node);
+    }
     if (!parts.off) {
       const key = target.nodeType === 1 ? target : target.parentNode;
       if (key && key.nodeType === 1) {
@@ -5382,6 +5518,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     if (parts.arrivals.length) {
       const records = parts.arrivals;
       parts.arrivals = [];
+      session.dom.batchAdded = records.some((record) => [...record.addedNodes].some((node) => node.nodeType === 1));
       const big = new Map();
       for (const record of records) {
         let spoken = true;
@@ -5682,7 +5819,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // by what the last of them cost (dom.nextWords), not by the whole drawing's spacing; anything
     // else that changed waits for dom.next as before. A words turn that finds more than words to
     // draw gives the turn back untouched.
-    const wordsTurn = !uncut && now < dom.next && now >= dom.nextWords && !dom.changedAll && !dom.changedAttr.size && dom.changed.size > 0
+    // What has gone from the page or come back to it since the held drawing (AN ELEMENT HIDDEN IS A
+    // DEPARTURE): its layers decoded again from the held copy, spaced as words are, ahead of words
+    // and of a drawing that is due, since walking a large page to the same end takes a second. Not
+    // where the copy was cut for other canvases, another size of view, or before parts it holds
+    // were lifted, nor where a drawing around new parts is owed.
+    const hurry = dom.mustGo.size > 0 && !dom.stalls && now - dom.leftHurriedAt >= LEFT_HURRY_MS;
+    const leaveTurn = !uncut && (now >= dom.nextWords || hurry) && dom.leaving.size > 0 && heldFits(session);
+    const wordsTurn = !leaveTurn && !uncut && now < dom.next && now >= dom.nextWords && !dom.changedAll && !dom.changedAttr.size && dom.changed.size > 0
       && dom.images.length > 0 && now - dom.lastFull <= 10000 && dom.sceneId === session.sceneId && dom.partsVersion === session.parts.version;
     // AROUND THE PARTS, AT ONCE (9 Dec 2026). A drawing that lifted parts is drawn once more,
     // around them, and until that lands no words are written (the held copy was cut before the
@@ -5692,8 +5836,9 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     // speed (#3171). So that one drawing goes ahead of the spacing, as an uncut scene's does,
     // and once: one that lifts parts itself is followed at the usual spacing.
     const around = dom.aroundParts;
-    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut && !around && !wordsTurn)) return;
+    if (dom.busy || dom.broken || session.stopped || (now < dom.next && !uncut && !around && !wordsTurn && !leaveTurn)) return;
     if (uncut) dom.triedSceneId = session.sceneId;
+    if (leaveTurn && now < dom.nextWords) dom.leftHurriedAt = now;
     dom.aroundParts = false;
     // The last redraw's decoding and painting, against the long frames reported since: by now
     // (domMinIntervalMs at least) the browser has delivered any that overlapped them. A clean
@@ -5710,14 +5855,18 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         if (dom.stalls >= rec.domStallsMax) { dom.broken = true; releaseDom(dom); return; }
         dom.next = now + Math.min(rec.domStallMaxMs, rec.domBackoffMs * Math.pow(2, dom.stalls - 1));
         dom.nextWords = dom.next;
+        // Nothing is decoded until then, so what has gone over half the view goes out of the clip now.
+        if (dom.mustGo.size) dropLayers(dom, [...dom.mustGo.keys()]);
         return;
       }
     }
-    if (!dom.dirty && now - dom.last < rec.domRefreshMs) return;
+    if (!leaveTurn && !dom.dirty && now - dom.last < rec.domRefreshMs) return;
     dom.busy = true;
-    dom.dirty = false;
+    // A departure's turn draws that and nothing else: whatever else changed is still owed.
+    if (!leaveTurn) dom.dirty = false;
     const run = async () => {
       if (session.stopped) { dom.busy = false; return; }
+      const startedAt = performance.now();
       // Watching again from here: it stopped at the first change, so a page that changes every
       // frame costs one mutation record per walk rather than one per change.
       watchPage(session);
@@ -5740,11 +5889,13 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       const viewNow = viewRect();
       const viewKey = viewNow.zoomed ? viewNow.left + ',' + viewNow.top + ',' + viewNow.width + 'x' + viewNow.height : '';
       if (viewKey !== (dom.viewKey || '')) dom.changedAll = true;
-      const only = affectedLayers(session, scene);
+      // The held layers were rasterized for another view: the drawing that is owed walks it anew.
+      if (leaveTurn && viewKey !== (dom.viewKey || '')) { dropLayers(dom, [...dom.mustGo.keys()]); dom.leaving.clear(); dom.dirty = true; dom.busy = false; return; }
+      const only = leaveTurn ? new Set(dom.leaving.keys()) : affectedLayers(session, scene);
       job.onlyLayers = only;
       // Words alone changed: write them into the held copy and decode only their layers,
       // without walking the page. A typed line then costs a markup pass and one layer.
-      const patches = only ? textPatches(session, only) : null;
+      const patches = leaveTurn ? [] : only ? textPatches(session, only) : null;
       if (wordsTurn && !patches) { dom.busy = false; dom.dirty = true; return; }
       const nextBefore = dom.next;
       job.parts = parts.off ? null : parts;
@@ -5773,9 +5924,11 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         }
         job.cachedClone = { root: dom.cloneRoot, marks: dom.cloneMarks, shown: dom.cloneShown, used: dom.cloneUsed };
       }
-      dom.changed.clear();
-      dom.changedAttr.clear();
-      dom.changedAll = false;
+      if (!leaveTurn) {
+        dom.changed.clear();
+        dom.changedAttr.clear();
+        dom.changedAll = false;
+      }
       const view = viewRect();
       if (view.zoomed) job.crop = { x: view.left, y: view.top, layoutW: innerWidth, layoutH: innerHeight };
       const width = Math.max(1, Math.round((view.width || 1) * session.scale));
@@ -5863,6 +6016,10 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // A words turn spaces the next words by its own cost and leaves the page's spacing as it was;
       // a drawing of the page lets words follow it at the least spacing, unless it failed.
       if (wordsTurn) { dom.nextWords = dom.next; dom.next = Math.max(nextBefore, dom.next); }
+      // A departure's turn leaves the page's next drawing where it was, failed or not: elements
+      // that come and go faster than that spacing would otherwise hold the page's drawing off for
+      // as long as they kept doing it. Only a stall's back-off (above, at the next look) moves it.
+      else if (leaveTurn) { dom.nextWords = dom.next; dom.next = nextBefore; }
       else dom.nextWords = images ? performance.now() + rec.domMinIntervalMs : dom.next;
       parts.hold = false;
       dom.windows = windows;
@@ -5870,8 +6027,27 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       dom.spent = job.spent;
       dom.failed = !images;
       if (session.stopped || dom.broken) return;
-      // A failed drawing (above) leaves the held one standing.
+      // A failed drawing (above) leaves the held one standing, but for a departure's layers that
+      // were to go out of the clip in the meantime and could not be decoded now either.
+      if (!images && dom.mustGo.size) dropLayers(dom, [...dom.mustGo.keys()]);
       if (images) {
+        // Layers put out of the clip for a departure (dropLayers) stay out of this one where it
+        // took up their old pictures, and are let go.
+        if (dom.dropped.size) {
+          for (let at = 0; at < images.length; at++) if (images[at] && dom.dropped.has(images[at])) images[at] = null;
+          for (const layer of dom.dropped) freeLayer(layer);
+          dom.dropped.clear();
+        }
+        // What this drawing decoded settles what was asked before it began. Asked since, its copy may
+        // have been written with the element still in it: the layer is still owed its turn, and one
+        // that must be out of the clip meanwhile is (a copy walked since serves that turn as well as
+        // the one it replaces). A layer it kept is still owed, as it was.
+        for (const [at, when] of [...dom.leaving]) if ((!only || only.has(at)) && when < startedAt) dom.leaving.delete(at);
+        for (const [at, when] of [...dom.mustGo]) {
+          if (only && !only.has(at)) continue;
+          if (when < startedAt) { dom.mustGo.delete(at); continue; }
+          if (images[at]) { if (!dom.images.includes(images[at])) freeLayer(images[at]); images[at] = null; }
+        }
         const kept = new Set(images);
         for (const layer of dom.images) if (layer && !kept.has(layer)) freeLayer(layer);
         dom.images = images;
@@ -5896,7 +6072,14 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         if (job.lifted) { dom.dirty = true; dom.changedAll = true; dom.aroundParts = !around; }
         if (job.unseen) dom.unseen = job.unseen;
         if (!only) dom.lastFull = performance.now();
-        if (job.madeClone) { dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used; }
+        if (job.madeClone) {
+          dom.cloneRoot = job.madeClone.root; dom.cloneMap = job.madeClone.map; dom.cloneMarks = job.madeClone.marks; dom.cloneShown = job.madeClone.shown; dom.cloneUsed = job.madeClone.used;
+          // A copy walked before something went may have it still (AN ELEMENT HIDDEN IS A DEPARTURE).
+          for (const [el, left] of [...dom.left]) {
+            dom.left.delete(el);
+            if (left.at >= startedAt && !stillShows(el)) leave(session, el, !el.isConnected);
+          }
+        }
       }
       dom.last = performance.now();
       if (parts.hurryFor) { const el = parts.hurryFor; parts.hurryFor = null; soonForVeil(session, el); }
@@ -5927,6 +6110,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
         // words arrive in snapshots. The watch stays on between drawings for that; a flood
         // of changes gives up counting and draws the whole page, as before.
         const now = performance.now();
+        session.dom.batchAdded = records.some((record) => record.type === 'childList' && [...record.addedNodes].some((node) => node.nodeType === 1 && !probeHosts.has(node)));
         for (const record of records) {
           const target = record.target;
           if (record.type === 'attributes' && (target instanceof HTMLCanvasElement || target instanceof HTMLVideoElement)) continue;
@@ -7101,7 +7285,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       reshaping: false, reshapeSince: 0, fps: rec.fpsMax, fpsCeiling: rec.fpsMax, cost: 0, costSum: 0, costCount: 0, governed: 0,
       dueCount: 0, behindCount: 0, strained: 0, calm: 0, encoderBound: false, outputs: 0, outputsSeen: 0, stuck: 0, settleUntil: 0, tick: 0, dead: false, raised: false, sizeSettled: false, topEdges: null, lastGameFrameAt: -Infinity, noFast: false, lastEncodeAt: -Infinity, lastImages: null, forceFrame: false,
       dom: { images: [], sceneEls: [], any: false, dirty: true, busy: false, broken: false, lightOnly: false, next: 0, nextWords: 0, last: -Infinity, sceneId: -1, triedSceneId: -1, aroundParts: false, changed: new Set(), changedAttr: new Set(), changedAll: false, lastFull: -Infinity, cloneRoot: null, cloneMap: null, cloneMarks: null, cloneShown: null, cloneUsed: null,
-        ...pageCaches(), windows: [], stalls: 0, heavy: false, patience: 1, partsGen: 0, partsVersion: 0, sheet: '', faceList: [], scrollRules: '', viewDrawn: '', unseen: [], spent: 0, failed: false },
+        leaving: new Map(), mustGo: new Map(), left: new Map(), dropped: new Set(), leftHurriedAt: -Infinity, batchAdded: false, ...pageCaches(), windows: [], stalls: 0, heavy: false, patience: 1, partsGen: 0, partsVersion: 0, sheet: '', faceList: [], scrollRules: '', viewDrawn: '', unseen: [], spent: 0, failed: false },
       parts: { list: [], byRoot: new Map(), wish: new Set(), hot: new Set(), looks: new Set(), flips: new WeakMap(), hurried: new WeakSet(), hurriedAt: -Infinity, hurryFor: null, veilsSlow: 0, veilsPausedUntil: 0, passed: new WeakMap(), heat: new WeakMap(), cold: new WeakMap(), never: new WeakSet(), refused: new WeakMap(), arrivals: [], gen: 0, version: 0, sorted: true, off: false,
         spent: [], running: 0, turns: Promise.resolve(0), sliceUntil: 0, frame: 0, hold: false, drawn: 0, mark: 0, slow: 0, pausedUntil: 0 },
       fetchStop: new AbortController(), partCuts: 2, stillsWaiting: null, lastPartsMark: -1,

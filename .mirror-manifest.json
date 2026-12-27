@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "7f966aa26a47c1a69bcb69fd054ea33209b69393"
+    "commit": "6f4668da1b3d8f4baf28aed0f53092d10d432c1a"
   },
-  "digest": "1607a5fcb22ebabee1711528cc160dfea1103bafb5836093def5041b432e4a71",
+  "digest": "f48885df56daf6b7f3dd9d3078f7e653603868d21440f84fafd3070928a570eb",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -202,8 +202,8 @@
     },
     {
       "path": "infra/worker/src/game-audio.ts",
-      "bytes": 471758,
-      "sha256": "ec9ea9200df034c1b0d3712f686c7c63294a7a160cda46e5b34fc43a9d7cd476",
+      "bytes": 484285,
+      "sha256": "b37582ff9281ab565b95ddd500fcfd7756cb82caf0026c72b44ab024e354cbac",
       "executable": false
     },
     {

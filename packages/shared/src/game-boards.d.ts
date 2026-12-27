@@ -19,6 +19,8 @@ export interface BoardShape {
   readonly columns: readonly BoardColumn[]; readonly variants: readonly BoardVariant[];
   /** Career boards only. */
   readonly from?: string; readonly scoreAgg?: ScoreAgg;
+  /** Only the game's own server may post to it. Absent when players' browsers do. */
+  readonly submit?: 'server';
 }
 export interface BoardShapeCaps {
   boardKeyCharsMax: number; boardLabelCharsMax: number; boardColumnsMax: number; boardColumnKeyCharsMax: number; boardColumnLabelCharsMax: number;

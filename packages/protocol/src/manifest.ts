@@ -195,6 +195,8 @@ const boardSchema = z.strictObject({
     .meta({ description: "Required when keep is career, and refused otherwise: the key of the board of this game whose accepted runs feed this one. It keeps best or runs, not career." }),
   scoreAgg: z.enum(SCORE_AGGS).optional()
     .meta({ description: "Required when keep is career, and refused otherwise: how a source run's score adds into this board's score. sum, count, max or min." }),
+  submit: z.enum(["player", "server"]).optional()
+    .meta({ description: "Who posts runs to this board. player (the default): the game in the player's browser. server: only your own game server, with a server key; runs from a browser are refused. A career board has none, since its source board decides." }),
   runsPerPlayer: z.number().int().min(1).max(cap.boardRunsPerPlayerMax).optional()
     .meta({ description: "Required when keep is runs, and refused otherwise: how many runs one player keeps on the board for each combination of tags." }),
   columns: z.array(z.strictObject({
@@ -505,7 +507,7 @@ export function manifestJsonSchema() {
           else: { not: { required: ["runsPerPlayer"] } },
         }, {
           if: { required: ["keep"], properties: { keep: { const: "career" } } },
-          then: { required: ["from", "scoreAgg"], not: { anyOf: [{ required: ["min"] }, { required: ["max"] }] },
+          then: { required: ["from", "scoreAgg"], not: { anyOf: [{ required: ["min"] }, { required: ["max"] }, { required: ["submit"] }] },
             properties: { columns: { items: { required: ["agg"], not: { anyOf: [{ required: ["min"] }, { required: ["max"] }] } } } } },
           else: { not: { anyOf: [{ required: ["from"] }, { required: ["scoreAgg"] }] },
             properties: { columns: { items: { not: { anyOf: ["agg", "of", "where", "scale", "requires"].map(key => ({ required: [key] })) } } } } },

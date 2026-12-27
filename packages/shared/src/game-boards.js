@@ -53,7 +53,7 @@ const fail = reason => ({ ok: false, reason });
  */
 export function parseBoardShape(raw, caps) {
   if (!object(raw)) return fail('A leaderboard must be an object.');
-  const known = new Set(['key', 'label', 'order', 'min', 'max', 'scoreLabel', 'format', 'keep', 'runsPerPlayer', 'columns', 'variants', 'from', 'scoreAgg']);
+  const known = new Set(['key', 'label', 'order', 'min', 'max', 'scoreLabel', 'format', 'keep', 'runsPerPlayer', 'columns', 'variants', 'from', 'scoreAgg', 'submit']);
   for (const key of Object.keys(raw)) if (!known.has(key)) return fail(`Unknown leaderboard field: ${key.slice(0, 32)}.`);
   if (typeof raw.key !== 'string' || !KEY.test(raw.key) || raw.key.length > caps.boardKeyCharsMax) return fail('Use a lowercase board key.');
   if (raw.order !== 'asc' && raw.order !== 'desc') return fail(`${raw.key}: order must be asc or desc.`);
@@ -76,6 +76,12 @@ export function parseBoardShape(raw, caps) {
     }
     if (!SCORE_AGGS.includes(raw.scoreAgg)) return fail(`${raw.key}: scoreAgg must be one of ${SCORE_AGGS.join(', ')}.`);
     if (raw.min !== undefined || raw.max !== undefined) return fail(`${raw.key}: a career board has no bounds of its own; its source board's bounds hold every run it counts.`);
+  }
+  /* `submit: "server"` (20261227184341) turns the board over to the game's own server, holding one
+     of the game's ogs_ keys: a run from a browser is then refused. A career board is posted to by
+     nobody, so it follows its source and may not say. */
+  if (raw.submit !== undefined && (career || (raw.submit !== 'player' && raw.submit !== 'server'))) {
+    return fail(`${raw.key}: submit is player or server, and a career board has none.`);
   }
   /* Required on a runs board rather than defaulted: how many rows one player may hold is the
      board's own decision, and the database that stores a release's boards cannot read a
@@ -135,6 +141,7 @@ export function parseBoardShape(raw, caps) {
     runsPerPlayer: keep === 'runs' ? raw.runsPerPlayer : 1,
     columns: Object.freeze(columns), variants: Object.freeze(variants),
     ...(career ? { from: raw.from, scoreAgg: raw.scoreAgg } : {}),
+    ...(raw.submit === 'server' ? { submit: 'server' } : {}),
   }) };
 }
 

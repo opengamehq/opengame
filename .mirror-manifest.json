@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "7f966aa26a47c1a69bcb69fd054ea33209b69393"
+    "commit": "207b34b5074ffb01c3ba9e54d82cb37b1f19c485"
   },
-  "digest": "1607a5fcb22ebabee1711528cc160dfea1103bafb5836093def5041b432e4a71",
+  "digest": "82921c1f1dbf3531fdc12f2466959aaa14d4ab78dcf538c999b9ab3f009816d3",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -184,8 +184,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1912600,
-      "sha256": "36e15c0232e9bb8bd22d629a208be2addf6a48297c22b147247a8e3006c12ee9",
+      "bytes": 1935560,
+      "sha256": "771c6655ec6c4b5e65e0f13dfd5ae4712bfcefa53517a6b70e8a5739df86cbb6",
       "executable": false
     },
     {
@@ -202,8 +202,8 @@
     },
     {
       "path": "infra/worker/src/game-audio.ts",
-      "bytes": 471758,
-      "sha256": "ec9ea9200df034c1b0d3712f686c7c63294a7a160cda46e5b34fc43a9d7cd476",
+      "bytes": 484285,
+      "sha256": "b37582ff9281ab565b95ddd500fcfd7756cb82caf0026c72b44ab024e354cbac",
       "executable": false
     },
     {
@@ -3148,8 +3148,8 @@
     },
     {
       "path": "packages/protocol/src/manifest.ts",
-      "bytes": 45770,
-      "sha256": "40679d632c19e02ebed8ec39b1bfa2e5d5303c95f4f3c4576532fa73d3edccab",
+      "bytes": 46107,
+      "sha256": "8fcf2a1b719864aad87bb876d1390b2af974a629d2ece186dfa337127e8981aa",
       "executable": false
     },
     {
@@ -3424,8 +3424,8 @@
     },
     {
       "path": "packages/sdk/src/leaderboards.ts",
-      "bytes": 36989,
-      "sha256": "82316f029bf93affd1c41e5b52e3b587d4dde984ed9d7c67df45a8f8dbb9637f",
+      "bytes": 37096,
+      "sha256": "21c62d30f08ff95e04fe20d527e73fbd953e2eb793f5656cae09dfa7374bcee6",
       "executable": false
     },
     {
@@ -3671,13 +3671,13 @@
     {
       "path": "packages/shared/limits.json",
       "bytes": 74892,
-      "sha256": "be3a66d1f3bfffbd7a0d7cbe0226b4d68b69d79aff89450a1c58501a301aa6c5",
+      "sha256": "7017e68ae649824c644e59a6be4f1a5d0615aa61d8e6d6171e665bea388c4561",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
       "bytes": 74892,
-      "sha256": "be3a66d1f3bfffbd7a0d7cbe0226b4d68b69d79aff89450a1c58501a301aa6c5",
+      "sha256": "7017e68ae649824c644e59a6be4f1a5d0615aa61d8e6d6171e665bea388c4561",
       "executable": false
     },
     {
@@ -3820,14 +3820,14 @@
     },
     {
       "path": "packages/shared/src/game-boards.d.ts",
-      "bytes": 3931,
-      "sha256": "f4f767908ee79145fef578d9e2ecf58051ae175bc9392fee61e34b93c24f0c0e",
+      "bytes": 4047,
+      "sha256": "dc1a93375095a5aa95641828f3f9552dc49265f581f53d73e55dd0b232fe2cf2",
       "executable": false
     },
     {
       "path": "packages/shared/src/game-boards.js",
-      "bytes": 27062,
-      "sha256": "bcf8cbef9a800278b0691e48da94600eedbeab4f0959117be80559526d996792",
+      "bytes": 27586,
+      "sha256": "71647a5b0a5b0780b8c652b923024bd3bff348be7eebf02fea7cb2eda8aa8c17",
       "executable": false
     },
     {

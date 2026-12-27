@@ -409,6 +409,7 @@ export class Leaderboards {
     if (state.local) {
       const board = await this.localBoard(key); if (!board.ok) return board;
       // og-api refuses a run posted to a career board before any write; so does the mock.
+      if (board.value.submit) return fail('invalid_run', `${key} takes runs from your game server only.`);
       if (board.value.from) return fail('invalid_run', `${key} is a career board, fed by ${board.value.from}; submit runs there.`);
       // validateRunStats and validateRunTags are og-api's own checks, so a stat the board
       // does not declare is dropped and named here exactly as it is hosted.

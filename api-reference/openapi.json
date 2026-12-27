@@ -95,6 +95,12 @@
         "name": "sb-<project>-auth-token",
         "description": "Browser only. A signed-in opengame.io browser session, in the site's session cookie, `sb-<project>-auth-token`, split into `.0`, `.1` and so on when it is long. Only the signed-in private game page calls these operations; a token or a generated client cannot. The examples send it as `$OPENGAME_BROWSER_COOKIE`, which you set to the whole `name=value` pair. A change also needs the header `Origin: https://opengame.io`, which a browser sends and the examples include; without it the answer is 403 `forbidden`."
       },
+      "serverKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ogs_<id>_<secret>",
+        "description": "A server key: one game's own server holds it, and it can post that game's results and read its players' rows on that game's boards. Never put it in the game, where every player can read it."
+      },
       "gameSession": {
         "type": "http",
         "scheme": "bearer",
@@ -421,6 +427,12 @@
               "invalid_query",
               "rejected",
               "not_found",
+              "server_only",
+              "key_rejected",
+              "game_not_published",
+              "board_not_server",
+              "id_reused",
+              "player_unavailable",
               "method_not_allowed",
               "not_configured",
               "unavailable",
@@ -1905,6 +1917,14 @@
                     "min"
                   ]
                 },
+                "submit": {
+                  "description": "Who posts runs to this board. player (the default): the game in the player's browser. server: only your own game server, with a server key; runs from a browser are refused. A career board has none, since its source board decides.",
+                  "type": "string",
+                  "enum": [
+                    "player",
+                    "server"
+                  ]
+                },
                 "runsPerPlayer": {
                   "description": "Required when keep is runs, and refused otherwise: how many runs one player keeps on the board for each combination of tags.",
                   "type": "integer",
@@ -2175,6 +2195,11 @@
                         {
                           "required": [
                             "max"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "submit"
                           ]
                         }
                       ]
@@ -9449,6 +9474,11 @@
               "career"
             ],
             "description": "`best` shows each player once, by their best run for the sorted column. `runs` shows every kept run. `career` shows each player once, adding up their accepted runs on the board named `from`; nothing is posted to it."
+          },
+          "submit": {
+            "const": "server",
+            "description": "Present when the board takes runs from the game's own server only, through `POST /v1/server/scores`. Absent when players' browsers post to it.",
+            "type": "string"
           },
           "from": {
             "type": "string",
@@ -48411,7 +48441,7 @@
             }
           },
           "400": {
-            "description": "`invalid_body`: not a JSON object, or over 2 KB. `rejected`: `reason` names the bad field (`board`, `value`, a `meta` key, a stat that is not a finite number, or a tag the board does not declare).",
+            "description": "`invalid_body`: not a JSON object, or over 2 KB. `rejected`: `reason` names the bad field (`board`, `value`, a `meta` key, a stat that is not a finite number, or a tag the board does not declare), or says the board takes runs from the game's own server only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -48537,6 +48567,601 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl --request POST \\\n  --url 'https://api.opengamesandbox.com/v1/scores' \\\n  --header \"Authorization: Bearer $OPENGAME_SESSION\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"board\": \"rounds\",\n  \"value\": 12,\n  \"stats\": {\n    \"kills\": 167,\n    \"downs\": 3,\n    \"time\": 1047\n  },\n  \"tags\": {\n    \"mode\": \"solo\"\n  }\n}'"
+          }
+        ]
+      }
+    },
+    "/v1/server/scores": {
+      "servers": [
+        {
+          "url": "https://api.opengamesandbox.com",
+          "description": "Game API"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Scores"
+        ],
+        "operationId": "submitServerScore",
+        "security": [
+          {
+            "serverKey": []
+          }
+        ],
+        "summary": "Submit a result from your game server",
+        "description": "For a game whose matches run on its own server. The board must declare `\"submit\": \"server\"` in `opengame.json`, and then takes runs from nowhere else. The key decides the game, and the live version is used. `player` is the `id` your server read out of a verified player proof. `id` is your own name for this result: send the same body again until you get an answer, and it is stored once, with `duplicate: true` on every answer after the first. The value, stats and tags are held to the board exactly as a player's run is. Unknown fields are refused. Retry on 429 and 5xx; on 401 keep the result and mend the key; on `game_not_published` keep it until the game is live; any other refusal will not change by sending it again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "at",
+                  "player",
+                  "board",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "At most 2 KB.",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$",
+                    "examples": [
+                      "k7f2-round-12:3f9a"
+                    ],
+                    "description": "Unique for each result within your game, such as the match, the player and the board."
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "examples": [
+                      "2026-12-27T18:04:12Z"
+                    ],
+                    "description": "When the result happened. One from before the board was your server's is refused, because players' browsers reported it then."
+                  },
+                  "player": {
+                    "type": "string",
+                    "format": "uuid",
+                    "examples": [
+                      "3f9a1c52-7d0e-4b86-9a41-0c5d2e7b8f13"
+                    ],
+                    "description": "`player.id` from `verifyPlayerProof`."
+                  },
+                  "board": {
+                    "type": "string",
+                    "maxLength": 48,
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "examples": [
+                      "matches"
+                    ],
+                    "description": "A board with `\"submit\": \"server\"`."
+                  },
+                  "value": {
+                    "type": "number",
+                    "examples": [
+                      12
+                    ]
+                  },
+                  "meta": {
+                    "$ref": "#/components/schemas/ScoreMeta"
+                  },
+                  "stats": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number"
+                    },
+                    "examples": [
+                      {
+                        "kills": 14
+                      }
+                    ],
+                    "description": "The run's number for any of the board's columns."
+                  },
+                  "tags": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "examples": [
+                      {
+                        "mode": "solo"
+                      }
+                    ],
+                    "description": "The run's value for any of the board's variants."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored, now or by an earlier copy of this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "state",
+                    "stored",
+                    "best",
+                    "duplicate",
+                    "ignored"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "clamped",
+                        "rejected"
+                      ],
+                      "description": "`ok` is on the board. `clamped` and `rejected` are outside its bounds, kept but not shown."
+                    },
+                    "stored": {
+                      "type": "number"
+                    },
+                    "best": {
+                      "type": "boolean",
+                      "description": "Whether the run was kept on the board."
+                    },
+                    "duplicate": {
+                      "type": "boolean",
+                      "description": "True when this `id` was already stored, and this request changed nothing."
+                    },
+                    "ignored": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Undeclared stats that were dropped, as `stats.<key>`."
+                    }
+                  }
+                },
+                "example": {
+                  "ok": true,
+                  "state": "ok",
+                  "stored": 12,
+                  "best": true,
+                  "duplicate": false,
+                  "ignored": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_body`: not a JSON object, or over 2 KB. `rejected`: `reason` names the bad field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "invalid_body",
+                  "reason": "send one JSON object of at most 2 KB"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`key_rejected`: the key is missing, unknown or revoked. Keep the result and send it again with a working key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "key_rejected",
+                  "reason": "this key is unknown or was revoked"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`server_only`: the request came from a page. `player_unavailable`: the player's account is closed or suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "server_only",
+                  "reason": "call this from your game server; a server key must never be in a page"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`rejected`: no active board with that key for this game.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "rejected",
+                  "reason": "no active board with that key for this game"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "`method_not_allowed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "method_not_allowed"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`board_not_server`: players' browsers post to this board, or did when the result happened. `id_reused`: the `id` belongs to another player or board. `game_not_published`: the game is not live right now, so keep the result and send it later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "board_not_server",
+                  "reason": "players' browsers posted to this board when this result happened; declare \"submit\": \"server\" on it in opengame.json and deploy"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: wait for `Retry-After`, then send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "rate_limited"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: send it again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "internal_error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`upstream_error`: send it again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "upstream_error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`not_configured`, `rate_limit_unavailable` or `unavailable`: send it again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "not_configured"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://api.opengamesandbox.com/v1/server/scores' \\\n  --header \"Authorization: Bearer $OPENGAME_SERVER_KEY\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"id\": \"k7f2-round-12:3f9a\",\n  \"at\": \"2026-12-27T18:04:12Z\",\n  \"player\": \"3f9a1c52-7d0e-4b86-9a41-0c5d2e7b8f13\",\n  \"board\": \"matches\",\n  \"value\": 12,\n  \"stats\": {\n    \"kills\": 14\n  },\n  \"tags\": {\n    \"mode\": \"solo\"\n  }\n}'"
+          }
+        ]
+      }
+    },
+    "/v1/server/player/stats": {
+      "servers": [
+        {
+          "url": "https://api.opengamesandbox.com",
+          "description": "Game API"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Scores"
+        ],
+        "operationId": "readServerPlayerStats",
+        "security": [
+          {
+            "serverKey": []
+          }
+        ],
+        "summary": "Read a player's entries from your game server",
+        "description": "The named player's best accepted entry on each active board of the key's game, in key order, and on a career board their row for all runs: what `og.player.stats()` gives the game itself. Never cached.",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "query",
+            "required": true,
+            "description": "`player.id` from `verifyPlayerProof`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "examples": [
+                "3f9a1c52-7d0e-4b86-9a41-0c5d2e7b8f13"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One line per board, with the player's entry or null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "boards"
+                  ],
+                  "properties": {
+                    "boards": {
+                      "type": "array",
+                      "maxItems": 25,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "board",
+                          "label",
+                          "keep",
+                          "entry"
+                        ],
+                        "properties": {
+                          "board": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "keep": {
+                            "enum": [
+                              "best",
+                              "runs",
+                              "career"
+                            ]
+                          },
+                          "entry": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "required": [
+                              "score",
+                              "stats",
+                              "tags",
+                              "meta",
+                              "created_at",
+                              "imported"
+                            ],
+                            "properties": {
+                              "score": {
+                                "type": "number"
+                              },
+                              "stats": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "number"
+                                }
+                              },
+                              "tags": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              },
+                              "meta": {
+                                "type": "object"
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "examples": [
+                                  "2026-10-20T09:12:30Z"
+                                ]
+                              },
+                              "imported": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "boards": [
+                    {
+                      "board": "career",
+                      "label": "Career",
+                      "keep": "career",
+                      "entry": {
+                        "score": 12450,
+                        "stats": {
+                          "kills": 318,
+                          "played": 41
+                        },
+                        "tags": {},
+                        "meta": {},
+                        "created_at": "2026-11-11T19:04:12Z",
+                        "imported": false
+                      }
+                    },
+                    {
+                      "board": "matches",
+                      "label": "Matches",
+                      "keep": "runs",
+                      "entry": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_query`: send `player` and nothing else.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "invalid_query",
+                  "reason": "send player, the id from a verified player proof, and nothing else"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`key_rejected`: the key is missing, unknown or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "key_rejected",
+                  "reason": "this key is unknown or was revoked"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`server_only`: the request came from a page. `player_unavailable`: the player's account is closed or suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "server_only",
+                  "reason": "call this from your game server; a server key must never be in a page"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the game is gone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "not_found",
+                  "reason": "the game is gone"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "`method_not_allowed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "method_not_allowed"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: wait for `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "rate_limited"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "internal_error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`upstream_error`: try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "upstream_error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`not_configured`, `rate_limit_unavailable` or `unavailable`: try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameError"
+                },
+                "example": {
+                  "error": "not_configured"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://api.opengamesandbox.com/v1/server/player/stats?player=3f9a1c52-7d0e-4b86-9a41-0c5d2e7b8f13' \\\n  --header \"Authorization: Bearer $OPENGAME_SERVER_KEY\""
           }
         ]
       }

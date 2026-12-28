@@ -25,7 +25,9 @@ const quiet = (text: string) => plain() ? `  ${text}` : `  \x1b[2m${text}\x1b[0m
 // A question needs the terminal to itself: the face in the corner steps aside first.
 const write = (text: string) => { releaseTerminal(); return process.stdout.write(text); };
 
-export interface PromptOption { value: string; label: string; hint?: string | null }
+/** `note` is a quiet line shown under the option only while it is highlighted, such as when an
+ * event closes and where its rules are, so a list of several stays one row each. */
+export interface PromptOption { value: string; label: string; hint?: string | null; note?: string | null }
 
 function interrupted(): never {
   throw new CliError("cancelled", "Cancelled. Nothing changed.", 2);
@@ -36,7 +38,9 @@ function interrupted(): never {
  * because the cursor cannot move above the top row; the jam's 36 models did exactly that
  * in a 30-row terminal and every keypress printed another copy. */
 export function menuWindow(count: number, cursor: number, top: number, rows: number): { top: number; size: number } {
-  const size = Math.max(3, Math.min(count, rows - 8));
+  /* Never more rows than options: a terminal that reports no height (a pseudo-terminal with
+     no size set) made a two-option menu three rows tall, with "↓ -1 more" under it. */
+  const size = Math.min(count, Math.max(3, rows - 8));
   let start = Math.min(Math.max(0, top), Math.max(0, count - size));
   if (cursor < start) start = cursor;
   if (cursor >= start + size) start = cursor - size + 1;
@@ -71,7 +75,7 @@ export function labelWidth(options: PromptOption[]): number {
 }
 
 /** Arrow keys and Enter; space toggles in a multi-select. Returns the chosen values. */
-async function menu(question: string, options: PromptOption[], { many = false, initial = 0, selected = [] as string[] } = {}): Promise<string[]> {
+async function menu(question: string, options: PromptOption[], { many = false, initial = 0, selected = [] as string[], help: extra = "" } = {}): Promise<string[]> {
   if (!options.length) return [];
   // Before the gap is read: a spinner stopped here prints its tick, which changes it.
   releaseTerminal();
@@ -83,20 +87,22 @@ async function menu(question: string, options: PromptOption[], { many = false, i
   let cursor = Math.max(0, Math.min(initial, options.length - 1));
   let top = 0;
   const picked = new Set(selected);
-  const help = many ? "Space to choose, Enter to continue" : "Enter to choose";
+  // `extra` ends the help line, such as the flag that answers this next time.
+  const help = `${many ? "Space to choose, Enter to continue" : "Enter to choose"}${extra ? ` · ${extra}` : ""}`;
   const width = labelWidth(options);
   const lines = () => {
     const columns = process.stdout.columns || 80;
     const view = menuWindow(options.length, cursor, top, process.stdout.rows || 24);
     top = view.top;
-    const shown = options.slice(view.top, view.top + view.size).map((option, offset) => {
+    const shown = options.slice(view.top, view.top + view.size).flatMap((option, offset) => {
       const index = view.top + offset;
       const mark = many ? (picked.has(option.value) ? "[x] " : "[ ] ") : "";
       const text = fit(terminalText(menuRow(option, width, mark)), columns);
-      return index === cursor ? highlight(text) : quiet(text);
+      if (index !== cursor) return [quiet(text)];
+      return [highlight(text), ...(option.note ? [quiet(fit(`  ${terminalText(option.note)}`, columns))] : [])];
     });
     const above = view.top, below = options.length - view.top - view.size;
-    return [...(above ? [quiet(`↑ ${above} more`)] : []), ...shown, ...(below ? [quiet(`↓ ${below} more`)] : []), quiet(help)];
+    return [...(above ? [quiet(`↑ ${above} more`)] : []), ...shown, ...(below ? [quiet(`↓ ${below} more`)] : []), quiet(fit(help, columns))];
   };
   let drawn = lines();
   write(`${questionGap()}${terminalText(question)}\n${drawn.join("\n")}\n`);
@@ -111,7 +117,9 @@ async function menu(question: string, options: PromptOption[], { many = false, i
           const value = options[cursor]!.value;
           if (picked.has(value)) picked.delete(value); else picked.add(value);
           redraw();
-        } else if (key.name === "return") {
+        /* "enter" is a line feed: Enter pressed before the terminal went raw, which the line
+           discipline had already turned from a carriage return into one. */
+        } else if (key.name === "return" || key.name === "enter") {
           input.off("keypress", onKey);
           resolve(many ? options.filter(o => picked.has(o.value)).map(o => o.value) : [options[cursor]!.value]);
         }
@@ -130,8 +138,8 @@ async function menu(question: string, options: PromptOption[], { many = false, i
   }
 }
 
-export async function choose(question: string, options: PromptOption[], initial = 0): Promise<string> {
-  const [value] = await menu(question, options, { initial });
+export async function choose(question: string, options: PromptOption[], initial = 0, more: { help?: string } = {}): Promise<string> {
+  const [value] = await menu(question, options, { initial, ...more });
   if (value === undefined) interrupted();
   return value;
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- The local mock reads `"submit": "server"` on a board in opengame.json, and refuses
+  `submit()` and `submitRun()` there with `invalid_run`, as OpenGame does: only the game's own
+  server posts to such a board. Reading it works as before.
+
 ## 0.7.0
 
 - `og.player.proof({ nonce })` returns a token OpenGame signs that says who is playing, for a

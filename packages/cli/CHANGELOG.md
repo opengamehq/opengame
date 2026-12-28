@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.39
+
+- A board in opengame.json can say `"submit": "server"`: it then takes results
+  from the game's own server only, and a run sent from a browser is refused.
+  Leave the field out and a board works as it did.
+
 ## 0.13.38
 
 - `opengame characters` searches and downloads the OpenGame Game Character

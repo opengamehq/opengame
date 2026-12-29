@@ -1,4 +1,4 @@
-> Carried from `opengame-cli` 1.9.8. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, updates, related, achievements, handle, jam or token, or a command exited with an error you need to read.
+> Carried from `opengame-cli` 1.9.9. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, updates, related, achievements, handle, jam or token, or a command exited with an error you need to read.
 
 
 # Use the OpenGame CLI
@@ -66,9 +66,10 @@ token in a command argument, a file in the project, a log or a reply.
 | `opengame deployments [dir]` | List the linked game's deploys, newest first. |
 | `opengame open [dir]` | Open the linked game's private page. |
 | `opengame submit [dir]` | Send a release to review that is not there yet. A ready deploy goes to review by itself; for a release already in review, jam flags are not used (`jam_answers_unused`), so pass them to `opengame publish`. |
-| `opengame publish [dir]` | Publish the release that passed review, as Confirm and publish does on the deploy's page: the details review wrote, or the ones given as flags, and the jam's track and models (`--track`, `--models`). Follows it until it is live and prints the address. `--wait` waits for review first. An update of a live game publishes by itself. |
-| `opengame jams [slug]` | List open jams, or show one jam's tracks and flags. |
-| `opengame jam <withdraw\|reenter>` | Withdraw the linked game's jam entry, or put a withdrawn one back. |
+| `opengame publish [dir]` | Publish the release that passed review, as Confirm and publish does on the deploy's page: the details review wrote, or the ones given as flags, and the jam's track and models (`--track`, `--models`). `--jam <key>` enters an open jam or fest once it is live, with `--theme-ok`, `--category` and `--subcategory` when the event asks; the person gives those answers, and a missing one publishes nothing. Follows it until it is live and prints the address. `--wait` waits for review first. An update of a live game publishes by itself. |
+| `opengame jams [key]` | List jams and fests, or show one with its theme, the genres it takes and its categories by key. |
+| `opengame jam enter --jam <key>` | Enter a game that is already live in a jam or fest, or change its category there, with the same flags as `publish`. `opengame jam withdraw --jam <key> --yes` takes it out and leaves it live. |
+| `opengame jam <withdraw\|reenter>` | Without `--jam`: for Game Jam #1, withdraw the linked game's entry, or put a withdrawn one back. |
 | `opengame releases [dir]` | List the linked game's releases: which is live, which were live before, and which can be made live again. |
 | `opengame rollback <release>` | Make a release that was live before live again, for every player. |
 | `opengame unpublish [dir]` | Take the linked game off the gallery and stop serving it. Reversible. |

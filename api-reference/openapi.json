@@ -186,6 +186,8 @@
               "event_not_found",
               "event_not_open",
               "theme_confirmation_required",
+              "genre_not_in_event",
+              "category_required",
               "event_cross_entry_refused",
               "entries_paused",
               "event_client_outdated",
@@ -4064,6 +4066,107 @@
               }
             ]
           },
+          "genres": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "subLabel": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "options": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "options": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name",
+                        "options"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "subLabel",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "url": {
             "type": "string",
             "format": "uri"
@@ -4167,6 +4270,8 @@
           "entered",
           "allowsCrossEntry",
           "entryKinds",
+          "genres",
+          "category",
           "url",
           "rulesUrl",
           "tracks",
@@ -4739,6 +4844,107 @@
                         }
                       ]
                     },
+                    "genres": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "category": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "subLabel": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "options": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "options": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "name"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "name",
+                                  "options"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "subLabel",
+                            "options"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "url": {
                       "type": "string",
                       "format": "uri"
@@ -4842,6 +5048,8 @@
                     "entered",
                     "allowsCrossEntry",
                     "entryKinds",
+                    "genres",
+                    "category",
                     "url",
                     "rulesUrl",
                     "tracks",
@@ -4862,7 +5070,8 @@
                         "barred",
                         "entries_paused",
                         "event_not_open",
-                        "kind_not_in_jam"
+                        "kind_not_in_jam",
+                        "genre_not_in_event"
                       ]
                     },
                     {
@@ -45728,6 +45937,50 @@
                         "game",
                         "world"
                       ],
+                      "genres": [
+                        {
+                          "key": "rpg",
+                          "name": "RPG"
+                        },
+                        {
+                          "key": "strategy",
+                          "name": "Strategy"
+                        }
+                      ],
+                      "category": {
+                        "label": "Setting",
+                        "subLabel": "Hour",
+                        "options": [
+                          {
+                            "key": "indoors",
+                            "name": "Indoors",
+                            "options": [
+                              {
+                                "key": "dusk",
+                                "name": "Dusk"
+                              },
+                              {
+                                "key": "midnight",
+                                "name": "Midnight"
+                              }
+                            ]
+                          },
+                          {
+                            "key": "outdoors",
+                            "name": "Outdoors",
+                            "options": [
+                              {
+                                "key": "midnight",
+                                "name": "Midnight"
+                              },
+                              {
+                                "key": "dawn",
+                                "name": "Dawn"
+                              }
+                            ]
+                          }
+                        ]
+                      },
                       "url": "https://opengame.io/fest/night",
                       "rulesUrl": "https://opengame.io/fest/night/rules",
                       "tracks": [
@@ -46248,6 +46501,50 @@
                       "game",
                       "world"
                     ],
+                    "genres": [
+                      {
+                        "key": "rpg",
+                        "name": "RPG"
+                      },
+                      {
+                        "key": "strategy",
+                        "name": "Strategy"
+                      }
+                    ],
+                    "category": {
+                      "label": "Setting",
+                      "subLabel": "Hour",
+                      "options": [
+                        {
+                          "key": "indoors",
+                          "name": "Indoors",
+                          "options": [
+                            {
+                              "key": "dusk",
+                              "name": "Dusk"
+                            },
+                            {
+                              "key": "midnight",
+                              "name": "Midnight"
+                            }
+                          ]
+                        },
+                        {
+                          "key": "outdoors",
+                          "name": "Outdoors",
+                          "options": [
+                            {
+                              "key": "midnight",
+                              "name": "Midnight"
+                            },
+                            {
+                              "key": "dawn",
+                              "name": "Dawn"
+                            }
+                          ]
+                        }
+                      ]
+                    },
                     "url": "https://opengame.io/fest/night",
                     "rulesUrl": "https://opengame.io/fest/night/rules",
                     "tracks": [
@@ -46556,7 +46853,7 @@
           }
         ],
         "summary": "List the events a game could go into",
-        "description": "Every jam and fest this game could be entered in now, for its creator: open events, and an event that has closed but can still take this build because it reached OpenGame before the close (`graceUntil`). Each says whether it can be picked and, when it cannot, why (`at_entry_limit`, `event_cross_entry_refused`, `barred`, `entries_paused`). Requires the `submit` scope on this game. What `opengame deploy --publish` asks about after a publish.",
+        "description": "Every jam and fest this game could be entered in now, for its creator: open events, and an event that has closed but can still take this build because it reached OpenGame before the close (`graceUntil`). Each says whether it can be picked and, when it cannot, why (`at_entry_limit`, `event_cross_entry_refused`, `barred`, `entries_paused`, `genre_not_in_event`). Requires the `submit` scope on this game. What `opengame deploy --publish` asks about after a publish.",
         "parameters": [
           {
             "name": "id",
@@ -46653,6 +46950,50 @@
                           "game",
                           "world"
                         ],
+                        "genres": [
+                          {
+                            "key": "rpg",
+                            "name": "RPG"
+                          },
+                          {
+                            "key": "strategy",
+                            "name": "Strategy"
+                          }
+                        ],
+                        "category": {
+                          "label": "Setting",
+                          "subLabel": "Hour",
+                          "options": [
+                            {
+                              "key": "indoors",
+                              "name": "Indoors",
+                              "options": [
+                                {
+                                  "key": "dusk",
+                                  "name": "Dusk"
+                                },
+                                {
+                                  "key": "midnight",
+                                  "name": "Midnight"
+                                }
+                              ]
+                            },
+                            {
+                              "key": "outdoors",
+                              "name": "Outdoors",
+                              "options": [
+                                {
+                                  "key": "midnight",
+                                  "name": "Midnight"
+                                },
+                                {
+                                  "key": "dawn",
+                                  "name": "Dawn"
+                                }
+                              ]
+                            }
+                          ]
+                        },
                         "url": "https://opengame.io/fest/night",
                         "rulesUrl": "https://opengame.io/fest/night/rules",
                         "tracks": [
@@ -46800,7 +47141,7 @@
           }
         ],
         "summary": "Enter a game in a jam or fest",
-        "description": "Enter this live game in one open event. An event with a theme takes the creator's word that the game fits it: send `themeConfirmed: true`. Refused when the event is not open, its entries are paused, the account has used its entries, the game is in another event and either event takes no game entered elsewhere, or the account is a team or admin account. The game stays live in the marketplace whatever the answer. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin.",
+        "description": "Enter this live game in one open event. An event with a theme takes the creator's word that the game fits it: send `themeConfirmed: true`. An event whose `category` is set asks which of its categories the game is in: send `category` and `subcategory` as keys from that list, or it answers `category_required` with the choices. Sending them again for a game already entered changes them while the event is open. Refused when the event is not open, the game's genre is not one of the event's `genres` (`genre_not_in_event`), its entries are paused, the account has used its entries, the game is in another event and either event takes no game entered elsewhere, or the account is a team or admin account. The game stays live in the marketplace whatever the answer. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin.",
         "parameters": [
           {
             "name": "id",
@@ -46840,11 +47181,25 @@
                     "type": "boolean",
                     "default": false,
                     "description": "The creator checked that the game fits the event's theme. Required as `true` by an event with a theme."
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "description": "One of the keys in the event's `category.options`. Required by an event whose `category` is not null."
+                  },
+                  "subcategory": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "description": "One of the keys in that category's own `options`. Required with `category`."
                   }
                 }
               },
               "example": {
-                "themeConfirmed": true
+                "themeConfirmed": true,
+                "category": "indoors",
+                "subcategory": "midnight"
               }
             }
           }
@@ -46877,7 +47232,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`: `themeConfirmed` is not true or false.",
+            "description": "`invalid_request`: `themeConfirmed` is not true or false, or `category` or `subcategory` is not a key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46885,7 +47240,7 @@
                 },
                 "example": {
                   "error": "invalid_request",
-                  "message": "Send themeConfirmed as true or false."
+                  "message": "Send themeConfirmed as true or false, and category and subcategory as keys the event lists."
                 }
               }
             }
@@ -47016,7 +47371,7 @@
           {
             "lang": "bash",
             "label": "cURL",
-            "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/events/night' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"themeConfirmed\": true\n}'"
+            "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/events/night' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"themeConfirmed\": true,\n  \"category\": \"indoors\",\n  \"subcategory\": \"midnight\"\n}'"
           }
         ]
       },
@@ -47098,7 +47453,7 @@
                 },
                 "example": {
                   "error": "invalid_request",
-                  "message": "Send themeConfirmed as true or false."
+                  "message": "Send themeConfirmed as true or false, and category and subcategory as keys the event lists."
                 }
               }
             }

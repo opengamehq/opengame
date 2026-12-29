@@ -50,7 +50,9 @@ const kindFlag = (description: string): Flag => ({ name: "kind", type: "string",
 /* What `opengame publish` answers, and `deploy --publish` with it: the deploy page's Confirm and
    publish form as flags. Each left out is what that form would have sent untouched. */
 const publishFlags = (when: string): Flag[] => [
-  { name: "no-jam", type: "boolean", description: `${when}Publish to the gallery, not the jam. Refused while a new game or an update goes on OpenGame only as a jam entry.` },
+  { name: "jam", type: "string", description: `${when}Enter the game in this open jam or fest once it is live, by the key opengame jams lists. What the event needs is checked first, so nothing is published when an answer is missing or wrong.` },
+  ...entryFlags(when),
+  { name: "no-jam", type: "boolean", description: `${when}Publish without entering a jam or fest, and without the question or the notice about the open ones.` },
   { name: "track", type: "string", description: `${when}The jam track, when the release enters the jam. opengame jams <slug> lists them.` },
   { name: "models", type: "string", description: `${when}Comma-separated models the game was made with, from the jam's form.` },
   { name: "sponsor", type: "string", description: `${when}Comma-separated sponsor tracks to enter.` },
@@ -59,6 +61,14 @@ const publishFlags = (when: string): Flag[] => [
   bannerStyleFlag(`${when}How the banner OpenGame draws for the game is made. Without it, the game's own choice, or your account's default. `),
   { name: "unlisted", type: "boolean", description: `${when}Publish it unlisted: anybody with the link can play it and its plays count as usual, but it is on no gallery, profile or jam list, and not in search. Without it, the game keeps its own choice (opengame listing), which is public unless you changed it. Not with the jam's flags: a jam lists only public games.` },
 ];
+/* What an event can ask of an entry, beside --jam wherever a game is entered. */
+function entryFlags(when: string): Flag[] {
+  return [
+    { name: "theme-ok", type: "boolean", description: `${when}With --jam: the creator says the game fits the event's theme. opengame jams <key> prints the theme.` },
+    { name: "category", type: "string", description: `${when}With --jam: which of the event's categories the game is in, when it asks. opengame jams <key> lists them.` },
+    { name: "subcategory", type: "string", description: `${when}With --jam: the choice inside that category, when the event asks.` },
+  ];
+}
 /* How the house banner is drawn (22 Nov 2026): the choice the publish step and the Details tab
    offer. `values` is help only; publishAnswers and detailsCommand refuse anything else. */
 function bannerStyleFlag(lead: string): Flag {
@@ -124,8 +134,8 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     ...publishFlags("With --publish: ").filter(flag => flag.name !== "unlisted"),
     { name: "unlisted", type: "boolean", description: "Make the game unlisted before anything can publish it: anybody with the link can play it once it is live and its plays count as usual, but it is on no gallery, profile, feed or jam list, and not in search, and followers are not told. Works with or without --publish, and is kept for the game's next publish (opengame listing). Without it, the game keeps its own choice, which is public unless you changed it. Not with the jam's flags, and refused for a game entered in a jam: a jam lists only public games." },
     stdin, json],
-    examples: ["opengame deploy .", "opengame deploy . --notes \"Faster waves and a calmer screen shake\"", "opengame deploy . --notes-file CHANGES.md", "opengame deploy . --patch --notes \"Fixed the save button\"", "opengame deploy . --major --update-title \"Season two\"", "opengame deploy . --dry-run", "opengame deploy . --no-build", "opengame deploy . --wait --json", "opengame deploy . --publish --json"] },
-  publish: { args: "[dir]", description: "Publish the linked game's release that passed review, as Confirm and publish does on its deploy's page, then follow it until it is live and print the address to share. Each detail left out is what that page would have sent: the game's words and genre, and review's choice for anything the deploy left to Auto. An update of a game that is already live publishes with no command once it passes review, so this is for a first publish, or a release that waits for a detail only you can give, such as the jam's track. Needs a token with submit; opengame login has it.", flags: [
+    examples: ["opengame deploy .", "opengame deploy . --notes \"Faster waves and a calmer screen shake\"", "opengame deploy . --notes-file CHANGES.md", "opengame deploy . --patch --notes \"Fixed the save button\"", "opengame deploy . --major --update-title \"Season two\"", "opengame deploy . --dry-run", "opengame deploy . --no-build", "opengame deploy . --wait --json", "opengame deploy . --publish --json", "opengame deploy . --publish --jam <key> --theme-ok --json"] },
+  publish: { args: "[dir]", description: "Publish the linked game's release that passed review, as Confirm and publish does on its deploy's page, then follow it until it is live and print the address to share. Each detail left out is what that page would have sent: the game's words and genre, and review's choice for anything the deploy left to Auto. An update of a game that is already live publishes with no command once it passes review, so this is for a first publish, or a release that waits for a detail only you can give. Needs a token with submit; opengame login has it.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
     { name: "release", type: "string", description: "The release to publish, as releaseId from opengame status --json. Refused when it is not the game's newest review." },
     { name: "wait", type: "boolean", description: `When review is still running, wait for it (up to ${LIMITS.platform.review.decisionDeadlineSeconds * 2 / 60} minutes) and publish the moment it passes.` },
@@ -139,7 +149,7 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     ...playersFlags("Without it, what opengame.json said, or review's reading when it left players to Auto. "),
     { name: "related", type: "string", description: `Your other games to show on this game's page under Related games, separated by commas, each by its slug, public id or address, as in --related og-snipes,og-shotguns. Up to ${LIMITS.catalogue.relatedGamesMax}. Without it, the related list in opengame.json when this folder's game is published; without that, the game's links stay as they are.` },
     ...publishFlags(""), stdin, json],
-    examples: ["opengame publish", "opengame publish --wait --json", "opengame publish --description \"Race the rain to the river before the rising water closes every road home.\" --genre racing-sports --json",
+    examples: ["opengame publish", "opengame publish --wait --json", "opengame publish --jam <key> --theme-ok --json", "opengame publish --description \"Race the rain to the river before the rising water closes every road home.\" --genre racing-sports --json",
       "opengame publish --track rpg --models claude,fal --sponsor fal --sponsor-email fal=you@example.com --json"] },
   status: { args: "[dir]", description: "Show the most recent deploy for this folder, with its findings. Finishes saving its declared achievements if the deploy could not. Removing an achievement from opengame.json does not switch it off. To retire one, run opengame achievements retire <id> and take it out of opengame.json too, since a deploy that still declares it turns it back on. Unlocks are never deleted.", flags: [
     { name: "watch", type: "boolean", description: "Follow the deploy until it is ready, refused, or the watch window closes." },
@@ -200,14 +210,16 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
   handle: { args: "<name>", description: "Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings.", flags: [
     { name: "yes", type: "boolean", description: "Rename without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame handle stormcaller", "opengame handle stormcaller --yes --json"] },
-  jam: { args: "<withdraw|reenter|sponsors|track> [genre]", description: "Withdraw the linked game's jam entry, freeing its place, or put a withdrawn one back while the jam is open, as your jam entries page does. Unpublish a live one first. sponsors sets the standing entry's sponsor tracks. track <genre> moves the standing entry to another genre track, and the game to that genre, until the jam closes. Needs a token with submit; opengame login has it.", flags: [
+  jam: { args: "<enter|withdraw|reenter|sponsors|track> [genre]", description: "enter --jam <key> puts the linked live game in that jam or fest, or changes its category; withdraw --jam <key> takes it out, and it stays live. Without --jam, withdraw and reenter are for its Game Jam #1 entry; unpublish a live one first. sponsors sets the standing entry's sponsor tracks. track <genre> moves the standing entry to another genre track, and the game to that genre, until the jam closes. Needs a token with submit; opengame login has it.", flags: [
     { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
+    { name: "jam", type: "string", description: "With enter, withdraw or reenter: the jam or fest, by the key opengame jams lists. enter needs it." },
+    ...entryFlags(""),
     { name: "yes", type: "boolean", description: "Withdraw without the question a person is asked, or with sponsors, leave the tracks --sponsor leaves out. Required for agents and scripts." },
     { name: "sponsor", type: "string", description: "With sponsors: every sponsor track the entry should be in, separated by commas, or none. Each needs a model from its sponsor in the game's models (opengame details --models). A track the entry is in and you leave out is left only with --yes." },
     { name: "sponsor-email", type: "string", description: "With sponsors: the email of the account you used at each sponsor, as sponsor=email, separated by commas. Needed for a track the entry is not in yet." },
     { name: "sponsor-post", type: "string", description: "With sponsors: a link to your post on X about the game, for a track that asks for one, such as Meshy's, as sponsor=link, separated by commas." },
     { name: "subgenre", type: "string", description: "With track: a subgenre slug under the new genre, or none. Left out, the game keeps its subgenre when it fits the new genre." }, stdin, json],
-    examples: ["opengame jam withdraw", "opengame jam reenter --game <id> --json", "opengame jam withdraw --yes --json",
+    examples: ["opengame jam enter --jam <key> --theme-ok --category <key> --subcategory <key> --json", "opengame jam withdraw --jam <key> --yes --json", "opengame jam withdraw", "opengame jam reenter --game <id> --json", "opengame jam withdraw --yes --json",
       "opengame jam sponsors --sponsor meshy --sponsor-email meshy=you@example.com --sponsor-post meshy=https://x.com/you/status/123 --json",
       "opengame jam track rpg", "opengame jam track rpg --subgenre action-rpg --json"] },
   /* Game page media (2 Dec 2026): the creator's own banner, share image and gallery, through
@@ -300,8 +312,8 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     noBrowser, stdin, json],
     examples: ["opengame submit", "opengame submit --release <id> --no-jam --json", "opengame submit --release <id> --qa --json",
       "opengame submit --release <id> --jam <slug> --track rpg --models claude,fal --sponsor fal --evidence-fal \"All prop textures\""] },
-  jams: { args: "[slug]", description: "List open jams, or show one jam's tracks and flags.", flags: [stdin, json],
-    examples: ["opengame jams", "opengame jams <slug> --json"] },
+  jams: { args: "[key]", description: "List jams and fests, open ones first. With a key, show one: its theme, genres, categories and how to enter.", flags: [stdin, json],
+    examples: ["opengame jams", "opengame jams <key> --json"] },
   /* The Game UI Database (15 Dec 2026): a public host of its own, gui.opengame.io, which asks
      for no key and no sign-in. gui.ts reads it, and only `library`, a person's own saves, goes
      to opengame.io, signed in. */

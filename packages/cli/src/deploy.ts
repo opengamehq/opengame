@@ -14,6 +14,7 @@ import { operation, terminal, remember, readSavedOperation } from "./operation";
 import { readGame, refuseRemoved } from "./games";
 import { emitReview, followReview, readSubmission, reviewLine, sendAgain } from "./submit";
 import { publishAnswers, publishGame, publishUnlisted, unlistedAlone } from "./publish";
+import { EVENT_FLAGS, afterPublish, checkEntry, eventFlag, folderGenre, folderKind, sameCommand, type ReadyEntry } from "./events";
 import { authCommand } from "./auth";
 import { readBootstrap } from "./bootstrap";
 import { Api, ApiError, UploadInterrupted, uploadRetryPauseMs } from "./http";
@@ -976,8 +977,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
      would be refused. The banner style is never in opengame.json, so it only answers the publish. */
   const jamFlags = ["no-jam", "track", "models", "sponsor", "sponsor-email", "sponsor-post", "banner-style"];
   const publishing = command === "deploy" && flags.publish ? publishAnswers(Object.fromEntries(Object.entries(flags).filter(([name]) => jamFlags.includes(name)))) : null;
-  const strayJam = jamFlags.find(name => flags[name] !== undefined);
+  const strayJam = [...EVENT_FLAGS, ...jamFlags].find(name => flags[name] !== undefined);
   if (command === "deploy" && !publishing && strayJam) throw new CliError("conflicting_flags", `--${strayJam} answers the publish step, so it goes with --publish.`, 2);
+  const wish = publishing ? eventFlag(flags) : null;
   /* --unlisted rides on the deploy's own request, so the game is unlisted the moment the server
      has it, before review or automatic publication can make it live (20261220235500). Until
      20 Dec 2026 it went with --publish only and was set once the deploy read ready, which is
@@ -1011,6 +1013,15 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     if (!active) throw new CliError("not_signed_in", "Run opengame login, or supply OPENGAME_TOKEN.", 3, { next: "opengame login" });
     const token = active.token;
     api.tokenSource = active.source;
+    /* Before anything is built or uploaded, so a closed event or an answer it lacks costs nothing. */
+    let entry: ReadyEntry | null = null;
+    if (wish) {
+      const gameId = (await readProject(root, api.origin)).gameId ?? null;
+      const slug = await folderGenre(root);
+      entry = await checkEntry(api, token, { wish, gameId, title: "this game", kind: await folderKind(root),
+        genre: slug === null || slug === "auto" ? slug : { slug, from: "file", sure: gameId === null || metadata === "local" },
+        command: sameCommand("opengame deploy", root, flags), nothing: "Nothing was published." }, output);
+    }
     const persist = async (op: Operation) => { await updateProject(root, api.origin, state => remember(op, state)); };
     if (command === "status") {
       await showAllowance(api, token, output);
@@ -1555,11 +1566,13 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       if (result.title) await output.arrive(result.title);
       const unlist = flags.unlisted ? await publishUnlisted(api, token, op.gameId, output) : null;
       const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id, unlist });
+      const finished = await afterPublish(api, token, published, flags, output, entry);
       // `releaseId` is the published one's, which is this deploy's: publish names it, and reads it back.
       output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null,
-        deploymentUrl: deploymentUrl(api, op.id), ...published, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });
+        deploymentUrl: deploymentUrl(api, op.id), ...finished, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });
       return;
     }
+    if (entry && !terminal(op)) output.emit({ type: "notice", code: "event_not_entered", message: `Not entered in ${terminalText(entry.event.name)} yet, because the game is not live. Run the same command again to go on.` });
     await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, noReviewSaid: reviewSaid, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
   } finally { await linking?.catch(() => {}); await api.close(); }
 }

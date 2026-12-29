@@ -33,6 +33,20 @@ export const eventAwardSchema = z.object({
   hashtags: z.array(z.string()),
 });
 
+const entryOptionSchema = z.object({ key: z.string().min(1), name: z.string().min(1) });
+
+/**
+ * What an event asks every entry to pick: one of its categories, then one of that category's own
+ * options. The labels are the event's words for the two questions. The answers are sent back as
+ * keys, `category` and `subcategory`.
+ */
+export const eventCategoryQuestionSchema = z.object({
+  label: z.string().min(1),
+  subLabel: z.string().min(1),
+  options: z.array(entryOptionSchema.extend({ options: z.array(entryOptionSchema).min(1) })).min(1),
+});
+export type EventCategoryQuestion = z.infer<typeof eventCategoryQuestionSchema>;
+
 export const eventJudgeSchema = z.object({ handle: z.string().min(1), displayName: z.string().min(1), role: z.enum(["standing", "guest"]) });
 
 /** An event that has opened (open, judging, announced), as `opengame jams` lists it. */
@@ -67,6 +81,10 @@ export const eventSummarySchema = z.object({
   /** What the event takes, a game always and any of world, decomp and mod (20261216900014):
    * games and worlds unless the event says otherwise. Null from an older server, which never said. */
   entryKinds: z.array(z.enum(["game", "world", "decomp", "mod"])).nullable().default(null),
+  /** The genres it takes, by slug and name. Null when it takes every genre, and from an older server. */
+  genres: z.array(entryOptionSchema).nullable().default(null),
+  /** What it asks every entry to pick. Null when it asks for nothing, and from an older server. */
+  category: eventCategoryQuestionSchema.nullable().default(null),
   url: z.url(),
   rulesUrl: z.url().nullable(),
   tracks: z.array(z.object({ key: z.string(), name: z.string(), kind: z.enum(["theme", "sponsor", "award"]) })),
@@ -91,7 +109,7 @@ export const eventListSchema = z.object({
 });
 
 /** Why the caller's game cannot go into an open event, as the picker says it. */
-export const enterRefusalSchema = z.enum(["at_entry_limit", "event_cross_entry_refused", "barred", "entries_paused", "event_not_open", "kind_not_in_jam"]);
+export const enterRefusalSchema = z.enum(["at_entry_limit", "event_cross_entry_refused", "barred", "entries_paused", "event_not_open", "kind_not_in_jam", "genre_not_in_event"]);
 export type EnterRefusalWire = z.infer<typeof enterRefusalSchema>;
 
 /**
@@ -139,11 +157,21 @@ export function eventApiPath(key: string): string {
   return `/api/v1/jams/${encodeURIComponent(key)}`;
 }
 
-/** The body of entering: the theme confirmation is the creator's word, and nothing else is asked. */
-export const enterEventBodySchema = z.object({ themeConfirmed: z.boolean().default(false) });
+/** An answer to the event's category question, as a key from its list. Which keys are right is the
+ * event's to say, inside the write. */
+const entryKeySchema = z.string().trim().toLowerCase().min(1).max(40);
+const entryAnswerShape = {
+  /** The creator's word that the game fits a themed event. */
+  themeConfirmed: z.boolean().default(false),
+  /** One of the event's `category.options`, when it asks. */
+  category: entryKeySchema.optional(),
+  /** One of that category's own `options`. */
+  subcategory: entryKeySchema.optional(),
+};
+export const enterEventBodySchema = z.object(entryAnswerShape);
 
 /** What the publish and confirm calls take in place of the single `jam` object, which stays accepted. */
-export const publishEventSchema = z.object({ slug: z.string().min(1).max(80), themeConfirmed: z.boolean().default(false) });
+export const publishEventSchema = z.object({ slug: z.string().min(1).max(80), ...entryAnswerShape });
 /** The same body under the name the web's publish and confirm paths import. */
 export const eventEntryRequestSchema = publishEventSchema;
 export type EventEntryRequest = z.infer<typeof publishEventSchema>;

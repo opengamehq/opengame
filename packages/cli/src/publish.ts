@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { GAME_GENRE_SLUGS as GENRE_SLUGS, LIMITS } from "@opengame/shared";
 import { pollDelayMs } from "@opengame/shared/poll-backoff";
 import { BANNER_STYLE_CHOICES, EXIT, SUBMISSION_OPEN, deploymentPath, gameDetailsApiPath, gameDetailsSchema, submissionSchema, xPostUrl,
-  type CreatorGame, type OperationSummary, type Submission } from "@opengame/protocol";
+  type CreatorGame, type GameEventEntry, type OperationSummary, type Submission } from "@opengame/protocol";
 import { trustedBrowserUrl } from "./browser";
 import { activeToken } from "./credentials";
 import { linkedGameId, readGame, refuseRemoved } from "./games";
@@ -12,6 +12,7 @@ import { noReviewOf } from "./operation";
 import { emitReview, followReview, reviewLine } from "./submit";
 import { playersFlags } from "./auto";
 import { manifestRelated, publishFromManifest, saveRelatedNames } from "./related";
+import { afterPublish, checkEntry, eventFlag, folderGenre, sameCommand, withEntry, enterNow, afterTheGameIsLive, type KnownGenre, type ReadyEntry } from "./events";
 
 type Flags = Record<string, string | boolean>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -134,6 +135,7 @@ const EXAMPLE_POST = "https://x.com/you/status/123";
 export async function publishCommand(root: string, flags: Flags, output: Output) {
   const api = new Api();
   try {
+    const wish = eventFlag(flags);
     const answers = publishAnswers(flags);
     unlistedAlone(flags);
     const active = await activeToken(api.origin, Boolean(flags["token-stdin"]));
@@ -145,6 +147,15 @@ export async function publishCommand(root: string, flags: Flags, output: Output)
     const requested = typeof flags.game === "string" ? flags.game : undefined;
     const id = requested ?? await linkedGameId(api, token, root);
     if (!id) throw new CliError("not_linked", "Run this in a linked folder, or name the game with opengame publish --game <id>.", EXIT.input);
+    /* `--jam` is checked before anything is published or changed, so an answer it lacks costs
+       nothing. */
+    let ready: ReadyEntry | null = null;
+    if (wish) {
+      const game = await readGame(api, token, id);
+      refuseRemoved(game, !requested);
+      ready = await checkEntry(api, token, { wish, gameId: game.id, title: terminalText(game.title), genre: await publishGenre(root, answers, Boolean(requested), game),
+        command: sameCommand("opengame publish", root, flags), nothing: "Nothing was published." }, output);
+    }
     /* Without --related, the folder's own game publishes with the list its opengame.json gives,
        under the deploy's rule (publishFromManifest): only for a game that is not live and has no
        links yet, so links the creator set on the Details tab are never put back by a publish.
@@ -153,16 +164,42 @@ export async function publishCommand(root: string, flags: Flags, output: Output)
     const fromFile = wanted ? await publishFromManifest(api, token, id, wanted, output) : undefined;
     if (fromFile) answers.related = fromFile;
     const unlist = flags.unlisted ? await publishUnlisted(api, token, id, output) : null;
-    const result = await publishGame(api, token, id, { release, answers, wait: Boolean(flags.wait), output, unlist, ...(fromFile ? { relatedFromFile: true } : {}) });
-    output.emit({ type: "result", command: "publish", data: result });
+    const result = await publishGame(api, token, id, { release, answers, wait: Boolean(flags.wait), output, unlist, ...(fromFile ? { relatedFromFile: true } : {}), ...(ready ? { enter: live => enterNow(api, token, live, flags, output, ready) } : {}) })
+      .catch((error: unknown) => { throw withEntry(error, ready, publishAgain(root, flags, !requested)); });
+    output.emit({ type: "result", command: "publish", data: await afterPublish(api, token, result, flags, output, ready) });
   } finally { await api.close(); }
+}
+
+/** How a publish that stopped goes on, before its event flags: the same one, the same without the
+ * release it named, or a fixed build from this folder, when it is this folder's game. */
+export function publishAgain(root: string, flags: Flags, here: boolean): { again: string; newest: string; redeploy: string } {
+  const { release: _release, ...newest } = flags;
+  return { again: sameCommand("opengame publish", root, { ...flags, wait: true }), newest: sameCommand("opengame publish", root, { ...newest, wait: true }),
+    redeploy: sameCommand("opengame deploy", here ? root : null, { publish: true }) };
+}
+
+/** The genre a publish will file the game under, as far as this machine can tell. `--genre` is only
+ * sent for a first publish, so a live game's is the server's. A game named with --game that is not
+ * live is not this folder's, and its deploy may have left the genre to review. */
+async function publishGenre(root: string, answers: PublishAnswers, elsewhere: boolean, game: CreatorGame): Promise<KnownGenre> {
+  if (game.publication?.state === "published") return "live";
+  if (answers.genre) return { slug: answers.genre, from: "flag", sure: true };
+  /* Another folder's game, waiting to be published: nothing here says its genre, so the server's
+     word on it is taken, and --genre is the way past it. */
+  if (elsewhere) return game.submission?.state === "awaiting_details" ? { slug: null, from: "release", sure: false } : null;
+  const slug = await folderGenre(root);
+  if (slug === null || slug === "auto") return slug;
+  /* A deploy still being checked carries the file's genre, and the server's word is about the
+     release before it. */
+  const operation = game.latestOperation;
+  return operation && IN_FLIGHT.includes(operation.state) ? { slug, from: "file", sure: false } : { slug, from: "release", sure: false };
 }
 
 /** The jam's flags ask for a jam entry, and a jam lists only public games, so --unlisted beside
  * one is refused before anything is sent (the database refuses the entry too). */
 export function unlistedAlone(flags: Record<string, string | boolean>): void {
   if (!flags.unlisted) return;
-  const jam = ["track", "models", "sponsor", "sponsor-email", "sponsor-post"].find(name => flags[name] !== undefined);
+  const jam = ["jam", "track", "models", "sponsor", "sponsor-email", "sponsor-post"].find(name => flags[name] !== undefined);
   if (jam) throw new CliError("conflicting_flags", `Use --unlisted or --${jam}, not both. A jam lists only public games, so an unlisted game cannot enter one.`, EXIT.input);
 }
 
@@ -227,7 +264,9 @@ export interface Published { submission: Submission; done: boolean; url: string;
   /** The live release's number as players read it, "1.2", or null when the server does not say. */
   release: string | null;
   /** The server's older count, kept in --json for scripts that read it; never printed. */
-  version: number | null; already: boolean; releaseId: string }
+  version: number | null; already: boolean; releaseId: string;
+  /** The entry made in a jam or fest once the game was live (events.ts). Absent when there was none. */
+  entry?: GameEventEntry }
 
 /** A deploy still on its way to review: uploading, queued or being checked. */
 const IN_FLIGHT: readonly OperationSummary["state"][] = ["uploading", "queued", "checking"];
@@ -308,7 +347,10 @@ export async function publishGame(api: Api, token: string, gameId: string, optio
   operationId?: string;
   /** publishUnlisted's step for a live game: run once the release is going live, after the
    *  banner style and related games are saved or have failed to be. */
-  unlist?: ((published: Published) => Promise<Published>) | null }): Promise<Published> {
+  unlist?: ((published: Published) => Promise<Published>) | null;
+  /** Enters the event --jam named, run only when a step after the publish has failed: otherwise the
+   *  caller enters it with the result in hand. Answers what to say. */
+  enter?: (published: Published) => Promise<{ entered: boolean; message: string }> }): Promise<Published> {
   let { answers } = options;
   const { wait, output } = options;
   let { release, page, operationId } = options;
@@ -484,6 +526,16 @@ export async function publishGame(api: Api, token: string, gameId: string, optio
   const [first, ...rest] = late;
   if (first === undefined) return final;
   rest.forEach(say);
+  /* The game is live, so the event it was meant for is entered before the failed step ends the
+     command: a banner that could not be saved used to leave the game out and not say so. */
+  if (options.enter) {
+    try {
+      const { entered, message } = await options.enter(final);
+      output.emit({ type: "notice", code: entered ? "event_entered" : "event_not_entered", message });
+    }
+    catch (error) { say(error); }
+  }
+  if (first !== null && typeof first === "object") afterTheGameIsLive.add(first);
   throw first;
 }
 

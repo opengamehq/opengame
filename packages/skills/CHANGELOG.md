@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.7
+
+- `opengame-jam` 1.2.1 — Written for any open jam or fest, now that Game Jam #1 has closed.
+- `opengame-deploy` 1.1.33 — Enters a jam or fest with `--jam` and the answers it asks for.
+- `opengame-cli` 1.9.9 — Names the event flags and `opengame jam enter`.
+- `opengame-all-in-one` 1.0.52 — Includes the three above.
+
 ## 1.12.6
 
 - `opengame-sdk` 1.0.23 — Reads `ok` on a player proof before sending its token.

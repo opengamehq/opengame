@@ -13,7 +13,8 @@ import { terminalDeploymentChecklist } from "./deployment-progress";
 import { operation, terminal, remember, readSavedOperation } from "./operation";
 import { readGame, refuseRemoved } from "./games";
 import { emitReview, followReview, readSubmission, reviewLine, sendAgain } from "./submit";
-import { publishAnswers, publishGame, publishUnlisted, unlistedAlone } from "./publish";
+import { publishAgain, publishAnswers, publishGame, publishUnlisted, unlistedAlone } from "./publish";
+import { EVENT_FLAGS, afterPublish, checkEntry, eventFlag, folderGenre, folderKind, sameCommand, withEntry, enterNow, entryCommand, type ReadyEntry } from "./events";
 import { authCommand } from "./auth";
 import { readBootstrap } from "./bootstrap";
 import { Api, ApiError, UploadInterrupted, uploadRetryPauseMs } from "./http";
@@ -729,6 +730,8 @@ function absolute(api: Api, value: string): string {
  * always one `result` or one `error`, and the exit code says whose move it is. */
 async function report(op: Operation, command: string, api: Api, output: Output,
   options: { resumable?: boolean;
+    /** The command that goes on from here, when only the same one does (deploy --publish --jam). */
+    again?: string;
     /** The notice already said why this release does not go to review, so the result does not say it twice. */
     noReviewSaid?: boolean; timingsMs?: Record<string, number>; timedOut?: boolean; title?: string; arrive?: boolean;
     /** What the deploy's manifest said it is, for the line under a ready preview. */
@@ -795,8 +798,9 @@ async function report(op: Operation, command: string, api: Api, output: Output,
   }
   const stage = op.progress?.message ?? OPERATION_STATUS[op.state].message;
   if (options.timedOut) {
-    throw new CliError("checks_pending", `The checks are still running. ${stage} Follow them at ${deploymentLink}, or run opengame status --watch.`, 5,
-      { retry: "later", retryAfterSeconds: Math.ceil(LIMITS.platform.operations.pollIntervalMs / 1000) * 15, next: "opengame status --watch" });
+    // With --jam, following the checks is not enough: a publish goes on to put it live and enter it.
+    throw new CliError("checks_pending", `The checks are still running. ${stage} Follow them at ${deploymentLink}, or run opengame status --watch.${options.again ? ` To go on to publish it and enter it: ${options.again}` : ""}`, 5,
+      { retry: "later", retryAfterSeconds: Math.ceil(LIMITS.platform.operations.pollIntervalMs / 1000) * 15, next: options.again ?? "opengame status --watch" });
   }
   const next = op.state === "uploading" && options.resumable === false ? null : operationNext(op, findings);
   output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, done: false, gameId: op.gameId, publicId: op.publicId ?? null,
@@ -976,8 +980,9 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
      would be refused. The banner style is never in opengame.json, so it only answers the publish. */
   const jamFlags = ["no-jam", "track", "models", "sponsor", "sponsor-email", "sponsor-post", "banner-style"];
   const publishing = command === "deploy" && flags.publish ? publishAnswers(Object.fromEntries(Object.entries(flags).filter(([name]) => jamFlags.includes(name)))) : null;
-  const strayJam = jamFlags.find(name => flags[name] !== undefined);
+  const strayJam = [...EVENT_FLAGS, ...jamFlags].find(name => flags[name] !== undefined);
   if (command === "deploy" && !publishing && strayJam) throw new CliError("conflicting_flags", `--${strayJam} answers the publish step, so it goes with --publish.`, 2);
+  const wish = publishing ? eventFlag(flags) : null;
   /* --unlisted rides on the deploy's own request, so the game is unlisted the moment the server
      has it, before review or automatic publication can make it live (20261220235500). Until
      20 Dec 2026 it went with --publish only and was set once the deploy read ready, which is
@@ -1011,6 +1016,25 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     if (!active) throw new CliError("not_signed_in", "Run opengame login, or supply OPENGAME_TOKEN.", 3, { next: "opengame login" });
     const token = active.token;
     api.tokenSource = active.source;
+    /* Before anything is built or uploaded, so a closed event or an answer it lacks costs nothing. */
+    let entry: ReadyEntry | null = null;
+    if (wish) {
+      const gameId = (await readProject(root, api.origin)).gameId ?? null;
+      const slug = await folderGenre(root);
+      /* An update of a live game on Auto carries the live genre forward, so the server's answer about
+         it is final before anything is uploaded. A token that may not read the game leaves it to review. */
+      const live = gameId !== null && (slug === null || slug === "auto")
+        && await readGame(api, token, gameId).then(game => game.publication?.state === "published", (error: unknown) => { if (error instanceof CliError && error.exitCode === EXIT.server) throw error; return false; });
+      entry = await checkEntry(api, token, { wish, gameId, title: "this game", kind: await folderKind(root),
+        genre: live ? "live" : slug === null || slug === "auto" ? slug : { slug, from: "file", sure: gameId === null || metadata === "local" },
+        command: sameCommand("opengame deploy", root, flags), nothing: "Nothing was published." }, output);
+    }
+    /* What goes on from here once the upload is in: a publish of this folder's game, never the deploy
+       again, which starts a second one when the checks have ended in between. Of a deploy's own
+       flags the banner is the one a publish takes the same way: its title, description and genre
+       only fill in a missing manifest. */
+    const publishFlags: Record<string, string | boolean> = flags["banner-style"] !== undefined ? { "banner-style": flags["banner-style"] } : {};
+    const goOn = entry ? entryCommand(sameCommand("opengame deploy", root, flags), entry) : "opengame deploy";
     const persist = async (op: Operation) => { await updateProject(root, api.origin, state => remember(op, state)); };
     if (command === "status") {
       await showAllowance(api, token, output);
@@ -1297,7 +1321,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           .catch((error: unknown) => {
             if (error instanceof CliError && error.exitCode !== 5) throw error;
             throw new CliError("temporarily_unavailable", "The saved deploy’s archive is no longer in .opengame, and OpenGame could not say whether its upload finished, so nothing was started again. Run opengame deploy again in a minute; it keeps the same deploy.", 5,
-              { retry: "later", retryAfterSeconds: 60, next: "opengame deploy" });
+              { retry: "later", retryAfterSeconds: 60, next: goOn });
           });
         if (remember(latest, state)) await save();
         if (latest.state === "expired") throw new DeadUpload(new CliError("upload_expired", "its upload window closed and its archive is no longer in .opengame"));
@@ -1380,7 +1404,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
                 break;
               } catch (error) {
                 if (!(error instanceof UploadInterrupted) || attempt >= tries) {
-                  if (error instanceof UploadInterrupted) throw new CliError("upload_interrupted", `The upload did not finish after ${tries} tries; the last time ${error.cause}. Your game is fine and nothing was lost. Check your connection, then run opengame deploy to resume the same operation.`, 5, { next: "opengame deploy", retry: "later" });
+                  if (error instanceof UploadInterrupted) throw new CliError("upload_interrupted", `The upload did not finish after ${tries} tries; the last time ${error.cause}. Your game is fine and nothing was lost. Check your connection, then run ${goOn} to resume the same operation.`, 5, { next: goOn, retry: "later" });
                   throw error;
                 }
                 output.emit({ type: "notice", code: "upload_retrying", message: `The upload was interrupted (${error.cause}). Trying again, ${attempt + 1} of ${tries}.` });
@@ -1481,7 +1505,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         output.emit({ type: "notice", code: "upload_restarted", message: `The saved upload could not finish (${error.cause.message.replace(/\.$/, "")}). Starting a new deploy from your current files.` });
         try { return await upload(true); }
         catch (again) {
-          if (again instanceof DeadUpload) throw new CliError(again.cause.code, again.cause.message, 5, { retry: "later", next: "opengame deploy" });
+          if (again instanceof DeadUpload) throw new CliError(again.cause.code, again.cause.message, 5, { retry: "later", next: goOn });
           throw again;
         }
       }
@@ -1554,13 +1578,16 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     if (publishing && op.state === "ready" && op.gameId) {
       if (result.title) await output.arrive(result.title);
       const unlist = flags.unlisted ? await publishUnlisted(api, token, op.gameId, output) : null;
-      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id, unlist });
+      const published = await publishGame(api, token, op.gameId, { release: op.releaseId ?? null, answers: publishing, wait: true, output, page: deploymentUrl(api, op.id), operationId: op.id, unlist, ...(entry ? { enter: live => enterNow(api, token, live, flags, output, entry) } : {}) })
+        .catch((error: unknown) => { throw withEntry(error, entry, publishAgain(root, publishFlags, true)); });
+      const finished = await afterPublish(api, token, published, flags, output, entry);
       // `releaseId` is the published one's, which is this deploy's: publish names it, and reads it back.
       output.emit({ type: "result", command, data: { operationId: op.id, state: op.state, gameId: op.gameId, publicId: op.publicId ?? null,
-        deploymentUrl: deploymentUrl(api, op.id), ...published, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });
+        deploymentUrl: deploymentUrl(api, op.id), ...finished, timingsMs: { ...timings, total: Math.round(performance.now() - started) } } });
       return;
     }
-    await report(op, command, api, output, { resumable: true, timedOut, title: result.title, kind: result.kind, arrive: true, noReviewSaid: reviewSaid, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
+    if (entry && !timedOut && !terminal(op)) output.emit({ type: "notice", code: "event_not_entered", message: `Not entered in ${terminalText(entry.event.name)} yet, because the game is not live. Run the same command again to go on.` });
+    await report(op, command, api, output, { resumable: true, timedOut, ...(entry ? { again: entryCommand(publishAgain(root, publishFlags, true).again, entry) } : {}), title: result.title, kind: result.kind, arrive: true, noReviewSaid: reviewSaid, timingsMs: { ...timings, total: Math.round(performance.now() - started) } });
   } finally { await linking?.catch(() => {}); await api.close(); }
 }
 

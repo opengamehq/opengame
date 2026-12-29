@@ -1,141 +1,87 @@
-> Carried from `opengame-jam` 1.1.7. Read it when: Enter a game in an OpenGame jam. Finds the open jams, their tracks and rules, checks the game against them, deploys one exact release, and enters it with the person's own answers, with opengame publish or on the deploy's page. Use when the person says enter the jam, submit to the jam, which track should I pick, am I eligible, what are the jam rules, or mentions the OpenGame Global AI Game Jam.
+> Carried from `opengame-jam` 1.2.1. Read it when: Enter a game in an OpenGame jam or fest. Finds the ones that are open, with their theme, the genres they take, the categories they ask for and their rules, checks the game against them, and enters it with the person's own answers, with opengame publish, opengame jam enter or the deploy's page. Use when the person says enter the jam, enter the fest, submit to the jam, which category should I pick, am I eligible, what are the jam rules, or withdraw my entry.
 
 
-# Enter an OpenGame jam
+# Enter an OpenGame jam or fest
 
-The jam kicked off on 18 November, and entries close on 18 December, 11:59 pm PT. After the
-close, the judges play the version of an entered game that was live then. The game can still
-be updated and published after the close, and those updates are not judged.
+OpenGame runs jams and fests, each with its own dates, theme, prizes and rules. A game goes on
+OpenGame first, always. Entering an event is a second step on a live game, so a refused entry
+never takes the game down, and publishing never enters an event by itself.
 
-Any signed-in account can enter the jam. Run `opengame login` first.
+No event is built into the CLI or into this file. The theme, the genres, the categories, the
+dates and the prizes come from the server. Read them fresh each time; do not answer from memory.
+Any signed-in account can enter: run `opengame login` first.
 
-While the jam runs, until it closes on 18 December, 11:59 pm PT, a new original game goes on
-OpenGame only as a jam entry, up to 2 per account, unless the
-account is an OpenGame admin or an approved publisher. A mod or a decomp is never an entry:
-it goes on OpenGame under Just for fun at any time. After the close anyone can publish to
-the gallery, outside the jam. A jam entry is one exact release, reviewed automatically, then
-judged by people. Deploy the game first: read `opengame-deploy` if the game has no
-`releaseId` yet.
+## Find the event and its rules
 
-No jam is built into the CLI. Tracks, fields, rules and the certification text come
-from the server, so the next jam needs no new CLI. Read them fresh each time; do
-not answer from memory or from this file.
-
-## Find the jam and its rules
-
-1. `opengame jams --json` lists the jams with their slug, state, tracks and a rules link.
-2. Read the rules page. Tell the person, in a sentence each, the rules their game might
+1. `opengame jams --json` lists the open events, the ones about to open and the ones being judged.
+   An event that has not opened has a name and a date and nothing else. Do not guess its theme.
+2. `opengame jams <key> --json` prints one event: its theme, the genres it takes, the categories
+   it asks for with their keys, its prizes, how many games a person may enter and how many they have.
+3. Read the rules page it links. Tell the person, in a sentence each, the rules their game might
    break. Eligibility is theirs to decide.
 
-## Check the game against the rules before submitting
+If the person has not started building, do this first. An event can take only some genres, and can
+ask for things of every game, such as how fast it must start or run.
 
-The first jam's published rules, as an example of what to check (the server's copy is
-the authority):
+## Check the game against it
 
-- **Made during the jam.** Started after kickoff. Earlier libraries and boilerplate
-  are fine; an earlier prototype of this game is not.
-- **Exports a web build.** Any engine works if its web build (HTML5, WebGL, WebGPU
-  or WebAssembly) runs from static files. `opengame check` names the engine it detects
-  and reports the problems it can find before a deploy.
-- **Runs in a desktop browser** with nothing to install, no account, no sign-in and no
-  email address, and responds to the window being resized.
-- **May call out, within the platform rules.** At runtime the game may call AI models,
-  third-party APIs and its own servers, besides `https://api.opengame.gg` for
-  scores. It must still draw its first frame offline, because review runs without the
-  internet. Keys stay on the creator's server, never in the bundle.
-- **Free to play, with no crypto, ads or tracking.** No payments, tips or donations, no
-  wallets or tokens, no ads or ad pixels, no session recording. `opengame-deploy` has
-  the full rules.
-- **Inside the bundle limits:** 4096 MiB zipped,
-  5120 MiB unzipped, 25,000 files.
-- **The person owns the art, audio, models, fonts and code**, or holds a licence to
-  ship them.
-- **A game or a world, not a decomp or a mod.** Read `kind` in `opengame.json`. A decomp
-  or a mod is made from someone else's game, so it cannot meet the rules above, and the
-  server refuses it as an entry (`kind_not_in_jam`). It still goes on OpenGame, under Just
-  for fun, at any time. If the kind is wrong, fix it in `opengame.json` and
-  deploy again; do not change it only to get past this rule.
-- **Individual creators, 18 or over, no teams**, up to
-  2 entries each.
+- **Genre.** When the event lists genres, the game's genre on OpenGame must be one of them. It is
+  `genre` in `opengame.json`. If the game is filed under the wrong genre, fix it; never change a
+  right one to get in.
+- **Theme.** `--theme-ok` is the person's word that the game fits the theme. Show them the theme
+  and ask. The team may remove an entry that does not fit, and the game stays live.
+- **Category.** When the event asks for one, the person picks the category and then the choice
+  inside it. Show them the names from `opengame jams <key>`, say which you would suggest and why,
+  and wait for their answer.
+- **Made during the event.** The rules page says from when. Earlier libraries and boilerplate are
+  fine; an earlier prototype of this game is not.
+- **Kind.** An event takes games and worlds unless its page says otherwise. A mod or a decomp still
+  goes on OpenGame, under Just for fun.
+- **What every game needs:** a web build that runs in a desktop browser with nothing to install, no
+  payments, crypto, ads or tracking, and art, audio and code the person owns or may ship.
+  `opengame-deploy` has the full rules.
 
-If something looks like it breaks a rule, tell the person what and where, and let them
-decide. Do not hide a dependency, rewrite history or relabel a library to pass a rule.
+If something looks like it breaks a rule, tell the person what and where, and let them decide. Do
+not hide a dependency, rewrite history or relabel a library to pass a rule.
 
-## Pick a track with the person
+## Enter it
 
-The person gives these answers, on the deploy's page or to you for `opengame publish`.
-Help them prepare the answers; do not answer for them.
+Ask first, every time. Before `opengame deploy` and again before `opengame publish`, stop: show the
+person the game, its title, the event and each answer you would give, and wait for a clear yes. An event takes a limited number of games from each person.
 
-- **Genre track:** one per entry, required. The page starts on the track that matches the
-  game's genre; the person keeps it or chooses another.
-- **Models used:** ask the person which models they used; do not guess from the code.
-- **Sponsor tracks:** earned, not picked. A sponsor's track opens only once a model from
-  that sponsor is listed under models used, and asks for the email of the account the
-  person used there.
-- **Post on X:** Meshy's track also asks for a link to the person's post on X: a short video
-  of the game and how they made its assets with Meshy, tagging @MeshyAI. Its
-  judges score Workflow from it, and an entry without the link is not judged in that track.
-  The person posts it; you never post for them. Ask for the post's link, which looks like
-  `https://x.com/<them>/status/<number>`.
-
-`opengame jams <slug> --json` lists the whole form.
-
-## Deploy, then enter it
-
-Ask first, every time. Before `opengame deploy` and again before `opengame publish`, stop:
-show the person the game, its title, and the track and models you suggest, and wait for a
-clear yes. While the jam runs, a deploy of a new game uses one of their
-2 entries until they withdraw it with `opengame jam withdraw`, and a redeploy of a live
-entry goes live by itself once review passes. Never deploy because the game looks finished.
-
-Follow `opengame-deploy` for installation, sign-in and the deploy. Use the exact release
-the creator played. Once the deploy is ready, review starts by itself; nobody runs a
-command for it. When `opengame status --json` shows `data.review.state` as
-`awaiting_details`, review has passed, and the entry is made one of two ways:
-
-- **The person asked you to enter it, and said yes to these answers.** Run `opengame publish` with them:
+- **Publishing now.** `opengame deploy --publish` or `opengame publish` with the event's flags
+  checks every answer before anything is published, then enters the game once it is live:
 
   ```bash
-  opengame publish --track <track> --models <model>,<model> \
-    --sponsor <sponsor> --sponsor-email <sponsor>=<their email> --json
+  opengame deploy --publish --jam <key> --theme-ok --category <key> --subcategory <key> --json
   ```
 
-  For Meshy's track add `--sponsor-post meshy=<link to their post on X>`. Without it the
-  entry is refused and nothing is published. A person already entered adds or changes the
-  link on their entries page, `https://opengame.io/jam/entries`, until entries close.
+- **Already live.** The same answers, with no new release:
 
-  A game already entered joins or leaves sponsor tracks with no new release, once the
-  person says which: `opengame jam sponsors --sponsor <every track it should be in>
-  --sponsor-email <sponsor>=<their email> --json`, plus `--sponsor-post` for Meshy's. A track
-  being added asks the same as on entry, and its sponsor's model must be in Made with first
-  (`opengame details --models`). Leaving a track needs `--yes`; ask before adding it.
+  ```bash
+  opengame jam enter --jam <key> --theme-ok --category <key> --subcategory <key> --json
+  ```
 
-  It enters the jam, publishes, waits until the game is live, and prints the address to
-  share in `data.url`. `opengame deploy --publish` with the same flags does the deploy,
-  the wait for review and the entry in one command.
-- **Otherwise,** give the person `data.review.url`, the deploy's page. Signed in there,
-  they press Confirm details, choose the track, the models and any sponsor tracks, and
-  publish.
+- **On the website.** The deploy's page (`data.review.url`) asks the same questions under Where it
+  goes, and so does the Events tab of a live game in Settings.
 
-Do not run `opengame submit` to enter the jam or to publish. It does not confirm a release
-its deploy already sent to review: it answers with that submission and a
-`jam_answers_unused` notice, and the answers go nowhere.
+Leave out `--theme-ok` when the event has no theme to confirm, and the two category flags when it
+asks for none. A missing or wrong answer is refused with the event's own list, and nothing is
+published. Never fill in a blank yourself: take the list to the person.
 
-## What only the person can do
+Entering again with another category changes it while the event is open.
+To take a game out, ask the person, then run `opengame jam withdraw --jam <key> --yes --json`. Without
+`--yes` nothing is withdrawn. The entry comes back to use again, and the game stays live.
 
-Nobody certifies or attests to anything to enter. The person decides whether they are eligible (age, one account), whether they own
-the assets, which track they want, and which account they used at each sponsor.
+## After entering
 
-## After submitting
+The judges play the version that was live when entries closed. The game can be updated and
+published before the close and after it, and an update keeps its entry.
 
-`opengame status . --watch --json` follows review until it finishes or the watch
-ends. The result's `review` has the state, `done`, and `next`, the command to run. No
-person reviews a game. Review either lets it through or returns it with the reason, and
-people judge the jam. A returned entry's findings come as `finding` events, the same as a
-deploy's. Fix them, ask the person, and deploy again once they say yes; the new release goes to review by itself. While the jam
-takes entries, a redeploy of a game whose entry is live is entered again with the same
-answers, so it keeps its place.
+Prizes, special awards and how each is decided are on the event's page and in its rules, which are
+the authority. The craft skills (`opengame-quality-bar` first) are how to make a game that does well.
 
-The jam's judging criteria are published on its rules page, which is the authority: creativity
-and originality, depth, fun, performance and visual fidelity, none weighted above another. The
-craft skills (`opengame-quality-bar` first) are how to raise them.
+## Game Jam #1
+
+It ran from 18 November to 18 December, 11:59 pm PT and takes no new entries. `opengame jam sponsors`,
+`opengame jam track` and the `--track`, `--models` and `--sponsor` flags belong to its own form.

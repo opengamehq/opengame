@@ -1,5 +1,13 @@
 # opengame-all-in-one changelog
 
+## 1.0.52
+
+Includes jam 1.2.1: withdrawing from an event needs `--yes`. (29 Dec 2026)
+
+## 1.0.51
+
+Includes jam 1.2.0, deploy 1.1.33 and CLI 1.9.9: entering any open jam or fest, from the CLI or the site. (28 Dec 2026)
+
 ## 1.0.49
 
 Includes SDK 1.0.23: read `ok` on a player proof before sending its token. (24 Dec 2026)

@@ -1,5 +1,9 @@
 # opengame-cli changelog
 
+## 1.9.9
+
+`--jam`, `--theme-ok`, `--category` and `--subcategory` on `opengame publish` and `opengame deploy --publish` enter a jam or fest, `opengame jam enter` does it for a game that is already live, and `opengame jams` lists fests too. (28 Dec 2026)
+
 ## 1.9.8
 
 `opengame related` links a game to the person's other games, shown on each other's pages under Related games; `related` in opengame.json is linked by a new game's first deploy or by `opengame related --sync`. (11 Dec 2026)

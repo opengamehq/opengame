@@ -44,7 +44,7 @@ export type ClientUsageClient = typeof CLIENT_USAGE_CLIENTS[number];
 export const CLI_USAGE_COMMANDS = [
   "deploy", "status", "publish", "submit", "login", "logout", "whoami", "limits", "games",
   "deployments", "releases", "rollback", "unpublish", "restore", "delete", "details", "handle", "listing",
-  "jam:withdraw", "jam:reenter", "achievements", "achievements:retire", "stats", "link", "open",
+  "jam:enter", "jam:withdraw", "jam:reenter", "achievements", "achievements:retire", "stats", "link", "open",
   "pull", "upgrade", "jams",
   /* Game page media (2 Dec 2026). `media check` reads files on the machine and asks nothing,
      so it has no name of its own; the rest each name the route family they reach. */
@@ -67,7 +67,7 @@ export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "s
 export const MCP_USAGE_TOOLS = ["opengame_stats"] as const;
 
 const KNOWN_COMMANDS = new Set<string>([...CLI_USAGE_COMMANDS, ...MCP_USAGE_TOOLS.map(tool => `mcp:${tool}`)]);
-const SUBCOMMANDS: Record<string, readonly string[]> = { jam: ["withdraw", "reenter"], achievements: ["retire"],
+const SUBCOMMANDS: Record<string, readonly string[]> = { jam: ["enter", "withdraw", "reenter"], achievements: ["retire"],
   media: ["spec", "add", "add-recording", "list", "order", "edit", "rm", "sync"], banner: ["set", "style"], "share-image": ["set", "reset"],
   updates: ["list", "show", "edit", "post", "delete"],
   related: ["add", "remove", "set", "clear"] };

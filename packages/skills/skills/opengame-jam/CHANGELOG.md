@@ -1,5 +1,13 @@
 # opengame-jam changelog
 
+## 1.2.1
+
+Withdrawing from an event needs `--yes` when no person is at the terminal. (29 Dec 2026)
+
+## 1.2.0
+
+Written for any open jam or fest, now that Game Jam #1 has closed: read the event from the server, check its genres, ask the person for the theme and category, and enter with `--jam` or `opengame jam enter` (CLI 0.13.40). (28 Dec 2026)
+
 ## 1.1.7
 
 After the close an entered game can still be updated and published; the judges play the version that was live at the close. (15 Dec 2026)

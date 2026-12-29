@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.33
+
+The CLI enters a jam or fest: `--jam` with `--theme-ok`, `--category` and `--subcategory` on `opengame publish` and `opengame deploy --publish`, and `opengame jam enter` for a game that is already live, once the creator has agreed. (28 Dec 2026)
+
 ## 1.1.32
 
 A game server checks who is playing with a signed player proof instead of trusting the ID the game sends. (23 Dec 2026)

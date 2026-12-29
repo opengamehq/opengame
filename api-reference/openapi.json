@@ -26,6 +26,10 @@
       "description": "Games owned by the signed-in creator, their metadata and private previews."
     },
     {
+      "name": "Collaborators",
+      "description": "The people a game is made with, and the invitations sent to an account."
+    },
+    {
       "name": "Media",
       "description": "A game page's own banner, share image and gallery, each checked automatically before players see it."
     },
@@ -237,6 +241,15 @@
               "invalid_details",
               "invalid_models",
               "invalid_related",
+              "collaborator_not_allowed",
+              "collaborator_no_account",
+              "collaborator_is_owner",
+              "collaborator_already",
+              "collaborator_unavailable",
+              "collaborators_full",
+              "collaborator_missing",
+              "collaborator_locked",
+              "invitation_not_found",
               "models_locked",
               "genre_locked",
               "legacy_game_words",
@@ -6234,7 +6247,7 @@
               "message"
             ],
             "additionalProperties": false,
-            "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+            "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. With no such jam running, it says instead which events are open and how this game enters one, and which open later and will not take it, for a game that has never been live. Absent when the build can enter the jam, when there is nothing to say, and from older servers."
           },
           "noReview": {
             "type": "object",
@@ -7758,6 +7771,66 @@
                 "type": "null"
               }
             ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "read-only",
+              "editor",
+              "admin"
+            ]
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "handle": {
+                "type": "string",
+                "minLength": 1
+              },
+              "displayName": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "handle",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "collaborators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "handle": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "displayName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "handle",
+                "displayName"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -9338,6 +9411,281 @@
           "live",
           "related",
           "max",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "GameCollaborators": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "handle": {
+                "type": "string",
+                "minLength": 1
+              },
+              "displayName": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "handle",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "collaborators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "handle": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "displayName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "read-only",
+                    "editor",
+                    "admin"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "invited",
+                    "active"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                },
+                "since": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "handle",
+                "displayName",
+                "role",
+                "state",
+                "locked",
+                "since"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "you": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "read-only",
+              "editor",
+              "admin"
+            ]
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "publicId",
+          "owner",
+          "collaborators",
+          "you",
+          "max",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "CollaboratorRemoved": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "removed": {
+            "type": "string",
+            "minLength": 1
+          },
+          "left": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "publicId",
+          "removed",
+          "left"
+        ],
+        "additionalProperties": false
+      },
+      "AccountInvitations": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "invitations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "gameId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "examples": [
+                    "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+                  ]
+                },
+                "publicId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "read-only",
+                    "editor",
+                    "admin"
+                  ]
+                },
+                "by": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "gameId",
+                "publicId",
+                "title",
+                "role",
+                "by"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "invitations"
+        ],
+        "additionalProperties": false
+      },
+      "InvitationAnswered": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "examples": [
+              "1"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "format": "uuid",
+            "examples": [
+              "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+            ]
+          },
+          "publicId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "read-only",
+              "editor",
+              "admin"
+            ]
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "gameId",
+          "publicId",
+          "title",
+          "role",
+          "accepted",
           "url"
         ],
         "additionalProperties": false
@@ -13774,7 +14122,7 @@
                   "message"
                 ],
                 "additionalProperties": false,
-                "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+                "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. With no such jam running, it says instead which events are open and how this game enters one, and which open later and will not take it, for a game that has never been live. Absent when the build can enter the jam, when there is nothing to say, and from older servers."
               },
               "noReview": {
                 "type": "object",
@@ -14962,6 +15310,368 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/account/handle' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"handle\": \"stormcaller\"\n}'"
+          }
+        ]
+      }
+    },
+    "/api/v1/account/invitations": {
+      "get": {
+        "tags": [
+          "Collaborators"
+        ],
+        "operationId": "listInvitations",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "List your invitations",
+        "description": "The games you have been invited to work on and have not answered, newest first, with the role each one gives and who sent it. Until you accept one, you have no access to the game and are not credited on it. Requires the `read` or `submit` scope. A token pinned to one game cannot read them, since they are your account's. What `opengame invitations` prints.",
+        "responses": {
+          "200": {
+            "description": "The invitations waiting for your answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountInvitations"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "invitations": [
+                    {
+                      "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                      "publicId": "tq7m4x2k9p",
+                      "title": "Tide runner",
+                      "role": "editor",
+                      "by": "stormcaller"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential has neither `read` nor `submit`, or the token is pinned to one game. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot read your invitations. Use a token with the read permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_found",
+                  "message": "Not found."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not read your invitations. Wait, then try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/account/invitations' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
+    "/api/v1/account/invitations/{gameId}": {
+      "post": {
+        "tags": [
+          "Collaborators"
+        ],
+        "operationId": "answerInvitation",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Accept or decline an invitation",
+        "description": "Answer the invitation to one game, named by its game UUID or public ID. Accepting puts you on the game with the role in the invitation: you are credited on its page, it shows on your profile, and its figures count in your analytics. Declining removes the invitation. Requires the `submit` scope and a token that is not pinned to a game. A browser session must send `Origin` set to the OpenGame origin. What `opengame invitations accept` and `decline` send.",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "description": "The game's UUID or public ID, from the list of invitations.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "tq7m4x2k9p"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "accept"
+                ],
+                "properties": {
+                  "accept": {
+                    "type": "boolean",
+                    "description": "`true` to accept the invitation, `false` to decline it.",
+                    "examples": [
+                      true
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "accept": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAnswered"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "title": "Tide runner",
+                  "role": "editor",
+                  "accepted": true,
+                  "url": "https://opengame.io/g/tq7m4x2k9p"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the body is not `accept` as true or false.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send {\"accept\":true} to accept the invitation, or {\"accept\":false} to decline it."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope, the token is pinned to one game, or a browser request came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot answer an invitation. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`invitation_not_found`: no invitation to this game is waiting for you. The person who sent it may have taken it back. `game_not_found`: the game was deleted while you were answering. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invitation_not_found",
+                  "message": "That invitation is no longer open. The person who sent it may have taken it back.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over 2,048 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not save your answer. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/account/invitations/tq7m4x2k9p' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"accept\": true\n}'"
           }
         ]
       }
@@ -21755,7 +22465,7 @@
           }
         ],
         "summary": "List your games",
-        "description": "12 games a page, each with its latest deploy. Requires the `read` or `deploy` scope. A game-pinned token sees only its game.",
+        "description": "12 games a page, each with its latest deploy: your own, newest first, then the ones shared with you. `role` says what you are on each: `owner`, or your role as a collaborator, where `owner` and `collaborators` name the people on it. Requires the `read` or `deploy` scope. A game-pinned token sees only its game.",
         "parameters": [
           {
             "name": "cursor",
@@ -22011,7 +22721,7 @@
           }
         ],
         "summary": "Read one of your games",
-        "description": "Returns one game you own, found by its UUID or its public ID, with its latest deploy and publication. Requires the `read` or `deploy` scope. With a browser session or the `read` or `submit` scope, `submission` is the newest standing review submission, or null when there is none or the game was removed. It is omitted for other tokens and when the submission could not be read. A game-pinned token can read only its own game.",
+        "description": "Returns one game you own or collaborate on, found by its UUID or its public ID, with its latest deploy and publication. `role` is what you are on it. Requires the `read` or `deploy` scope. With a browser session or the `read` or `submit` scope, `submission` is the newest standing review submission, or null when there is none or the game was removed. It is omitted for other tokens and when the submission could not be read. A game-pinned token can read only its own game.",
         "parameters": [
           {
             "name": "id",
@@ -23673,7 +24383,7 @@
           }
         ],
         "summary": "Read a game's models and genre",
-        "description": "The models and tools the game declares, which its page lists under Made with, and OpenGame's list to choose from. Also the genre the game is filed under, its subgenre, and every genre it may choose with its own subgenres; all three are left out for a game never published, whose genre is chosen when it is. What `opengame details` prints, and the keys `--models`, `--genre` and `--subgenre` take. Requires the `read` or `deploy` scope for this game.",
+        "description": "The models and tools the game declares, which its page lists under Made with, and OpenGame's list to choose from. A collaborator can read it too. Also the genre the game is filed under, its subgenre, and every genre it may choose with its own subgenres; all three are left out for a game never published, whose genre is chosen when it is. What `opengame details` prints, and the keys `--models`, `--genre` and `--subgenre` take. Requires the `read` or `deploy` scope for this game.",
         "parameters": [
           {
             "name": "id",
@@ -24151,6 +24861,903 @@
         ]
       }
     },
+    "/api/v1/games/{id}/collaborators": {
+      "get": {
+        "tags": [
+          "Collaborators"
+        ],
+        "operationId": "listCollaborators",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "List a game's collaborators",
+        "description": "The people a game is made with: its owner, then everybody else in the order they were added, with their role and whether they have accepted. `you` is your own role on the game. `locked` marks an OpenGame admin, whom only they or OpenGame can change or take off. A game has at most 8 collaborators (`max`), invitations counted. Anybody on the game can read the list. Requires the `read`, `deploy` or `submit` scope for this game. What `opengame collaborators` prints.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner, the collaborators and your own role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameCollaborators"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "owner": {
+                    "handle": "stormcaller",
+                    "displayName": "Storm Caller"
+                  },
+                  "collaborators": [
+                    {
+                      "handle": "tidepool",
+                      "displayName": "Tide Pool",
+                      "role": "admin",
+                      "state": "active",
+                      "locked": false,
+                      "since": "2026-10-21T14:29:47Z"
+                    },
+                    {
+                      "handle": "mapmaker",
+                      "displayName": null,
+                      "role": "editor",
+                      "state": "invited",
+                      "locked": false,
+                      "since": "2026-10-21T14:32:08Z"
+                    }
+                  ],
+                  "you": "owner",
+                  "max": 8,
+                  "url": "https://opengame.io/settings/games/tq7m4x2k9p"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential has none of `read`, `deploy` and `submit`. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot read this game. Use a token with the read permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`game_not_found`: no game with this UUID or public ID is in your account or shared with it, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not read the game's collaborators. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request GET \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/collaborators' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Collaborators"
+        ],
+        "operationId": "inviteCollaborator",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Invite a collaborator",
+        "description": "Invite somebody to a game by their handle. They get a notification, and they are on the game once they accept: until then they have no access, no credit and no figures from it. `read-only` sees the game's analytics, links and releases. `editor` also edits the tagline, the description and updates. `admin` also ships new versions, edits the title, gallery, models, banner style and related games, and changes the collaborators. Only the owner can delete the game, change who can find it or enter it in an event. The owner and an admin can invite. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin. What `opengame collaborators add` sends.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "handle"
+                ],
+                "properties": {
+                  "handle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The person's OpenGame handle, with or without the @.",
+                    "examples": [
+                      "mapmaker"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "read-only",
+                      "editor",
+                      "admin"
+                    ],
+                    "default": "read-only",
+                    "description": "What they may do once they accept.",
+                    "examples": [
+                      "editor"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "handle": "mapmaker",
+                "role": "editor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invited. The list as it stands now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameCollaborators"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "owner": {
+                    "handle": "stormcaller",
+                    "displayName": "Storm Caller"
+                  },
+                  "collaborators": [
+                    {
+                      "handle": "tidepool",
+                      "displayName": "Tide Pool",
+                      "role": "admin",
+                      "state": "active",
+                      "locked": false,
+                      "since": "2026-10-21T14:29:47Z"
+                    },
+                    {
+                      "handle": "mapmaker",
+                      "displayName": null,
+                      "role": "editor",
+                      "state": "invited",
+                      "locked": false,
+                      "since": "2026-10-21T14:32:08Z"
+                    }
+                  ],
+                  "you": "owner",
+                  "max": 8,
+                  "url": "https://opengame.io/settings/games/tq7m4x2k9p"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the body is not a `handle`, with a `role` of `read-only`, `editor` or `admin` if you send one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send a handle, and a role of read-only, editor or admin, as in {\"handle\":\"fate\",\"role\":\"editor\"}."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, your role on the game is not admin, or a browser request came from another site. `collaborator_not_allowed`: your role changed while the request was being answered. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot change who is on a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`collaborator_no_account`: no OpenGame account has that handle. `game_not_found`: no game with this UUID or public ID is in your account or shared with it, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "game_not_found",
+                  "message": "This game was not found in your account."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`collaborator_already`: they are on the game or have an invitation waiting. `collaborator_is_owner`: they own the game. `collaborator_unavailable`: they can't be invited to it. `collaborators_full`: the game has the most collaborators it can have. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "collaborator_already",
+                  "message": "@mapmaker is already on this game, or has an invitation waiting.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over 2,048 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: you have sent a lot of invitations today, or this token made too many requests. Wait `retryAfterSeconds`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not send the invitation. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request POST \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/collaborators' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"handle\": \"mapmaker\",\n  \"role\": \"editor\"\n}'"
+          }
+        ]
+      }
+    },
+    "/api/v1/games/{id}/collaborators/{handle}": {
+      "patch": {
+        "tags": [
+          "Collaborators"
+        ],
+        "operationId": "changeCollaborator",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Change a collaborator's role",
+        "description": "Give somebody on the game another role, from their next request. It works on an invitation nobody has answered yet too. The owner and an admin can change a role, except an OpenGame admin's, which only they or OpenGame can. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin. What `opengame collaborators role` sends.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          },
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "The person's OpenGame handle, with or without the @. Your own handle on `DELETE` leaves the game.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "examples": [
+                "mapmaker"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "role"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "read-only",
+                      "editor",
+                      "admin"
+                    ],
+                    "description": "What they may do from now on.",
+                    "examples": [
+                      "admin"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "role": "admin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed. The list as it stands now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameCollaborators"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "owner": {
+                    "handle": "stormcaller",
+                    "displayName": "Storm Caller"
+                  },
+                  "collaborators": [
+                    {
+                      "handle": "tidepool",
+                      "displayName": "Tide Pool",
+                      "role": "admin",
+                      "state": "active",
+                      "locked": false,
+                      "since": "2026-10-21T14:29:47Z"
+                    },
+                    {
+                      "handle": "mapmaker",
+                      "displayName": null,
+                      "role": "admin",
+                      "state": "invited",
+                      "locked": false,
+                      "since": "2026-10-21T14:32:08Z"
+                    }
+                  ],
+                  "you": "owner",
+                  "max": 8,
+                  "url": "https://opengame.io/settings/games/tq7m4x2k9p"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the body is not a `role` of `read-only`, `editor` or `admin`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "invalid_request",
+                  "message": "Send a role of read-only, editor or admin, as in {\"role\":\"editor\"}."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, your role on the game is not admin, or a browser request came from another site. `collaborator_locked`: they are an OpenGame admin. `collaborator_not_allowed`: your role changed while the request was being answered. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot change who is on a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`collaborator_missing`: nobody with that handle is on the game. `game_not_found`: no game with this UUID or public ID is in your account or shared with it, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "collaborator_missing",
+                  "message": "@mapmaker is not on this game. Run opengame collaborators to see who is.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`collaborator_is_owner`: they own the game, so they have no role to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "collaborator_is_owner",
+                  "message": "@stormcaller owns this game, so that can’t be changed here. Nothing was changed.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: the body is over 2,048 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "body_too_large",
+                  "message": "The request body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`content_type`: send `Content-Type: application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "content_type",
+                  "message": "Send a JSON request body."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not save the change. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request PATCH \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/collaborators/mapmaker' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n  \"role\": \"admin\"\n}'"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Collaborators"
+        ],
+        "operationId": "removeCollaborator",
+        "security": [
+          {
+            "creatorToken": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
+        "summary": "Remove a collaborator, or leave a game",
+        "description": "Take somebody off a game, or take back an invitation. Their access and their credit end at once, and an update they had on its way to going live waits for the owner. The owner and an admin can remove anybody but an OpenGame admin. With your own handle this leaves the game, which any role can do (`left` is then true), and only somebody still on it can invite you back. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin. What `opengame collaborators remove` and `leave` send.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Game UUID or public ID.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71"
+              ]
+            }
+          },
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "The person's OpenGame handle, with or without the @. Your own handle on `DELETE` leaves the game.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "examples": [
+                "mapmaker"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "They are off the game, or you left it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaboratorRemoved"
+                },
+                "example": {
+                  "apiVersion": "1",
+                  "gameId": "b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71",
+                  "publicId": "tq7m4x2k9p",
+                  "removed": "mapmaker",
+                  "left": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`sign_in_required`, `token_invalid` or `token_revoked`. Sign in again, or use a token that has not been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "sign_in_required",
+                  "message": "Sign in to continue.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the credential does not have the `submit` scope on this game, your role on the game is not admin and the handle is not your own, or a browser request came from another site. `collaborator_locked`: they are an OpenGame admin. `collaborator_not_allowed`: your role changed while the request was being answered. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This credential cannot change who is on a game. Use a token with the submit permission, or opengame login."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`collaborator_missing`: nobody with that handle is on the game. `game_not_found`: no game with this UUID or public ID is in your account or shared with it, or a game-pinned token named another game. Or `not_found`: this server does not serve the creator API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "collaborator_missing",
+                  "message": "@mapmaker is not on this game. Run opengame collaborators to see who is.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`collaborator_is_owner`: they own the game, so they can't be taken off it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "collaborator_is_owner",
+                  "message": "@stormcaller owns this game, so that can’t be changed here. Nothing was changed.",
+                  "retry": "never"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: this token made too many requests. Wait `retryAfterSeconds`. A browser session is not counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "This token has made too many requests. Wait a minute and try again.",
+                  "retry": "later",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: a failure retrying cannot fix. Quote `requestId` when you report it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "OpenGame hit an error it cannot recover from by retrying. Quote 2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246 when you report it.",
+                  "retry": "never",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`temporarily_unavailable`: OpenGame could not save the change. Wait, then try again. `platform_unconfigured`: a fault on OpenGame's side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "temporarily_unavailable",
+                  "message": "OpenGame could not finish this request. Try again shortly.",
+                  "retry": "later",
+                  "requestId": "2f7b9c14-6e3a-4d85-b1f0-8a5c3e9d7246",
+                  "retryAfterSeconds": 30
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl --request DELETE \\\n  --url 'https://opengame.io/api/v1/games/b3e1d9a4-27c6-4f80-9d15-0a6e8c4b2f71/collaborators/mapmaker' \\\n  --header \"Authorization: Bearer $OPENGAME_TOKEN\""
+          }
+        ]
+      }
+    },
     "/api/v1/games/{id}/related": {
       "get": {
         "tags": [
@@ -24341,7 +25948,7 @@
           }
         ],
         "summary": "Replace a game's related games",
-        "description": "Link this game to the games named, and unlink it from any it is linked to that the body leaves out, as Related games in the game's Details tab does, through the same function. Name each game by its slug, public ID or game UUID; every one must be a game on your account that is not deleted, and not this game. An empty list removes every link. A link shows on both games' pages, so the cap of 8 holds for each side: adding a game that already has 8 is refused, naming it. A draft can be linked, and shows once it is published and listed. Each change writes an audit record. `changed` lists the public ID of every page the save changed: this game's, and each game linked or unlinked. Requires the `submit` scope on this game, since a link changes what players see on another game's page and the `deploy` scope cannot do that. A browser session must send `Origin` set to the OpenGame origin. What `opengame related add`, `remove`, `set`, `clear` and `--sync` send.",
+        "description": "Link this game to the games named, and unlink it from any it is linked to that the body leaves out, as Related games in the game's Details tab does, through the same function. Name each game by its slug, public ID or game UUID; every one must be a game on your account that is not deleted, and not this game. An empty list removes every link. A link shows on both games' pages, so the cap of 8 holds for each side: adding a game that already has 8 is refused, naming it. A draft can be linked, and shows once it is published and listed. Each change writes an audit record. `changed` lists the public ID of every page the save changed: this game's, and each game linked or unlinked. Requires the `submit` scope on this game, since a link changes what players see on another game's page and the `deploy` scope cannot do that. On a game shared with you, an admin links it to its owner's public games. A browser session must send `Origin` set to the OpenGame origin. What `opengame related add`, `remove`, `set`, `clear` and `--sync` send.",
         "parameters": [
           {
             "name": "id",
@@ -25573,7 +27180,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26221,7 +27828,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: this credential has neither `submit` nor `media` on this game, a browser request came from another site, or this account cannot post right now. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`forbidden`: this credential has neither `submit` nor `media` on this game, a browser request came from another site, your role on a game shared with you stops short of its updates, or this account cannot post right now. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26548,7 +28155,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: this credential has neither `submit` nor `media` on this game, a browser request came from another site, or this account cannot post right now. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`forbidden`: this credential has neither `submit` nor `media` on this game, a browser request came from another site, your role on a game shared with you stops short of its updates, or this account cannot post right now. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26785,7 +28392,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: this credential has neither `submit` nor `media` on this game, or a browser request came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`forbidden`: this credential has neither `submit` nor `media` on this game, a browser request came from another site, or your role on a game shared with you stops short of its updates. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27309,7 +28916,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27529,7 +29136,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27962,7 +29569,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28204,7 +29811,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28418,7 +30025,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28652,7 +30259,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28904,7 +30511,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29139,7 +30746,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29418,7 +31025,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token has neither the `media` nor the `deploy` scope, or is pinned to another game. `forbidden`: a browser change came from another site, or your role on a game shared with you is not admin. `words_refused`: this account cannot edit games. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31605,7 +33212,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token lacks `read` or is pinned to another game. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token lacks `read` or is pinned to another game. `forbidden`: the game is shared with you, and only its owner can read this. `not_member`: this account does not have access to the creator API. `account_inactive`: the account is suspended or deleted. `account_banned`: OpenGame's moderators have banned the account, so it can read and roll back to a version that was live, but cannot ship anything new, and `retry` is `never`. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35235,7 +36842,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the token lacks the `read` scope or is pinned to another game. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
+            "description": "`insufficient_scope`: the token lacks the `read` scope or is pinned to another game. `forbidden`: your role on a game shared with you does not allow this. `not_launched`: the creator API is closed to this caller. It is open to every signed-in account, so sign in and try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46506,7 +48113,7 @@
           }
         ],
         "summary": "Read one jam or fest",
-        "description": "One event that has opened, with its theme, every prize and award, its rules address and this account's entries in it. Any creator token or browser session can call this; no scope is needed. An event in its teaser week, one not yet scheduled and a name nobody has all answer the same `event_not_found`. What `opengame jams <key>` prints.",
+        "description": "One event that has opened, with its theme, every prize and award, its rules address and this account's entries in it. Any creator token or browser session can call this; no scope is needed. An event that has been announced and has not opened answers `event_not_open` to its number, with when it opens. Its descriptive name is not public yet, so that answers `event_not_found`, as a name nobody has does. What `opengame jams <key>` prints.",
         "parameters": [
           {
             "name": "slug",
@@ -46721,6 +48328,21 @@
                 "example": {
                   "error": "event_not_found",
                   "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`event_not_open`: the event is announced and has not opened. The message says when it opens and what it will take.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_open",
+                  "message": "That event is not taking entries. Run opengame jams to see the ones that are.",
                   "retry": "after-fix"
                 }
               }
@@ -47404,6 +49026,21 @@
               }
             }
           },
+          "409": {
+            "description": "`event_not_open`: the event has not opened, or has closed. The message says which. Entering also answers `at_entry_limit`, `event_cross_entry_refused`, `theme_confirmation_required`, `category_required`, `genre_not_in_event`, `game_before_event`, `kind_not_in_jam`, `team_not_in_jam`, `unlisted_not_in_jam` and `entries_paused` here, each with what to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_open",
+                  "message": "That event is not taking entries. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
           "413": {
             "description": "`body_too_large`: the body is over 4,096 bytes.",
             "content": {
@@ -47612,6 +49249,21 @@
                 "example": {
                   "error": "event_not_found",
                   "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`event_not_open`: the event has not opened, or has closed, so its entries stay as they are. The game is still live.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_open",
+                  "message": "That event is not taking entries. Run opengame jams to see the ones that are.",
                   "retry": "after-fix"
                 }
               }

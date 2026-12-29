@@ -12,6 +12,7 @@
     "./poll-backoff": "./src/poll-backoff.ts",
     "./limits-browser": "./src/limits-browser.ts",
     "./analytics": "./src/analytics.ts",
+    "./collaborators": "./src/collaborators.ts",
     "./game-events": "./src/game-events.js",
     "./game-links": "./src/game-links.js",
     "./join-code": "./src/join-code.js",

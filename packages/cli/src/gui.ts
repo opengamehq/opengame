@@ -6,8 +6,8 @@ import { CliError, type Output } from "./output";
 
 /**
  * `opengame gui`: the OpenGame Game UI Database from a terminal. Game interface screens in
- * complete sets (title screens, HUDs, menus, inventories, maps, settings), each set an
- * original concept inspired by one released game, every screen 1920x1080. Every set also
+ * complete sets (title screens, HUDs, menus, inventories, maps, settings), each set
+ * inspired by one released game, every screen 1920x1080. Every set also
  * has one gameplay clip: six seconds of AI generated footage in the set's style.
  *
  * ANOTHER HOST, AND NO ACCOUNT. The database is a public API at gui.opengame.io that asks

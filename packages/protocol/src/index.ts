@@ -6,6 +6,7 @@ export * from "./engine";
 export * from "./authority";
 export * from "./status";
 export * from "./catalog";
+export * from "./collaborators";
 export * from "./findings";
 export * from "./errors";
 export * from "./jam-form";

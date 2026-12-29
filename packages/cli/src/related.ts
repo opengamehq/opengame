@@ -161,6 +161,8 @@ export async function relatedCommand(action: string | undefined, names: string[]
     const before = read.value;
     const known = [...before.related, ...(before.choices ?? [])];
     const linked = new Set(before.related.map(link => link.gameId));
+    /* On somebody else's game the games to link are its owner's public ones, which is what the server listed. */
+    const shared = game.value.role !== undefined && game.value.role !== "owner";
 
     if (flags.sync && wanted === undefined) {
       output.emit({ type: "result", command: "related", data: { ...before, changed: [], message: `opengame.json lists no related games, so nothing changed. Add "related": ["og-snipes"] to it, naming your other games by slug, then run opengame related --sync again.\n${before.url}` } });
@@ -171,7 +173,8 @@ export async function relatedCommand(action: string | undefined, names: string[]
       const linkedLines = before.related.length ? [`Related games (${before.related.length} of ${before.max}):`, ...before.related.map(row)] : ["No related games yet."];
       /* A token pinned to one game is not shown the account's other games, so it is not told there are none. */
       const otherLines = !before.choices ? ["", "This token is pinned to one game, so it cannot list your other games or change these. opengame login can."]
-        : others.length ? ["", "Your other games you can link:", ...others.map(row)] : before.related.length ? [] : ["", "You have no other games to link yet."];
+        : others.length ? ["", shared ? "The owner's public games it can link to:" : "Your other games you can link:", ...others.map(row)]
+          : before.related.length ? [] : ["", shared ? "Its owner has no other public games to link yet." : "You have no other games to link yet."];
       const waiting = before.related.length && !before.live ? "\nThey show on this game's page once it is live, and it on theirs." : "";
       output.emit({ type: "result", command: "related", data: { ...before,
         message: [...linkedLines, ...otherLines].join("\n") + `${waiting}\n\nChange them with opengame related add, remove, set or clear.\n${before.url}` } });
@@ -194,7 +197,7 @@ export async function relatedCommand(action: string | undefined, names: string[]
       /* Without choices (a pinned token) a name that is not linked cannot be told from a typo. */
       const unknown = before.choices ? names.filter(name => !named(known, name)) : [];
       if (unknown.length) {
-        throw new CliError("invalid_related", `${unknown.slice(0, 3).map(name => `“${terminalText(name.trim())}”`).join(", ")} ${unknown.length === 1 ? "is not one of your games" : "are not your games"}. Run opengame related to see them. Nothing changed.`, EXIT.input, { next: "opengame related" });
+        throw new CliError("invalid_related", `${unknown.slice(0, 3).map(name => `“${terminalText(name.trim())}”`).join(", ")} ${unknown.length === 1 ? `is not one of ${shared ? "the owner's public" : "your"} games` : `are not ${shared ? "the owner's public" : "your"} games`}. Run opengame related to see them. Nothing changed.`, EXIT.input, { next: "opengame related" });
       }
       const gone = new Set(names.flatMap(name => named(known, name)?.gameId ?? []));
       next = before.related.map(link => link.gameId).filter(gameId => !gone.has(gameId));

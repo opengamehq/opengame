@@ -530,6 +530,19 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      itself, a name twice, too many, or a linked game already holding the most it may have. */
   invalid_related: { exit: 2, retry: "after-fix", status: 400 },
   models_locked: say({ exit: 2, retry: "never" }, "The jam has closed and your entry is being judged, so its models stay as they were entered.", 409),
+  /* Collaborators (29 Dec 2026): one row for each outcome of lib/collaborators/words.ts in the web
+     app, whose sentence names the person and is sent as `message`. These are the same refusals for
+     a reader with only the code. */
+  collaborator_not_allowed: say({ exit: 3, retry: "never" }, "Only the game’s owner or an admin on it can change its collaborators. Nothing was changed.", 403),
+  collaborator_no_account: say(input, "There is no OpenGame account with that handle. Check it, then try again.", 404),
+  collaborator_is_owner: say({ exit: 2, retry: "never" }, "That person owns this game, so they are already on it.", 409),
+  collaborator_already: say({ exit: 2, retry: "never" }, "That person is already on this game, or has an invitation waiting.", 409),
+  // Never says a block is why: that is the blocker's to know.
+  collaborator_unavailable: say({ exit: 2, retry: "never" }, "That person can’t be invited to this game.", 409),
+  collaborators_full: say(input, "This game has the most collaborators it can have. Remove one, then invite them.", 409),
+  collaborator_missing: say(input, "That person is not on this game. Run opengame collaborators to see who is.", 404),
+  collaborator_locked: say({ exit: 3, retry: "never" }, "That person is an OpenGame admin, so only they or OpenGame can change that.", 403),
+  invitation_not_found: say({ exit: 2, retry: "never" }, "That invitation is no longer open. The person who sent it may have taken it back.", 404),
   /* A game's genre (lib/games/genre.ts): one never published, whose details step asks for it, or an
      entry a reviewer took out of its genre track. Its sentence says which. */
   genre_locked: say({ exit: 2, retry: "after-fix" }, "This game’s genre cannot change right now, so nothing changed.", 409),

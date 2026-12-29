@@ -1,4 +1,4 @@
-> Carried from `opengame-cli` 1.9.10. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, updates, related, achievements, handle, jam or token, or a command exited with an error you need to read.
+> Carried from `opengame-cli` 1.9.11. Read it when: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, updates, related, collaborators, achievements, handle, jam or token, or a command exited with an error to read.
 
 
 # Use the OpenGame CLI
@@ -79,8 +79,10 @@ token in a command argument, a file in the project, a log or a reply.
 | `opengame achievements [retire <id>]` | List the game's achievements, or retire one. |
 | `opengame details [dir]` | Print the game's title, tagline, description, genre and the models it says it was made with, as the website shows them, or change them. |
 | `opengame related [add\|remove\|set\|clear] [game...]` | List the person's other games linked to this one under Related games, or change the list. `--sync` makes the website match `related` in opengame.json. |
+| `opengame collaborators [add\|role\|remove\|leave] [@handle] [role]` | List who the game is made with, or invite somebody by handle, change their role, take them off, or leave. |
+| `opengame invitations [accept\|decline] [game]` | List the games the person has been invited to, or answer one. |
 | `opengame handle <name>` | Rename the person's handle. |
-| `opengame games` | List your games and their latest deploy. |
+| `opengame games` | List your games and their latest deploy, then the ones shared with you, each with your role. |
 | `opengame link [dir]` | Connect this folder to an existing game. |
 | `opengame pull [dir]` | Bring website metadata into this folder. |
 | `opengame stats [game or dir]` | Read a week of analytics for a game you own. |
@@ -184,6 +186,21 @@ a live game's list needs `--yes`. `related` in opengame.json lists them too: the
 of a new game links them, a deploy never changes a live game's, and `opengame related --sync
 --json` applies the file. `opengame publish --related og-snipes,og-shotguns` links them as it
 publishes. Changing them needs `submit`, which `opengame login` gives.
+
+## Work on a game with other people
+
+`opengame collaborators --json` lists the owner, everybody on the game with their `role` and
+`state`, and what this account is in `data.you`. `opengame collaborators add @fate --role editor
+--json` invites somebody: `read-only` (the default) sees analytics and links, `editor` also edits
+the tagline, description and updates, and `admin` also ships new versions and edits the rest of
+the page. Ask the person who to invite and as what; never choose a role for them. An invitation
+gives nothing until it is accepted, and `opengame invitations accept <game>` is the person's
+decision too. `leave` needs `--yes`, and only somebody still on the game can undo it.
+
+On a game shared with this account, `opengame games --json` gives `role`. A `forbidden` refusal
+that names the role means only somebody with a higher one can do that: say who, and do not retry.
+An admin deploys with their own login. The build and its notes ship; the website's title and
+description stay as they are.
 
 ## Retire an achievement
 

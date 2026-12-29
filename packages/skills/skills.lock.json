@@ -36,14 +36,14 @@
       "digestPublished": "ac05537f449788b3572c068177fc20e5e45e16775739ebcb1034fd4b73a96072"
     },
     "opengame-cli": {
-      "version": "1.9.8",
-      "digest": "7af07abe418e9c39803a437ddf174d96fff15f41648896c61b414718c80b338c",
-      "digestPublished": "1501121c0e0b6c651701fe2978a1bf34490424579f69ab231dfd622a4ed873af"
+      "version": "1.9.9",
+      "digest": "8ee5f396f00316550e3e14600fa398e13170b97b8595e5956c8470b0340cdb1b",
+      "digestPublished": "01b6ff1189d78b677aab5cbcf64652f3dc5a85dd85962f90ce210c39fcb4882e"
     },
     "opengame-deploy": {
-      "version": "1.1.32",
-      "digest": "a692ae499271771c2b54817a3feeff47ff0ad29b0e0edc4b4bf1d1e1b64ffd40",
-      "digestPublished": "114d853246a9e52ce1c9d8352d28239555106fa61dcbcb80781001ec7ad09442"
+      "version": "1.1.33",
+      "digest": "f6d2e29ad7b2ea9fee42f293e8947f51563677edb98f73b7624a895f147bdd55",
+      "digestPublished": "b8acbf1c352fac9e013010bd40306cdc68b3671909b5bbe32cec4f73cc530c3c"
     },
     "opengame-depth": {
       "version": "1.1.0",
@@ -66,9 +66,9 @@
       "digestPublished": "ab55b90104023d452b2c0af3bb24bb5b7173237782c72da254d33a0805780a3a"
     },
     "opengame-jam": {
-      "version": "1.1.7",
-      "digest": "8362333b187a8a9a58ef218c08d01cc3a4d3761035e2e4b15d8f86efcec0000f",
-      "digestPublished": "8362333b187a8a9a58ef218c08d01cc3a4d3761035e2e4b15d8f86efcec0000f"
+      "version": "1.2.0",
+      "digest": "e2e31170053f8c65d7066f8de9b2f3745cc857e37f0c9d639a24437d9ccd508e",
+      "digestPublished": "e2e31170053f8c65d7066f8de9b2f3745cc857e37f0c9d639a24437d9ccd508e"
     },
     "opengame-lighting": {
       "version": "1.1.0",
@@ -211,9 +211,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.49",
-      "digest": "cd73e39a0cc845eac7d5caf42537e133da95f42bdab673cc616d695ba2c1ff09",
-      "digestPublished": "a3bb3d9390a9e75bc9d443f0b49ec5768801ba82d6c00f2a9592cb37d22155c8"
+      "version": "1.0.51",
+      "digest": "fb3293386ad3edd7347d8e3466769f3f0346ef727f5d600d0a50572dd049185f",
+      "digestPublished": "d2c21da8cc50931afc40453e4d690bf86072cf1313519508aa05ab039591bac6"
     }
   }
 }

@@ -399,6 +399,11 @@ export const ERRORS: Readonly<Record<string, Row>> = {
      already live in the marketplace when one of these is read: entering is a second step,
      and none of them takes the game back. */
   theme_confirmation_required: say(input, "This event only takes games that fit its theme. Check that the game does, then confirm it with --theme-ok.", 409),
+  /* Each is sent with the event's own list by the server (`enter_event`); these are the words for a
+     reader that has only the code. */
+  genre_not_in_event: say(input, "This event only takes games in the genres it lists. If this game is filed under the wrong one, change its genre and enter it again.", 409),
+  category_required: { ...say(input, "This event asks which of its categories the game is in. Run opengame jams <key> to see them, then send --category and --subcategory.", 409),
+    page: "This event asks which of its categories the game is in. Choose both, then enter it again." },
   event_not_open: say(input, "That event is not taking entries. Run opengame jams to see the ones that are.", 409),
   event_not_found: say(input, "There is no open jam or fest with that name. Run opengame jams to see the ones that are.", 404),
   event_cross_entry_refused: say(input, "This game is already in another event, and one of the two takes no game entered elsewhere. Withdraw it from the other event first, or enter a different game.", 409),

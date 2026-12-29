@@ -1,4 +1,4 @@
-> Carried from `opengame-deploy` 1.1.32. Read it when: Put a browser game online with OpenGame, the marketplace and game jam for browser games. Packages the game, checks it locally, uploads it to a private preview only the owner can play, reads and fixes findings, then hands the creator the page where they confirm the details after review. Use when the person says deploy my game, put it online, host it, share it, upload it, publish it, get me a link, make it playable for friends, or asks where to put a browser game or a Three.js game.
+> Carried from `opengame-deploy` 1.1.33. Read it when: Put a browser game online with OpenGame, the marketplace and game jam for browser games. Packages the game, checks it locally, uploads it to a private preview only the owner can play, reads and fixes findings, then hands the creator the page where they confirm the details after review. Use when the person says deploy my game, put it online, host it, share it, upload it, publish it, get me a link, make it playable for friends, or asks where to put a browser game or a Three.js game.
 
 
 # Deploy a browser game to OpenGame
@@ -181,7 +181,7 @@ Review starts automatically once a deploy is ready: it plays the game, then pass
 
 When review passes, a game's first release waits to be published. `opengame status --json` shows `data.review.state: "awaiting_details"`, `data.review.next: "opengame publish"` and the deploy's page in `data.review.url`.
 
-- **The creator asked you to publish it.** Run `opengame publish --json`. It confirms the title, description and genre review wrote, publishes, waits until the game is live and prints the address to share in `data.url`. Change what review wrote with `--description`, `--genre` and the other flags in `opengame publish --help`. The CLI enters no jam or fest: the creator ticks one under **Where it goes** on the deploy's page, or on the game's **Events** tab once live. Do not confirm an event's theme for them. `opengame jams <slug> --json` shows a jam.
+- **The creator asked you to publish it.** Run `opengame publish --json`. It confirms the title, description and genre review wrote, publishes, waits until the game is live and prints the address to share in `data.url`. Change what review wrote with `--description`, `--genre` and the other flags in `opengame publish --help`. Add `--jam` only when they asked to enter an event, as below.
 - **They did not ask.** Give them `data.review.url`. Signed in, they check the details, choose any event to enter and publish on that page.
 
 To publish in one step, `opengame deploy --publish --json` stays until review passes, then publishes. Add `--unlisted` only when the creator wants it: anybody with the link can play the game, but no gallery, profile, search or event lists it.
@@ -190,7 +190,9 @@ An update to a game that is already live publishes by itself once it passes revi
 
 `opengame submit` does not confirm a release that is already in review. The server keeps that submission, and the CLI prints a `jam_answers_unused` notice: the jam answers you passed were not used.
 
-Game Jam #1 has closed and is being judged. Entered games can still update, and the judges play the version live at the close. Every published game lands on OpenGame, and entering a jam or fest is a separate choice, up to 2 entries an account unless the event sets another number. The jam flags `--track`, `--models` and `--sponsor` answered Game Jam #1's form, so leave them out: a publish that passes them fails. [Enter a jam](https://docs.opengame.io/guides/jams) has the rules.
+The creator chooses whether to enter a jam or fest. `opengame jams <key> --json` shows an event's theme, genres and categories. Show the creator the theme and the category you suggest, and ask. Do not choose for them. When they agree, add `--jam <key> --theme-ok --category <key> --subcategory <key>` to `opengame publish` or `opengame deploy --publish`, and leave out any flag the event does not ask for. If one is missing or is not on the event's list, the game is not published. `opengame jam enter` takes the same flags for a game that is already live or already entered, and `opengame jam withdraw --jam <key> --yes` takes it out.
+
+Game Jam #1 has closed and is being judged. Entered games can still update, and the judges play the version live at the close. All published games go on OpenGame. An account can enter up to 2 games in an event, unless the event sets another number. Leave out `--track`, `--models` and `--sponsor`, which answered Game Jam #1's form: a publish that passes them fails. [Enter a jam](https://docs.opengame.io/guides/jams) has the rules.
 
 Follow the release to the end:
 

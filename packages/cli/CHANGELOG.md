@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.40
+
+- Enter a jam or fest from the CLI. `opengame deploy --publish` and
+  `opengame publish` take `--jam <key>`, with `--theme-ok` when the event has a
+  theme and `--category` and `--subcategory` when it asks for a category. All of
+  it is checked before anything is published. A missing or wrong answer is
+  refused with the event's list and the command to run next. In a terminal, the
+  CLI asks for what you left out, and Enter alone never enters an event.
+- `opengame jam enter --jam <key>` enters a game that is already live, or changes
+  its category, without a deploy. `opengame jam withdraw --jam <key>` takes it
+  out; the game stays live.
+- `opengame jams` lists jams and fests: the open ones, the ones about to start,
+  and the closed ones. `opengame jams <key>` shows one with its theme, the genres
+  it takes, its categories by key, its prizes and your entries.
+- After a publish that named no event, a person at a terminal is asked whether to
+  enter an open one, and a script or an agent gets an `event_not_entered` notice.
+  `--no-jam` skips both.
+
 ## 0.13.39
 
 - A board in opengame.json can say `"submit": "server"`: it then takes results

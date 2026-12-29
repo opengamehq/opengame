@@ -432,8 +432,8 @@ test('the real TresJS 5.13.0 collect build passes preflight as Three.js', { skip
   await checkEngineFixture(process.env.OPENGAME_TRESJS_EXPORT!, 'threejs', 'r187', 'tresjs-collect');
 });
 
-test('the real LittleJS 1.31.6 collect build passes preflight', { skip: !process.env.OPENGAME_LITTLEJS_EXPORT && 'set OPENGAME_LITTLEJS_EXPORT to the littlejs-collect build folder' }, async () => {
-  await checkEngineFixture(process.env.OPENGAME_LITTLEJS_EXPORT!, 'littlejs', '1.31.6', 'littlejs-collect');
+test('the real LittleJS 1.31.9 collect build passes preflight', { skip: !process.env.OPENGAME_LITTLEJS_EXPORT && 'set OPENGAME_LITTLEJS_EXPORT to the littlejs-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_LITTLEJS_EXPORT!, 'littlejs', '1.31.9', 'littlejs-collect');
 });
 
 test('the real PixiJS 8.24.0 blocks build passes preflight', { skip: !process.env.OPENGAME_PIXI_EXPORT && 'set OPENGAME_PIXI_EXPORT to the pixi-blocks build folder' }, async () => {

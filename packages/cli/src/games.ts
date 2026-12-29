@@ -8,6 +8,7 @@ import { readSavedOperation } from "./operation";
 import { readProject, withProject } from "./project";
 import { openBrowser } from "./browser";
 import { CliError, Output, agentMode, terminalText } from "./output";
+import { roleLabel } from "./roles";
 
 type Flags = Record<string, string | boolean>;
 const invalid = () => new CliError("invalid_response", "The game details could not be read. Try again.", 5);
@@ -58,12 +59,14 @@ export function refuseRemoved(game: CreatorGame, linked = true): void {
 function label(game: CreatorGame) {
   const operation = game.latestOperation;
   const live = game.publication;
-  const shared = live && (!operation || operation.state === "ready") && (!game.status || ["published", "publishing"].includes(game.status.key));
+  const settled = live && (!operation || operation.state === "ready") && (!game.status || ["published", "publishing"].includes(game.status.key));
   const status = isRemoved(game) ? RELEASE_STATUS.taken_down.label
-    : shared ? publicationLabel(live)
+    : settled ? publicationLabel(live)
     : game.status ? game.status.label
     : operation ? operationOutcome({ state: operation.state, error: operation.error }, operation.findings ?? [])?.label ?? OPERATION_STATUS[operation.state].label : game.visibility;
-  return `${game.publicId}  ${terminalText(game.title).replace(/\s+/g, " ")}  (${terminalText(status)})${live?.state === "published" && !isRemoved(game) ? `\n    ${live.url}` : ""}`;
+  /* Somebody else's game this account works on, and as what (29 Dec 2026). */
+  const shared = game.role && game.role !== "owner" ? `  ${roleLabel(game.role)}${game.owner ? ` on @${terminalText(game.owner.handle)}’s game` : ""}` : "";
+  return `${game.publicId}  ${terminalText(game.title).replace(/\s+/g, " ")}  (${terminalText(status)})${shared}${live?.state === "published" && !isRemoved(game) ? `\n    ${live.url}` : ""}`;
 }
 
 /** "Published, unlisted", "Published" or "Publishing", in the words the strip uses. */

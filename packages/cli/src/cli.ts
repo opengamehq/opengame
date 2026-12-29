@@ -209,6 +209,13 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "sync", type: "boolean", description: "Make the website's related games match the related list in opengame.json. With no list in the file, nothing changes." },
     { name: "yes", type: "boolean", description: "Clear a live game's related games without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame related", "opengame related add og-snipes --json", "opengame related remove og-snipes", "opengame related set og-snipes og-shotguns --json", "opengame related --sync --json", "opengame related clear --yes --json"] },
+  collaborators: { args: "[list|add|role|remove|leave] [@handle] [role]", description: "The people the linked game is made with, each credited on its page: list them, invite somebody by handle, change what they may do, take them off, or leave a game you are on. read-only sees its analytics and links; editor also edits the tagline, the description and updates; admin also ships new versions and edits the rest of its page. Nobody is on it until they accept. Changing them needs submit.", flags: [
+    { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
+    { name: "role", type: "string", description: "With add, what the person may do: read-only, editor or admin. Defaults to read-only." },
+    { name: "yes", type: "boolean", description: "With leave, leave without the question a person is asked. Required for agents and scripts, since only somebody still on the game can invite you back." }, stdin, json],
+    examples: ["opengame collaborators", "opengame collaborators add @fate --role admin", "opengame collaborators role @fate editor --json", "opengame collaborators remove @fate --game <id> --json", "opengame collaborators leave --game <id> --yes"] },
+  invitations: { args: "[accept|decline] [game]", description: "The games you have been invited to work on, and your answer. Until you accept, you are not credited on a game and have no access to it. Answering needs a token with submit that is not pinned to a game; opengame login has it.", flags: [stdin, json],
+    examples: ["opengame invitations", "opengame invitations accept <game>", "opengame invitations decline <game> --json"] },
   handle: { args: "<name>", description: "Rename your handle, as Settings does. Your old handle becomes free for anyone to claim, your games keep their /g links, and your profile address changes. Renames are limited per day. Only the opengame login token can do this, not a token made in settings.", flags: [
     { name: "yes", type: "boolean", description: "Rename without the question a person is asked. Required for agents and scripts." }, stdin, json],
     examples: ["opengame handle stormcaller", "opengame handle stormcaller --yes --json"] },
@@ -408,9 +415,9 @@ const LOCAL_BEFORE_LAUNCH = new Set(["init", "check"]);
 const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 /** Commands that work on a game's folder, which they find from the one they are given (projectFor). */
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
-  "media", "banner", "share-image", "updates", "related", "listing"]);
+  "media", "banner", "share-image", "updates", "related", "collaborators", "listing"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "listing", "gui", "characters"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "collaborators", "invitations", "listing", "gui", "characters"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
@@ -721,6 +728,8 @@ async function main() {
   if (command === "banner") { await (await import("./banner")).bannerCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "share-image") { await (await import("./share-image")).shareImageCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "related") { await (await import("./related")).relatedCommand(positional[0], positional.slice(1), root, flags, output); return; }
+  if (command === "collaborators") { await (await import("./collaborators")).collaboratorsCommand(positional[0], positional.slice(1), root, flags, output); return; }
+  if (command === "invitations") { await (await import("./collaborators")).invitationsCommand(positional[0], positional.slice(1), flags, output); return; }
   if (command === "handle") { await (await import("./edits")).handleCommand(positional[0], flags, output); return; }
   if (command === "listing") { await (await import("./listing")).listingCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "unpublish" || command === "restore") { await (await import("./take-down")).takeDownCommand(command, root, flags, output); return; }

@@ -19,6 +19,7 @@
     "catalogue.searchTagCharsMax",
     "catalogue.searchTagsMax",
     "checks",
+    "collaborators.namesShown",
     "credentialPatterns",
     "gallery.aspect",
     "gallery.banner",

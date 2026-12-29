@@ -1,5 +1,9 @@
 # opengame-cli changelog
 
+## 1.9.11
+
+`opengame collaborators` invites people to a game by handle and sets what each may do, `opengame invitations` answers the ones sent to the person, and `opengame games` lists shared games with the person's role. An admin on a game deploys it with their own login. (29 Dec 2026)
+
 ## 1.9.10
 
 `opengame details` prints the game's genre, and `--genre` and `--subgenre` change it on a published game with no update. Needs CLI 0.13.41. (29 Dec 2026)

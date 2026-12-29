@@ -53,6 +53,8 @@ export const JAM = raw.jam;
 /** The studio's run, session and global caps. See docs/studio-plan-2026-09-12.md section 10. */
 export const STUDIO = raw.studio;
 export const GALLERY = raw.gallery;
+/** The people a game is made with beside its owner: how many, and how many a byline names. */
+export const COLLABORATORS = raw.collaborators;
 /** A game's Updates tab: the caps on an update's words and when the About tab shows one. */
 export const GAME_UPDATES = raw.gameUpdates;
 

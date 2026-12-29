@@ -2783,6 +2783,9 @@
       "descriptionMax": 280
     }
   },
+  "collaborators": {
+    "namesShown": 2
+  },
   "gameUpdates": {
     "titleMax": 120,
     "bodyMax": 4000,

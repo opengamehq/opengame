@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.43
+
+- A game can have more than one author. `opengame collaborators` lists the people on
+  a game, and `add`, `role`, `remove` and `leave` change who they are and what each
+  may do: read-only, editor or admin. Somebody invited is on the game once they accept.
+- `opengame invitations` lists the games you have been invited to, and accepts or
+  declines one.
+- `opengame games` shows the games you collaborate on, with your role and the owner.
+  An admin ships a new version of a live game with `opengame link --game <id>`, then
+  `opengame deploy`.
+
 ## 0.13.42
 
 - A jam or fest takes only games uploaded after it opened, private previews

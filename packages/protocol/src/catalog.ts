@@ -54,8 +54,9 @@ export const operationSummarySchema = z.object({
    * or a decomp, or a game from an admin or a listed publisher, still goes to review and may be
    * published outside the jam. While the jam runs, any other account's original game goes live
    * only as an entry, so a build with this notice is not sent to review at all (one-flow.ts),
-   * and its deploy page says why. Additive: absent when it enters the jam, when the marketplace
-   * is the destination, and from older servers. */
+   * and its deploy page says why. With no such jam running, since 29 Dec 2026
+   * it says which events are open and which open later, for a game never live (event-notice.ts).
+   * Additive: absent when it enters the jam, when there is nothing to say, and from older servers. */
   jamNotice: z.object({ code: z.string().regex(/^[a-z_]{1,40}$/), message: z.string().min(1).max(600) }).optional(),
   /** Why this deploy's release does not go to review, so cannot go live by itself, in the words
    * its deploy page shows: a ready deploy the server did not send (a jam's close that holds the

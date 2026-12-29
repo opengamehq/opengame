@@ -6234,7 +6234,7 @@
               "message"
             ],
             "additionalProperties": false,
-            "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+            "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. With no such jam running, it says instead which events are open and how this game enters one, and which open later and will not take it, for a game that has never been live. Absent when the build can enter the jam, when there is nothing to say, and from older servers."
           },
           "noReview": {
             "type": "object",
@@ -13774,7 +13774,7 @@
                   "message"
                 ],
                 "additionalProperties": false,
-                "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. Absent when the build can enter the jam, when no jam is the destination, and from older servers."
+                "description": "Why this build will not enter the jam. Only the answers that begin and confirm an upload carry it, and only before the deploy is ready, when the jam is where new games go and its answer is already known: a mod or decomp, the account's entry limit, or a deploy begun before the kickoff. A mod or decomp, or a game from an admin or an account OpenGame lists as a publisher, still goes to review and can be published outside the jam. While the jam runs, any other account's original game goes live only as a jam entry, so this build is not sent to review, and its deploy page says why. With no such jam running, it says instead which events are open and how this game enters one, and which open later and will not take it, for a game that has never been live. Absent when the build can enter the jam, when there is nothing to say, and from older servers."
               },
               "noReview": {
                 "type": "object",
@@ -46506,7 +46506,7 @@
           }
         ],
         "summary": "Read one jam or fest",
-        "description": "One event that has opened, with its theme, every prize and award, its rules address and this account's entries in it. Any creator token or browser session can call this; no scope is needed. An event in its teaser week, one not yet scheduled and a name nobody has all answer the same `event_not_found`. What `opengame jams <key>` prints.",
+        "description": "One event that has opened, with its theme, every prize and award, its rules address and this account's entries in it. Any creator token or browser session can call this; no scope is needed. An event that has been announced and has not opened answers `event_not_open` to its number, with when it opens. Its descriptive name is not public yet, so that answers `event_not_found`, as a name nobody has does. What `opengame jams <key>` prints.",
         "parameters": [
           {
             "name": "slug",
@@ -46721,6 +46721,21 @@
                 "example": {
                   "error": "event_not_found",
                   "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`event_not_open`: the event is announced and has not opened. The message says when it opens and what it will take.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_open",
+                  "message": "That event is not taking entries. Run opengame jams to see the ones that are.",
                   "retry": "after-fix"
                 }
               }
@@ -47404,6 +47419,21 @@
               }
             }
           },
+          "409": {
+            "description": "`event_not_open`: the event has not opened, or has closed. The message says which. Entering also answers `at_entry_limit`, `event_cross_entry_refused`, `theme_confirmation_required`, `category_required`, `genre_not_in_event`, `game_before_event`, `kind_not_in_jam`, `team_not_in_jam`, `unlisted_not_in_jam` and `entries_paused` here, each with what to change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_open",
+                  "message": "That event is not taking entries. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
           "413": {
             "description": "`body_too_large`: the body is over 4,096 bytes.",
             "content": {
@@ -47612,6 +47642,21 @@
                 "example": {
                   "error": "event_not_found",
                   "message": "There is no open jam or fest with that name. Run opengame jams to see the ones that are.",
+                  "retry": "after-fix"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`event_not_open`: the event has not opened, or has closed, so its entries stay as they are. The game is still live.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "event_not_open",
+                  "message": "That event is not taking entries. Run opengame jams to see the ones that are.",
                   "retry": "after-fix"
                 }
               }

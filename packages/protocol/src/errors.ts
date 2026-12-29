@@ -402,6 +402,7 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   /* Each is sent with the event's own list by the server (`enter_event`); these are the words for a
      reader that has only the code. */
   genre_not_in_event: say(input, "This event only takes games in the genres it lists. If this game is filed under the wrong one, change its genre and enter it again.", 409),
+  game_before_event: say({ ...input, retry: "never" }, "This game was uploaded to OpenGame before the event opened, and the event takes only new games. You can still enter a game you make and upload after it opened.", 409),
   category_required: { ...say(input, "This event asks which of its categories the game is in. Run opengame jams <key> to see them, then send --category and --subcategory.", 409),
     page: "This event asks which of its categories the game is in. Choose both, then enter it again." },
   event_not_open: say(input, "That event is not taking entries. Run opengame jams to see the ones that are.", 409),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.9
+
+- `opengame-jam` 1.2.3 — Says an event refuses a game uploaded before it opened.
+- `opengame-all-in-one` 1.0.54 — Includes the one above.
+
 ## 1.12.8
 
 - `opengame-cli` 1.9.10 — Changes a live game's genre with `opengame details --genre`.

@@ -1,5 +1,9 @@
 # opengame-jam changelog
 
+## 1.2.3
+
+An event refuses a game that was uploaded to OpenGame before it opened. (29 Dec 2026)
+
 ## 1.2.2
 
 A live game's genre changes with `opengame details --genre`, with no update (CLI 0.13.41). (29 Dec 2026)

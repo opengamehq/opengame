@@ -1,4 +1,4 @@
-> Carried from `opengame-jam` 1.2.2. Read it when: Enter a game in an OpenGame jam or fest. Finds the ones that are open, with their theme, the genres they take, the categories they ask for and their rules, checks the game against them, and enters it with the person's own answers, with opengame publish, opengame jam enter or the deploy's page. Use when the person says enter the jam, enter the fest, submit to the jam, which category should I pick, am I eligible, what are the jam rules, or withdraw my entry.
+> Carried from `opengame-jam` 1.2.3. Read it when: Enter a game in an OpenGame jam or fest. Finds the ones that are open, with their theme, the genres they take, the categories they ask for and their rules, checks the game against them, and enters it with the person's own answers, with opengame publish, opengame jam enter or the deploy's page. Use when the person says enter the jam, enter the fest, submit to the jam, which category should I pick, am I eligible, what are the jam rules, or withdraw my entry.
 
 
 # Enter an OpenGame jam or fest
@@ -35,7 +35,10 @@ ask for things of every game, such as how fast it must start or run.
 - **Category.** When the event asks for one, the person picks the category and then the choice
   inside it. Show them the names from `opengame jams <key>`, say which you would suggest and why,
   and wait for their answer.
-- **Made during the event.** The rules page says from when. Earlier libraries and boilerplate are
+- **Made during the event.** The rules page says from when. A game uploaded to OpenGame before the
+  event opened is refused (`game_before_event`), even one that was only a private preview, so never
+  deploy a game for an event before it opens. For work done elsewhere the rule is the person's
+  word; never upload an old game again as a new one to get past it. Earlier libraries and boilerplate are
   fine; an earlier prototype of this game is not.
 - **Kind.** An event takes games and worlds unless its page says otherwise. A mod or a decomp still
   goes on OpenGame, under Just for fun.

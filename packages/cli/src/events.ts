@@ -348,6 +348,10 @@ export async function checkEntry(api: Api, token: string, check: EntryCheck, out
     if (event.entriesUsed === null) throw refuse("team_not_in_jam", `Team and admin accounts cannot enter ${name}.`);
     throw refuse("entries_paused", `Entries to ${name} are paused for now. Try again later.`, EXIT.server);
   }
+  // Before the limit, as the server asks it: withdrawing another game would not let this one in.
+  if (!entered && choice?.refusal === "game_before_event") {
+    throw refuse("game_before_event", `${name} opened ${eventWhen(event.startsAt)}, and ${check.title === "this game" ? "this game" : check.title} was uploaded to OpenGame before then. It takes only new games.`);
+  }
   if (!entered && (choice ? choice.refusal === "at_entry_limit" : event.entriesLeft === 0)) {
     const standing = event.entered.map(game => `\n  ${terminalText(game.title)}: opengame jam withdraw --jam ${event.key} --game ${game.gameId}`).join("");
     throw new CliError("at_entry_limit", `You have used every entry ${name} gives one person. ${nothing} To enter this game, withdraw another first:${standing}`, EXIT.input, { next: `opengame jams ${event.key}` });
@@ -524,6 +528,7 @@ export function choiceHint(choice: GameEventChoice): string {
     : choice.refusal === "at_entry_limit" ? `${choice.entriesUsed} of ${per ?? choice.entriesUsed} entries used`
     : choice.refusal === "entries_paused" ? "entries are paused"
     : choice.refusal === "kind_not_in_jam" ? `takes ${eventKindsPhrase(event.entryKinds)}`
+    : choice.refusal === "game_before_event" ? "takes only games uploaded after it opened"
     : choice.refusal === "genre_not_in_event" ? event.genres ? `takes ${names(event.genres)}` : "does not take this game's genre" : null;
   if (why) return why;
   /* Said before the pick, so nobody learns it from a refusal: entering here rules the game out

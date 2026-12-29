@@ -109,7 +109,7 @@ export const eventListSchema = z.object({
 });
 
 /** Why the caller's game cannot go into an open event, as the picker says it. */
-export const enterRefusalSchema = z.enum(["at_entry_limit", "event_cross_entry_refused", "barred", "entries_paused", "event_not_open", "kind_not_in_jam", "genre_not_in_event"]);
+export const enterRefusalSchema = z.enum(["at_entry_limit", "event_cross_entry_refused", "barred", "entries_paused", "event_not_open", "kind_not_in_jam", "genre_not_in_event", "game_before_event"]);
 export type EnterRefusalWire = z.infer<typeof enterRefusalSchema>;
 
 /**

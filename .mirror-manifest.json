@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "0c28501d603f2461af822311eb790c80b165a6df"
+    "commit": "5f82af044887c6035e58871de98b444e8c053d17"
   },
-  "digest": "697aac6a12c821522f7166aa39c37e5f1d69e63bd682205f292a0f1593dab355",
+  "digest": "544464f24fc3ac022c042ccc2686540a393d533f2250462c04fef124122fc632",
   "skippedTests": [
     {
       "path": "packages/cli/tests/cli.test.ts",
@@ -184,8 +184,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 1953712,
-      "sha256": "59239a0f5f349bfe618844a482014d01987241648664061ff7502ef2a1ce0628",
+      "bytes": 1953928,
+      "sha256": "96c64b958c1f42c86509c5f3a72d8de326a23567b20ce4667c513ebc51b2889f",
       "executable": false
     },
     {
@@ -215,7 +215,7 @@
     {
       "path": "package-lock.json",
       "bytes": 27911,
-      "sha256": "2a4a4e045e633bdac96d482968ba11830179fe07243629c76f7d44623c01addb",
+      "sha256": "0c9da52ca4914da532c3685c0f3e71ff28a2707af977182980e3fa454967a950",
       "executable": false
     },
     {
@@ -232,8 +232,8 @@
     },
     {
       "path": "packages/cli/CHANGELOG.md",
-      "bytes": 53297,
-      "sha256": "015d193019381b205395ff586ff90f913b632033c4d5b8f86a3188570643fca3",
+      "bytes": 53612,
+      "sha256": "8803404c5ce87e388c4de08fdf7424f1c32ea31b3ae6a0961873e7b4f072d63a",
       "executable": false
     },
     {
@@ -251,7 +251,7 @@
     {
       "path": "packages/cli/package.json",
       "bytes": 1991,
-      "sha256": "2cfbc7d4abb90f9f3ff2466f931a7630e1954edd528261212ff7aa6afdac67ed",
+      "sha256": "2d27b349ee5384577c3995a7d6db330a319e44f180a85e5bd9e232cddf287eac",
       "executable": false
     },
     {
@@ -418,8 +418,8 @@
     },
     {
       "path": "packages/cli/src/events.ts",
-      "bytes": 47924,
-      "sha256": "e7c9c2d1398e70403b905d94ae8780c76d77e02424827cc65f6caf5053925e52",
+      "bytes": 48391,
+      "sha256": "b812dc117fc317b368be01a77d4fc2b6a5fee46ecb88b779b692aecfe5d306bb",
       "executable": false
     },
     {
@@ -922,8 +922,8 @@
     },
     {
       "path": "packages/cli/tests/events.test.ts",
-      "bytes": 36217,
-      "sha256": "2f1b73dfb39aa3be3fe192f7aafae53925cefebf93d70dbd7226da1ce5bbe060",
+      "bytes": 36691,
+      "sha256": "ce43487740f11209a7d063f894c5a2148f97f7627e3de91cafa4387c39dd23a0",
       "executable": false
     },
     {
@@ -1768,6 +1768,24 @@
     },
     {
       "path": "packages/cli/tests/fixtures/manifests/0.13.41/init-vite.json",
+      "bytes": 357,
+      "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.42/init-mod.json",
+      "bytes": 316,
+      "sha256": "9cf0b6bb4f5acbcc94b449d34be8a66a3810275c0452ddedb01e31618731acd1",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.42/init-plain.json",
+      "bytes": 276,
+      "sha256": "a5ae52e22a699b3e24fcf3cc7970abd37d6ead679614758edb2637e13330007d",
+      "executable": false
+    },
+    {
+      "path": "packages/cli/tests/fixtures/manifests/0.13.42/init-vite.json",
       "bytes": 357,
       "sha256": "a399eb39131d09916d1a7806c2f2b3e6279bb2fc864da5bc117f8a3bf0293e07",
       "executable": false
@@ -3166,14 +3184,14 @@
     },
     {
       "path": "packages/protocol/src/errors.ts",
-      "bytes": 76784,
-      "sha256": "7bc0e0c597ee3d91e1026bfb177e475acb973944490f9c891dad86d1bfcc6910",
+      "bytes": 77008,
+      "sha256": "bb86d7788034bb5b7dcb2c1fb99d90cdbe3d34e6d24d6e0d9cfd3e3d4c0c7d36",
       "executable": false
     },
     {
       "path": "packages/protocol/src/events.ts",
-      "bytes": 12594,
-      "sha256": "13d4f35558e81d6d50e83e76b40bba16d06be71924999e10f7586dc9395070d9",
+      "bytes": 12615,
+      "sha256": "7abe83d3eb42f7eb5e1a2bb9c5826252a4e1216a53b148c242c6a1ad38913bbf",
       "executable": false
     },
     {
@@ -4174,8 +4192,8 @@
     },
     {
       "path": "packages/skills/CHANGELOG.md",
-      "bytes": 14824,
-      "sha256": "f8c8e059fc019e11e2943db653f8d13de4e2cbf0c93489846f54d700e2586e08",
+      "bytes": 14978,
+      "sha256": "b275c1339177f2a92290a6e707d7405c78c548a63a0e0f14d92061eac4c5a410",
       "executable": false
     },
     {
@@ -4205,7 +4223,7 @@
     {
       "path": "packages/skills/package.json",
       "bytes": 1517,
-      "sha256": "9d317ab52aad6d34567174a74a02918e4c631e930331ee251916d5b737b2ef05",
+      "sha256": "24636ebbec60551c590c996039f45d1331bef009253cf76e47cdeb76a09f75f5",
       "executable": false
     },
     {
@@ -4217,7 +4235,7 @@
     {
       "path": "packages/skills/skills.lock.json",
       "bytes": 10278,
-      "sha256": "26d559e0624e5b58a4297632fc0a21dd63dcf2b8e0cf711acc9c200c41efba2e",
+      "sha256": "1d99857fe15c22bfee2f39c557112c378dac0b732d3c2a4dabf535dea212f7be",
       "executable": false
     },
     {
@@ -4234,14 +4252,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 7434,
-      "sha256": "eeb9294f51a5b90b25fc0756d8f613576f9b602e06dd2a47792d96ae2f48382f",
+      "bytes": 7531,
+      "sha256": "551d332ba5cf1fcc6d691ce116c8ca13aa327f02e0a7ce78903948cb199be864",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-all-in-one/SKILL.md",
       "bytes": 14000,
-      "sha256": "3bb3101aa1792267fb77466767385d23d2e514b132df773b509769ffd7d1abf3",
+      "sha256": "dab5c041ca2e8d8dcf4d23cc1312f82a15bc4cd8245e9019aa0eb2e0a3ca7097",
       "executable": false
     },
     {
@@ -4558,14 +4576,14 @@
     },
     {
       "path": "packages/skills/skills/opengame-jam/CHANGELOG.md",
-      "bytes": 3969,
-      "sha256": "6e93c90bab091aa0b6f1ac06b4c74eaa238e4c16b0505cac77ee4e4e9a5e695c",
+      "bytes": 4066,
+      "sha256": "af8ae4aef5c1981b27161f8f8f9c7d35d5f12e81352dd7575f54770d4e5a7605",
       "executable": false
     },
     {
       "path": "packages/skills/skills/opengame-jam/SKILL.md",
-      "bytes": 5388,
-      "sha256": "921f659cec0667bbb111ead2f1d267ade4d4717c361d6d5874828606902878d4",
+      "bytes": 5690,
+      "sha256": "e7c2cc05f7c6c89d703fbbb66c9e8b2a87e703a0187895e86fbdc03925013c87",
       "executable": false
     },
     {
@@ -6562,14 +6580,14 @@
     },
     {
       "path": "skills/opengame-all-in-one/CHANGELOG.md",
-      "bytes": 7434,
-      "sha256": "eeb9294f51a5b90b25fc0756d8f613576f9b602e06dd2a47792d96ae2f48382f",
+      "bytes": 7531,
+      "sha256": "551d332ba5cf1fcc6d691ce116c8ca13aa327f02e0a7ce78903948cb199be864",
       "executable": false
     },
     {
       "path": "skills/opengame-all-in-one/SKILL.md",
       "bytes": 14000,
-      "sha256": "3bb3101aa1792267fb77466767385d23d2e514b132df773b509769ffd7d1abf3",
+      "sha256": "dab5c041ca2e8d8dcf4d23cc1312f82a15bc4cd8245e9019aa0eb2e0a3ca7097",
       "executable": false
     },
     {
@@ -6814,8 +6832,8 @@
     },
     {
       "path": "skills/opengame-all-in-one/references/opengame-jam/README.md",
-      "bytes": 5372,
-      "sha256": "2565c5a6a1f27738f71eb8c9c8acd947bd4f4632dba188ae8c79ca9daa0dd3f1",
+      "bytes": 5674,
+      "sha256": "45b4a6cccc475fab785f75cd4d38e55eba0b9fe7bed30f64fd93ca7915ad7ff7",
       "executable": false
     },
     {
@@ -8440,14 +8458,14 @@
     },
     {
       "path": "skills/opengame-jam/CHANGELOG.md",
-      "bytes": 3969,
-      "sha256": "6e93c90bab091aa0b6f1ac06b4c74eaa238e4c16b0505cac77ee4e4e9a5e695c",
+      "bytes": 4066,
+      "sha256": "af8ae4aef5c1981b27161f8f8f9c7d35d5f12e81352dd7575f54770d4e5a7605",
       "executable": false
     },
     {
       "path": "skills/opengame-jam/SKILL.md",
-      "bytes": 5389,
-      "sha256": "9345aad6a441e5dc1a98d6a54d6d23f296853bca4c36214ae483500f74bb6ca7",
+      "bytes": 5691,
+      "sha256": "f30a74d0ecf900af4f590ca7d1d2f9379596f54f2d80614c72a1a15a9b8d7e12",
       "executable": false
     },
     {

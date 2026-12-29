@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.8
+
+- `opengame-cli` 1.9.10 — Changes a live game's genre with `opengame details --genre`.
+- `opengame-jam` 1.2.2 — Points a wrong genre on a live game at that command.
+- `opengame-all-in-one` 1.0.53 — Includes the two above.
+
 ## 1.12.7
 
 - `opengame-jam` 1.2.1 — Written for any open jam or fest, now that Game Jam #1 has closed.

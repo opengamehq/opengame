@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.41
+
+- Change a published game's genre without an update:
+  `opengame details --genre <genre>`, with `--subgenre <subgenre>` for the
+  subgenre inside it or `--subgenre none` to clear it. `opengame details` prints
+  the genre the game is filed under and the ones each flag takes. While the game
+  is entered in a jam or fest that takes only some genres, a genre it does not
+  take is refused, and the message says how to withdraw first.
+- When an event refuses a live game's genre, the message gives that command
+  instead of asking for an update.
+
 ## 0.13.40
 
 - Enter a jam or fest from the CLI. `opengame deploy --publish` and

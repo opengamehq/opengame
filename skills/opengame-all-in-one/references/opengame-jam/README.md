@@ -1,4 +1,4 @@
-> Carried from `opengame-jam` 1.2.1. Read it when: Enter a game in an OpenGame jam or fest. Finds the ones that are open, with their theme, the genres they take, the categories they ask for and their rules, checks the game against them, and enters it with the person's own answers, with opengame publish, opengame jam enter or the deploy's page. Use when the person says enter the jam, enter the fest, submit to the jam, which category should I pick, am I eligible, what are the jam rules, or withdraw my entry.
+> Carried from `opengame-jam` 1.2.2. Read it when: Enter a game in an OpenGame jam or fest. Finds the ones that are open, with their theme, the genres they take, the categories they ask for and their rules, checks the game against them, and enters it with the person's own answers, with opengame publish, opengame jam enter or the deploy's page. Use when the person says enter the jam, enter the fest, submit to the jam, which category should I pick, am I eligible, what are the jam rules, or withdraw my entry.
 
 
 # Enter an OpenGame jam or fest
@@ -27,7 +27,9 @@ ask for things of every game, such as how fast it must start or run.
 
 - **Genre.** When the event lists genres, the game's genre on OpenGame must be one of them. It is
   `genre` in `opengame.json`. If the game is filed under the wrong genre, fix it; never change a
-  right one to get in.
+  right one to get in. A game that is already live changes with
+  `opengame details --genre <genre> --json`, with no update. Once it is entered, it can only move
+  to another genre the event takes, until it is withdrawn.
 - **Theme.** `--theme-ok` is the person's word that the game fits the theme. Show them the theme
   and ask. The team may remove an entry that does not fit, and the game stays live.
 - **Category.** When the event asks for one, the person picks the category and then the choice

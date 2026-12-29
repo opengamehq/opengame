@@ -237,6 +237,7 @@
               "invalid_models",
               "invalid_related",
               "models_locked",
+              "genre_locked",
               "legacy_game_words",
               "words_refused",
               "invalid_handle",
@@ -8106,6 +8107,19 @@
           "bannerRedrawing": {
             "type": "boolean"
           },
+          "genre": {
+            "type": "string"
+          },
+          "subgenre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "url": {
             "type": "string"
           }
@@ -9129,6 +9143,60 @@
               "directed",
               "classic"
             ]
+          },
+          "genre": {
+            "type": "string"
+          },
+          "subgenre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "subgenres": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "subgenres"
+              ],
+              "additionalProperties": false
+            }
           },
           "url": {
             "type": "string"
@@ -23602,8 +23670,8 @@
             "browserSession": []
           }
         ],
-        "summary": "Read the models a game says it was made with",
-        "description": "The models and tools the game declares, which its page lists under Made with, and OpenGame's list to choose from. What `opengame details` prints, and the keys `--models` takes. Requires the `read` or `deploy` scope for this game.",
+        "summary": "Read a game's models and genre",
+        "description": "The models and tools the game declares, which its page lists under Made with, and OpenGame's list to choose from. Also the genre the game is filed under, its subgenre, and every genre it may choose with its own subgenres; all three are left out for a game never published, whose genre is chosen when it is. What `opengame details` prints, and the keys `--models`, `--genre` and `--subgenre` take. Requires the `read` or `deploy` scope for this game.",
         "parameters": [
           {
             "name": "id",
@@ -23620,7 +23688,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The game's declared models and the list.",
+            "description": "The game's declared models and genre, and the lists to choose from.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23656,6 +23724,24 @@
                     {
                       "key": "other",
                       "name": "Something else"
+                    }
+                  ],
+                  "genre": "rpg",
+                  "subgenre": "jrpg",
+                  "genres": [
+                    {
+                      "key": "rpg",
+                      "name": "RPG",
+                      "subgenres": [
+                        {
+                          "key": "action-rpg",
+                          "name": "Action RPG"
+                        },
+                        {
+                          "key": "jrpg",
+                          "name": "JRPG"
+                        }
+                      ]
                     }
                   ],
                   "url": "https://opengame.io/settings/games/tq7m4x2k9p"
@@ -23775,8 +23861,8 @@
             "browserSession": []
           }
         ],
-        "summary": "Change a game's title, tagline, description, models or banner style",
-        "description": "Save a game's title, tagline, description, the models it says it was made with, or its banner style on the website, as the Details tab on its page does, through the same functions: the same limits, the same account check, and on a published game an audit record with both sides. Send any of them; a field left out keeps what the game has. On a published game players see the change at once. A change to the words moves the game's metadata revision, so the next `opengame deploy` from a folder with older words keeps the website's and `opengame pull` brings them into opengame.json. `models` replaces the whole list, on the live version and on any update still in review, and an empty list clears it; a game whose jam entry stands keeps that jam's minimum and a model from each sponsor track's maker. Requires the `submit` scope on this game; the `deploy` scope cannot change what players read. What `opengame details` sends.",
+        "summary": "Change a game's title, tagline, description, genre, models or banner style",
+        "description": "Save a game's title, tagline, description, its genre, the models it says it was made with, or its banner style on the website, as the Details tab on its page does, through the same functions: the same limits, the same account check, and on a published game an audit record with both sides. Send any of them; a field left out keeps what the game has. On a published game players see the change at once. A change to the words moves the game's metadata revision, so the next `opengame deploy` from a folder with older words keeps the website's and `opengame pull` brings them into opengame.json. `models` replaces the whole list, on the live version and on any update still in review, and an empty list clears it; a game whose jam entry stands keeps that jam's minimum and a model from each sponsor track's maker. `genre` and `subgenre` move a published game to another genre with no update, and an update still in review whose details are not confirmed moves with it. While the game is entered in a jam or fest that takes only some genres, its genre changes only to one of those. Requires the `submit` scope on this game; the `deploy` scope cannot change what players read. What `opengame details` sends.",
         "parameters": [
           {
             "name": "id",
@@ -23835,13 +23921,40 @@
                       ]
                     ]
                   },
+                  "genre": {
+                    "type": "string",
+                    "enum": [
+                      "shooter-survival",
+                      "action-adventure",
+                      "rpg",
+                      "platformer",
+                      "strategy",
+                      "simulation-management",
+                      "racing-sports",
+                      "fighting",
+                      "puzzle-casual",
+                      "party-social-sandbox",
+                      "multi-genre"
+                    ],
+                    "description": "The genre a published game is filed under. The game keeps its subgenre when it is under the new genre and loses it otherwise. Checked before anything in the request is saved.",
+                    "examples": [
+                      "rpg"
+                    ]
+                  },
+                  "subgenre": {
+                    "type": "string",
+                    "description": "A subgenre under that genre, as a key from `GET` on this path, or `none` to clear it. Without `genre`, one under the genre the game has.",
+                    "examples": [
+                      "jrpg"
+                    ]
+                  },
                   "bannerStyle": {
                     "type": "string",
                     "enum": [
                       "directed",
                       "classic"
                     ],
-                    "description": "How OpenGame draws the game's banner: `directed`, art directed in several passes from its frames and code, or `classic`, one picture made from its frames. On a published game a change redraws the banner in a few minutes (`bannerRedrawing` in the answer), and the current one stays until then; a game can be restyled 3 times a UTC day. Saved after the words and models.",
+                    "description": "How OpenGame draws the game's banner: `directed`, art directed in several passes from its frames and code, or `classic`, one picture made from its frames. On a published game a change redraws the banner in a few minutes (`bannerRedrawing` in the answer), and the current one stays until then; a game can be restyled 3 times a UTC day. Saved last, after everything else in the request.",
                     "examples": [
                       "classic"
                     ]
@@ -23878,7 +23991,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`: the body is not one or more of `title`, `tagline` and `description` as text, `models` as a list of keys, or `bannerStyle` as `directed` or `classic`. `invalid_details`: one of the words breaks the website's own limit, which the message names. `invalid_models`: a key is not on the list, the list is too long, or a standing jam entry could not keep it. Nothing was saved, except when the message says the words were.",
+            "description": "`invalid_request`: the body is not one or more of `title`, `tagline` and `description` as text, `models` as a list of keys, `genre` and `subgenre` as text, or `bannerStyle` as `directed` or `classic`. `invalid_details`: one of the words breaks the website's own limit, or the genre or subgenre is not on the list. The message names which. `invalid_models`: a key is not on the list, the list is too long, or a standing jam entry could not keep it. Nothing was saved, except when the message says the words were.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23886,7 +23999,7 @@
                 },
                 "example": {
                   "error": "invalid_request",
-                  "message": "Send a title, a tagline, a description, the models or a banner style."
+                  "message": "Send a title, a tagline, a description, the models, a genre or a banner style."
                 }
               }
             }
@@ -23935,7 +24048,7 @@
             }
           },
           "409": {
-            "description": "`legacy_game_words`: an older jam game's words are changed on its entry page. `game_removed`: the game is deleted. `models_locked`: the game's jam entry is being judged, or it has no version to declare models against yet. Nothing was saved.",
+            "description": "`legacy_game_words`: an older jam game's words are changed on its entry page. `game_removed`: the game is deleted. `models_locked`: the game's jam entry is being judged, or it has no version to declare models against yet. `genre_not_in_event`: a jam or fest the game is entered in does not take that genre, and the message names the event and what to do. `genre_locked`: the game has never been published, or a reviewer took its entry out of its genre track. Nothing was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -30473,7 +30586,7 @@
           }
         ],
         "summary": "Move a jam entry to another genre track",
-        "description": "Move this game's standing jam entry to another genre track, as Genre track does in the game's Jam panel, through the same function. The genre tracks are the genres, so the game's genre moves with it, and so does a release in review whose details are not confirmed yet. Name a subgenre under the new genre, or `none`; left out, the game keeps its subgenre when it is under the new genre and loses it otherwise. Open until the jam stops taking entries. An entry a reviewer took out of its genre track stays there. Requires the `submit` scope on this game. What `opengame jam track` sends.",
+        "description": "Move this game's standing jam entry to another genre track, as Genre track does in the game's Jam panel, through the same function. The genre tracks are the genres, so the game's genre moves with it, and so does a release in review whose details are not confirmed yet. Refused when another event the game is entered in does not take that genre. Name a subgenre under the new genre, or `none`; left out, the game keeps its subgenre when it is under the new genre and loses it otherwise. Open until the jam stops taking entries. An entry a reviewer took out of its genre track stays there. Requires the `submit` scope on this game. What `opengame jam track` sends.",
         "parameters": [
           {
             "name": "id",

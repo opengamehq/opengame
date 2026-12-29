@@ -1,5 +1,9 @@
 # opengame-jam changelog
 
+## 1.2.2
+
+A live game's genre changes with `opengame details --genre`, with no update (CLI 0.13.41). (29 Dec 2026)
+
 ## 1.2.1
 
 Withdrawing from an event needs `--yes` when no person is at the terminal. (29 Dec 2026)

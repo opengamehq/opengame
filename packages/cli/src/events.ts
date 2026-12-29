@@ -410,7 +410,7 @@ export async function checkEntry(api: Api, token: string, check: EntryCheck, out
  * answer. A linked game's file can be behind an edit made on the website, so it is refused only
  * when the server agrees, and one on Auto has no genre until review gives it one.
  */
-function checkGenre(event: EventSummary, choice: GameEventChoice | null, { genre, command, nothing, wish }: EntryCheck): void {
+function checkGenre(event: EventSummary, choice: GameEventChoice | null, { genre, command, nothing, wish, gameId }: EntryCheck): void {
   if (!event.genres || genre === null || genre === "auto") return;
   const refused = choice?.refusal === "genre_not_in_event";
   const taken = genre !== "live" && event.genres.some(each => each.key === genre.slug);
@@ -421,7 +421,7 @@ function checkGenre(event: EventSummary, choice: GameEventChoice | null, { genre
   let filed: string, fix: string;
   if (genre === "live") {
     filed = "This game is filed under a genre it does not take.";
-    fix = "If that is wrong, give it the right genre in opengame.json and publish an update, then run the same command again.";
+    fix = `If that is wrong, run: opengame details${command.includes(" --game ") ? ` --game ${gameId}` : ""} --genre <genre>. No update is needed. Then run the same command again.`;
   } else if (genre.from === "release") {
     /* The file cannot change a release that is already uploaded, and a publish does not send it:
        told to edit the file and run this again, a creator published under the old genre. */

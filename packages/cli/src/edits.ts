@@ -43,11 +43,13 @@ const madeWith = (models: readonly { name: string }[]) =>
   models.length ? new Intl.ListFormat("en").format(models.map(model => terminalText(model.name))) : "(none)";
 
 /**
- * `opengame details`: the Details tab on a game's page. With none of `--title`, `--tagline`,
- * `--description` or `--models` it prints the words the website shows and the models the
+ * `opengame details`: the Details tab on a game's page. With none of its fields named
+ * it prints the words the website shows and the models the
  * game says it was made with; with any of them it saves those, through the tab's own save on
  * the server, and the rest stay as they are. `--models` replaces the whole list (19 Nov 2026),
- * and `--clear-models` empties it.
+ * and `--clear-models` empties it. `--genre` and `--subgenre` move a published game to another
+ * genre with no update (29 Dec 2026); the server's list is the one printed and checked against, so
+ * a genre added later needs no new CLI.
  *
  * Not asked about first, as the tab's Save is not: the words can be changed back the same
  * way, and on a published game the server records both sides. A later `opengame deploy`
@@ -81,6 +83,9 @@ export async function detailsCommand(root: string, flags: Flags, output: Output)
       if (!models.length) throw new CliError("invalid_flag", "Name the models with --models, separated by commas, as in --models gemini,claude-code. Run opengame details to see the list, or use --clear-models to empty it.", EXIT.input);
       body.models = models;
     }
+    for (const field of ["genre", "subgenre"] as const) {
+      if (typeof flags[field] === "string") body[field] = flags[field].trim().toLowerCase();
+    }
     if (flags["banner-style"] !== undefined) body.bannerStyle = bannerStyleFlag(flags["banner-style"]);
 
     if (!Object.keys(body).length) {
@@ -96,11 +101,19 @@ export async function detailsCommand(root: string, flags: Flags, output: Output)
       /* From a server since 22 Nov 2026: the game's own banner style, or the account's default it takes. */
       const style = declared?.defaultBannerStyle ? { bannerStyle: declared.bannerStyle ?? null, defaultBannerStyle: declared.defaultBannerStyle } : null;
       const banner = style ? `Banner style: ${STYLE_NAMES[style.bannerStyle ?? style.defaultBannerStyle]}${style.bannerStyle ? "" : " (your account's default)"}\n` : "";
-      const flagsNamed = declared ? `--title, --tagline, --description, --models${style ? " or --banner-style" : ""}` : "--title, --tagline or --description";
+      /* From a server since 29 Dec 2026, and only for a game that has been published. */
+      const filed = declared?.genre && declared.genres ? { genre: declared.genre, subgenre: declared.subgenre ?? null, genres: declared.genres } : null;
+      const under = filed?.genres.find(option => option.key === filed.genre);
+      const sub = under?.subgenres.find(option => option.key === filed?.subgenre);
+      const genre = filed ? `Genre: ${terminalText(under?.name ?? filed.genre)}${filed.subgenre ? `, ${terminalText(sub?.name ?? filed.subgenre)}` : ""}\n` : "";
+      const genres = filed ? `\n--genre takes any of: ${filed.genres.map(option => terminalText(option.key)).join(", ")}.${under?.subgenres.length
+        ? `\n--subgenre under ${terminalText(under.key)} takes any of: ${under.subgenres.map(option => terminalText(option.key)).join(", ")}, none.` : ""}` : "";
+      const named = ["--title", "--tagline", "--description", ...(declared ? ["--models"] : []), ...(filed ? ["--genre", "--subgenre"] : []), ...(style ? ["--banner-style"] : [])];
+      const flagsNamed = `${named.slice(0, -1).join(", ")} or ${named.at(-1)}`;
       output.emit({ type: "result", command: "details", data: { gameId: game.id, publicId: game.publicId, title: words.title ?? null,
         tagline: words.tagline ?? null, description: words.description ?? null, revision: snapshot.data.revision,
-        ...(declared ? { models: declared.models, choices: declared.choices } : {}), ...(style ?? {}), url: page,
-        message: `Title: ${text(words.title)}\nTagline: ${text(words.tagline)}\nDescription: ${text(words.description)}\n${models}${banner}\nChange them with opengame details ${flagsNamed}.${choices}\n${page}` } });
+        ...(declared ? { models: declared.models, choices: declared.choices } : {}), ...(filed ?? {}), ...(style ?? {}), url: page,
+        message: `Title: ${text(words.title)}\nTagline: ${text(words.tagline)}\nDescription: ${text(words.description)}\n${genre}${models}${banner}\nChange them with opengame details ${flagsNamed}.${genres}${choices}\n${page}` } });
       return;
     }
 
@@ -117,7 +130,11 @@ export async function detailsCommand(root: string, flags: Flags, output: Output)
       if (body.bannerStyle && refusesBannerStyle(error)) {
         throw new CliError("edit_unavailable", `This OpenGame server cannot change a game's banner style from the CLI yet, so nothing was saved. Choose it on the Details tab: ${page}`, 5, { retry: "after-fix" });
       }
-      throw olderServer(error, body.models || body.bannerStyle ? "change a game's details" : "change a game's words", page);
+      /* One from before 29 Dec 2026 refuses a genre with the sentence it had for the rest. */
+      if ((body.genre || body.subgenre) && error instanceof ApiError && error.status === 400 && error.code === "invalid_request" && !/genre/.test(String(error.data.message))) {
+        throw new CliError("edit_unavailable", `This OpenGame server cannot change a game's genre from the CLI yet, so nothing was saved. Change it on the Details tab: ${page}`, 5, { retry: "after-fix" });
+      }
+      throw olderServer(error, body.models || body.bannerStyle || body.genre || body.subgenre ? "change a game's details" : "change a game's words", page);
     }
     const parsed = gameDetailsSchema.safeParse(raw);
     if (!parsed.success) throw new CliError("invalid_response", "The details were saved, but the answer could not be read. Run opengame details to see them.", 5, { next: "opengame details" });
@@ -128,9 +145,11 @@ export async function detailsCommand(root: string, flags: Flags, output: Output)
     const said = body.models ? (done.models!.length ? ` Its page lists ${done.models!.map(terminalText).join(", ")} under Made with.` : " Its page lists no models now.") : "";
     const style = typeof body.bannerStyle === "string" ? body.bannerStyle as BannerStyleChoice : null;
     const banner = style ? bannerSentence(style, done) : "";
+    const genre = done.genre && (body.genre || body.subgenre) ? ` It is filed under ${terminalText(done.genre)}${done.subgenre ? `, ${terminalText(done.subgenre)}` : ""}.` : "";
     const onlyStyle = Object.keys(body).length === 1 && style !== null;
-    const saved = onlyStyle ? "Saved." : done.live ? `Saved. Players see the ${body.models ? "change" : "new words"} now.` : `Saved. The game's page will use ${body.models ? "these details" : "these words"}.`;
-    output.emit({ type: "result", command: "details", data: { ...done, message: `${saved}${said}${banner}\n${done.url}` } });
+    const otherThanWords = Boolean(body.models || body.genre || body.subgenre);
+    const saved = onlyStyle ? "Saved." : done.live ? `Saved. Players see the ${otherThanWords ? "change" : "new words"} now.` : `Saved. The game's page will use ${otherThanWords ? "these details" : "these words"}.`;
+    output.emit({ type: "result", command: "details", data: { ...done, message: `${saved}${genre}${said}${banner}\n${done.url}` } });
   } finally { await api.close(); }
 }
 

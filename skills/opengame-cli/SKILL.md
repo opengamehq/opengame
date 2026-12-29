@@ -2,7 +2,7 @@
 name: opengame-cli
 description: Drive the OpenGame command line tool from an agent. Covers installing it, signing in with the person, every command, JSON and JSONL output, exit codes, findings and how to retry. Use when the person mentions the opengame command, the OpenGame CLI, installing @opengamehq/cli, opengame login, check, dev, deploy, status, submit, releases, rollback, unpublish, restore, delete, details, updates, related, achievements, handle, jam or token, or a command exited with an error you need to read.
 metadata:
-  version: "1.9.9"
+  version: "1.9.10"
 ---
 
 # Use the OpenGame CLI
@@ -81,7 +81,7 @@ token in a command argument, a file in the project, a log or a reply.
 | `opengame delete [dir]` | Delete the linked game for good, with its title typed to confirm. |
 | `opengame updates <list\|show\|edit\|post\|delete>` | Read and keep the game's Updates tab: list its entries with their ids, show one, edit a title or notes, leave a post, delete a post or clear a version's words. |
 | `opengame achievements [retire <id>]` | List the game's achievements, or retire one. |
-| `opengame details [dir]` | Print the game's title, tagline, description and the models it says it was made with, as the website shows them, or change them. |
+| `opengame details [dir]` | Print the game's title, tagline, description, genre and the models it says it was made with, as the website shows them, or change them. |
 | `opengame related [add\|remove\|set\|clear] [game...]` | List the person's other games linked to this one under Related games, or change the list. `--sync` makes the website match `related` in opengame.json. |
 | `opengame handle <name>` | Rename the person's handle. |
 | `opengame games` | List your games and their latest deploy. |
@@ -166,7 +166,11 @@ take in `data.choices`).
 any of them, as the Details tab does; a field left out stays, and `--clear-tagline` removes
 the tagline. `opengame details --models gemini,claude-code --json` replaces the Made with
 list on the game's page; list what the person says they used, never a guess, and
-`--clear-models` empties it (a jam entry needs at least one). On a published game players
+`--clear-models` empties it (a jam entry needs at least one).
+`opengame details --genre rpg --subgenre jrpg --json` moves a published game to another genre
+with no update; `data.genres` lists every genre with its subgenres, and `--subgenre none` clears
+it. While the game is entered in an event that takes only some genres, any other is refused
+(`genre_not_in_event`). On a published game players
 see it at once, so change only what the person asked for. To keep `opengame.json` in step,
 run `opengame pull` afterwards. `opengame handle <name> --yes --json` renames the person's
 handle. Ask first: their old handle becomes free for anyone to claim, their games keep

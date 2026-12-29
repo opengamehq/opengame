@@ -28,9 +28,11 @@ type Answer = { status: number; body: unknown };
 interface Fake { origin: string; requests: { method: string; url: string; body: unknown }[]; answer: Answer | null; models: boolean; getAnswer: Answer | null;
   style: { own: string | null; fallback: string } | null; close(): Promise<void> }
 
+const GENRES = [{ key: "rpg", name: "RPG", subgenres: [{ key: "action-rpg", name: "Action RPG" }, { key: "jrpg", name: "JRPG" }] }, { key: "strategy", name: "Strategy & management", subgenres: [] }];
+
 async function fake({ models = true } = {}): Promise<Fake> {
   const state = { requests: [] as { method: string; url: string; body: unknown }[], answer: null as Answer | null, models, getAnswer: null as Answer | null,
-    style: null as { own: string | null; fallback: string } | null };
+    style: null as { own: string | null; fallback: string } | null, filed: null as { genre: string; subgenre: string | null } | null };
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     assert.equal(req.headers.authorization, `Bearer ${token}`);
     let text = "";
@@ -48,13 +50,15 @@ async function fake({ models = true } = {}): Promise<Fake> {
     if (req.method === "GET" && req.url === `/api/v1/games/${GAME}/details` && state.models) {
       return send({ status: 200, body: { apiVersion: "1", gameId: GAME, publicId: "tiderunner", models: [{ key: "gemini", name: "Gemini" }, { key: "claude-code", name: "Claude Code" }],
         choices: [{ key: "claude", name: "Claude" }, { key: "claude-code", name: "Claude Code" }, { key: "gemini", name: "Gemini" }],
-        ...(state.style ? { bannerStyle: state.style.own, defaultBannerStyle: state.style.fallback } : {}), url: "https://opengame.io/settings/games/tiderunner" } });
+        ...(state.style ? { bannerStyle: state.style.own, defaultBannerStyle: state.style.fallback } : {}),
+        ...(state.filed ? { ...state.filed, genres: GENRES } : {}), url: "https://opengame.io/settings/games/tiderunner" } });
     }
     if (req.method === "PATCH" && req.url === `/api/v1/games/${GAME}/details`) {
       const body = state.requests.at(-1)!.body as Record<string, string> & { models?: string[] };
       return send(state.answer ?? { status: 200, body: { apiVersion: "1", gameId: GAME, publicId: "tiderunner", live: true, revision: 4,
         title: body.title ?? "Tide runner", tagline: body.tagline ?? "Race the rain.", description: body.description ?? "A river game.",
         ...(body.models && state.models ? { models: body.models.map(key => key.toLowerCase()) } : {}),
+        ...(body.genre || body.subgenre ? { genre: body.genre ?? "rpg", subgenre: body.subgenre && body.subgenre !== "none" ? body.subgenre : null } : {}),
         ...(body.bannerStyle ? { bannerStyle: body.bannerStyle, bannerRedrawing: true } : {}), url: "https://opengame.io/settings/games/tiderunner" } });
     }
     if (req.method === "POST" && req.url === "/api/v1/account/handle") {
@@ -238,6 +242,33 @@ test("details prints the banner style, and --banner-style sends only that and sa
     server.answer = { status: 429, body: { error: "rate_limited", message: "A game’s banner style can change 3 times a day. Try again tomorrow.", retry: "later", retryAfterSeconds: 3600 } };
     const limited = await cli(server.origin, root).last("details", "--banner-style", "classic");
     assert.deepEqual([limited.event.code, limited.event.message], ["rate_limited", "A game’s banner style can change 3 times a day. Try again tomorrow."]);
+  } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+test("details prints the genre with what --genre and --subgenre take, and either flag moves a published game with no update", async () => {
+  const server = await fake();
+  const root = await linkedFolder(server.origin);
+  try {
+    server.filed = { genre: "rpg", subgenre: "jrpg" };
+    const read = await cli(server.origin, root).last("details");
+    assert.match(read.event.data.message, /\nGenre: RPG, JRPG\n/);
+    assert.match(read.event.data.message, /--genre takes any of: rpg, strategy\.\n--subgenre under rpg takes any of: action-rpg, jrpg, none\./);
+    assert.match(read.event.data.message, /--models, --genre or --subgenre\./);
+    assert.deepEqual([read.event.data.genre, read.event.data.subgenre], ["rpg", "jrpg"]);
+    const saved = await cli(server.origin, root).last("details", "--genre", "RPG", "--subgenre", "action-rpg");
+    assert.equal(saved.code, 0);
+    assert.deepEqual(writes(server).map(r => [r.method, r.body]), [["PATCH", { genre: "rpg", subgenre: "action-rpg" }]]);
+    assert.match(saved.event.data.message, /^Saved\. Players see the change now\. It is filed under rpg, action-rpg\./);
+    // An event the game is in refuses in its own words, which name the way out.
+    const held = "Night Fest takes these genres: RPG. This game is entered in it, so its genre cannot change to Strategy. Withdraw the game from Night Fest first, then change its genre.";
+    server.answer = { status: 409, body: { error: "genre_not_in_event", message: held, retry: "after-fix" } };
+    const refused = await cli(server.origin, root).last("details", "--genre", "strategy");
+    assert.deepEqual([refused.code, refused.event.code, refused.event.message], [2, "genre_not_in_event", held]);
+    // A server from before 29 Dec 2026 takes no genre.
+    server.answer = { status: 400, body: { error: "invalid_request", message: "Send a title, a tagline, a description, the models or a banner style." } };
+    const older = await cli(server.origin, root).last("details", "--genre", "strategy");
+    assert.deepEqual([older.code, older.event.code], [5, "edit_unavailable"]);
+    assert.match(older.event.message, /nothing was saved\. Change it on the Details tab/);
   } finally { await server.close(); await rm(root, { recursive: true, force: true }); }
 });
 

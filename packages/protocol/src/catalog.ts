@@ -377,15 +377,18 @@ export function gameDetailsApiPath(gameId: string): string {
  * and the rest stay as they are. The server holds each to the website's own limits. `models`
  * replaces what the game says it was made with (catalogue keys, `opengame details --models`);
  * an empty list clears it (19 Nov 2026). `bannerStyle` is how the game's house banner is drawn
- * (22 Nov 2026); a change on a published game redraws its banner in a few minutes. */
+ * (22 Nov 2026); a change on a published game redraws its banner in a few minutes. `genre` and
+ * `subgenre` are slugs (29 Dec 2026), and a `subgenre` of `none` clears it. */
 export const gameDetailsRequestSchema = z.strictObject({
   title: z.string().max(4096).optional(),
   tagline: z.string().max(4096).optional(),
   description: z.string().max(65536).optional(),
   models: z.array(z.string().max(80)).max(256).optional(),
   bannerStyle: z.enum(BANNER_STYLE_CHOICES).optional(),
-}).refine(body => body.title !== undefined || body.tagline !== undefined || body.description !== undefined || body.models !== undefined || body.bannerStyle !== undefined,
-  "Send a title, a tagline, a description, the models or a banner style.");
+  genre: z.string().min(1).max(80).optional(),
+  subgenre: z.string().min(1).max(80).optional(),
+}).refine(body => Object.values(body).some(value => value !== undefined),
+  "Send a title, a tagline, a description, the models, a genre or a banner style.");
 /** What the website now shows for the game, once saved. */
 export const gameDetailsSchema = z.object({
   gameId: z.uuid(),
@@ -406,6 +409,10 @@ export const gameDetailsSchema = z.object({
   /** The request changed the style of a published game, whose banner is redrawn in a few minutes;
    * the one it shows stays until then. */
   bannerRedrawing: z.boolean().optional(),
+  /** The genre the game is filed under now and its subgenre, or null for none, when the request
+   * changed either. Absent from a server before 29 Dec 2026. */
+  genre: z.string().optional(),
+  subgenre: z.string().nullable().optional(),
   url: z.string(),
 });
 
@@ -486,6 +493,8 @@ export type GameRelated = z.infer<typeof gameRelatedSchema>;
 
 /** One entry of OpenGame's list of models and tools: the key `--models` takes, and its name. */
 export const declaredModelSchema = z.object({ key: z.string().min(1), name: z.string() });
+/** One genre a game may be filed under: the slug `--genre` takes, its name, and its own subgenres. */
+export const gameGenreChoiceSchema = z.object({ key: z.string().min(1), name: z.string(), subgenres: z.array(declaredModelSchema) });
 /** `GET /api/v1/games/<id>/details`: what the game says it was made with, and what it may
  * choose from, for `opengame details`. Since 19 Nov 2026. */
 export const gameDeclaredModelsSchema = z.object({
@@ -497,6 +506,11 @@ export const gameDeclaredModelsSchema = z.object({
    * names. Both absent from a server before 22 Nov 2026. */
   bannerStyle: z.enum(BANNER_STYLE_CHOICES).nullable().optional(),
   defaultBannerStyle: z.enum(BANNER_STYLE_CHOICES).optional(),
+  /** The genre the game is filed under, its subgenre or null, and every genre it may choose. All
+   * absent from a server before 29 Dec 2026, and for a game never published. */
+  genre: z.string().optional(),
+  subgenre: z.string().nullable().optional(),
+  genres: z.array(gameGenreChoiceSchema).optional(),
   url: z.string(),
 });
 

@@ -162,6 +162,7 @@ test("a genre the event does not take is refused when it is known, and left to t
   // A live game's genre is the server's answer.
   const filed = await run(["publish", ...FULL], { choices: [choiceOf(asking, { pickable: false, refusal: "genre_not_in_event" })] });
   assert.equal(filed.last.code, "genre_not_in_event", filed.out);
+  assert.match(filed.message, /run: opengame details --genre <genre>\. No update is needed\. Then run the same command again\.$/);
   assert.deepEqual(filed.wrote, []);
   // On Auto the server files it under a stand-in until review answers, so its refusal is not believed yet.
   const auto = await run(["publish", ...FULL], { game: waiting, genre: "auto", choices: [choiceOf(asking, { pickable: false, refusal: "genre_not_in_event" })] });

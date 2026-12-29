@@ -1,5 +1,9 @@
 # opengame-cli changelog
 
+## 1.9.10
+
+`opengame details` prints the game's genre, and `--genre` and `--subgenre` change it on a published game with no update. Needs CLI 0.13.41. (29 Dec 2026)
+
 ## 1.9.9
 
 `--jam`, `--theme-ok`, `--category` and `--subcategory` on `opengame publish` and `opengame deploy --publish` enter a jam or fest, `opengame jam enter` does it for a game that is already live, and `opengame jams` lists fests too. (28 Dec 2026)

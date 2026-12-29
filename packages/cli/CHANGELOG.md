@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.42
+
+- A jam or fest takes only games uploaded after it opened, private previews
+  included. `opengame deploy --publish --jam`, `opengame publish --jam` and
+  `opengame jam enter` say so before anything is published or entered
+  (`game_before_event`), and the list of open events shows it beside the event.
+
 ## 0.13.41
 
 - Change a published game's genre without an update:

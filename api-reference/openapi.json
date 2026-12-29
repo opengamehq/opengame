@@ -188,6 +188,7 @@
               "theme_confirmation_required",
               "genre_not_in_event",
               "category_required",
+              "game_before_event",
               "event_cross_entry_refused",
               "entries_paused",
               "event_client_outdated",
@@ -5072,7 +5073,8 @@
                         "entries_paused",
                         "event_not_open",
                         "kind_not_in_jam",
-                        "genre_not_in_event"
+                        "genre_not_in_event",
+                        "game_before_event"
                       ]
                     },
                     {
@@ -46966,7 +46968,7 @@
           }
         ],
         "summary": "List the events a game could go into",
-        "description": "Every jam and fest this game could be entered in now, for its creator: open events, and an event that has closed but can still take this build because it reached OpenGame before the close (`graceUntil`). Each says whether it can be picked and, when it cannot, why (`at_entry_limit`, `event_cross_entry_refused`, `barred`, `entries_paused`, `genre_not_in_event`). Requires the `submit` scope on this game. What `opengame deploy --publish` asks about after a publish.",
+        "description": "Every jam and fest this game could be entered in now, for its creator: open events, and an event that has closed but can still take this build because it reached OpenGame before the close (`graceUntil`). Each says whether it can be picked and, when it cannot, why (`at_entry_limit`, `event_cross_entry_refused`, `barred`, `entries_paused`, `genre_not_in_event`, `game_before_event`). Requires the `submit` scope on this game. What `opengame deploy --publish` asks about after a publish.",
         "parameters": [
           {
             "name": "id",
@@ -47254,7 +47256,7 @@
           }
         ],
         "summary": "Enter a game in a jam or fest",
-        "description": "Enter this live game in one open event. An event with a theme takes the creator's word that the game fits it: send `themeConfirmed: true`. An event whose `category` is set asks which of its categories the game is in: send `category` and `subcategory` as keys from that list, or it answers `category_required` with the choices. Sending them again for a game already entered changes them while the event is open. Refused when the event is not open, the game's genre is not one of the event's `genres` (`genre_not_in_event`), its entries are paused, the account has used its entries, the game is in another event and either event takes no game entered elsewhere, or the account is a team or admin account. The game stays live in the marketplace whatever the answer. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin.",
+        "description": "Enter this live game in one open event. An event with a theme takes the creator's word that the game fits it: send `themeConfirmed: true`. An event whose `category` is set asks which of its categories the game is in: send `category` and `subcategory` as keys from that list, or it answers `category_required` with the choices. Sending them again for a game already entered changes them while the event is open. Refused when the event is not open, the game's genre is not one of the event's `genres` (`genre_not_in_event`), the game was first uploaded to OpenGame before the event opened, a private preview included (`game_before_event`), its entries are paused, the account has used its entries, the game is in another event and either event takes no game entered elsewhere, or the account is a team or admin account. The game stays live in the marketplace whatever the answer. Requires the `submit` scope on this game. A browser session must send `Origin` set to the OpenGame origin.",
         "parameters": [
           {
             "name": "id",

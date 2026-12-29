@@ -164,6 +164,11 @@ test("a genre the event does not take is refused when it is known, and left to t
   assert.equal(filed.last.code, "genre_not_in_event", filed.out);
   assert.match(filed.message, /run: opengame details --genre <genre>\. No update is needed\. Then run the same command again\.$/);
   assert.deepEqual(filed.wrote, []);
+  // A game from before the event opened is said before anything is published, and never as a full entry list.
+  const before = await run(["publish", ...FULL], { choices: [choiceOf(asking, { pickable: false, refusal: "game_before_event" })] });
+  assert.equal(before.last.code, "game_before_event", before.out);
+  assert.match(before.message, /was uploaded to OpenGame before then\. It takes only new games\. Nothing was published\./);
+  assert.deepEqual(before.wrote, []);
   // On Auto the server files it under a stand-in until review answers, so its refusal is not believed yet.
   const auto = await run(["publish", ...FULL], { game: waiting, genre: "auto", choices: [choiceOf(asking, { pickable: false, refusal: "genre_not_in_event" })] });
   assert.equal(auto.code, 0, auto.out);

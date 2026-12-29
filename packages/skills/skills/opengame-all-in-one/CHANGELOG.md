@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.54
+
+Includes jam 1.2.3: an event refuses a game uploaded before it opened. (29 Dec 2026)
+
 ## 1.0.53
 
 Includes jam 1.2.2 and CLI 1.9.10: changing a live game's genre with no update. (29 Dec 2026)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.10
+
+- `opengame-sdk` 1.0.24 — Covers cloud saves and stats, and what happens until they are open for a game.
+- `opengame-deploy` 1.1.34 — Declares `stats` in `opengame.json`.
+- `opengame-cli` 1.9.12 — Covers `opengame saves`.
+- `opengame-api` 1.0.11 — Covers the saves routes.
+- `opengame-all-in-one` 1.0.56 — Includes the four above.
+
 ## 1.12.9
 
 - `opengame-jam` 1.2.3 — Says an event refuses a game uploaded before it opened.

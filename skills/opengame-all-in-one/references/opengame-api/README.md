@@ -1,4 +1,4 @@
-> Carried from `opengame-api` 1.0.10. Read it when: Call the OpenGame creator API directly over HTTPS. Covers the base URL, creator tokens and scopes, the OpenAPI document, the error shape and retry fields, deploying without the CLI, and checking whether OpenGame is open. Use when the person wants to deploy from their own tool or CI without the CLI, asks about the OpenGame REST API, api/v1, openapi.json or a creator token, or an API call returned an error code you need to read.
+> Carried from `opengame-api` 1.0.11. Read it when: Call the OpenGame creator API directly over HTTPS. Covers the base URL, creator tokens and scopes, the OpenAPI document, the error shape and retry fields, deploying without the CLI, and checking whether OpenGame is open. Use when the person wants to deploy from their own tool or CI without the CLI, asks about the OpenGame REST API, api/v1, openapi.json or a creator token, or an API call returned an error code you need to read.
 
 
 # Call the OpenGame creator API
@@ -77,6 +77,16 @@ holding `submit`. An update of a game that is already live publishes by itself.
 An account may begin 5 deploys in any rolling 24
 hours (429 `deploy_day_limited`), and has an hourly allowance too (429
 `deploy_rate_limited`). A refused deploy uploads nothing; wait and try again.
+
+## Players' cloud saves
+
+`GET /api/v1/games/{id}/saves` gives the figures and `mode`: while it is `off`, saves stay in each
+player's browser. `/saves/players`, `/saves/find?player=@handle` and `/saves/players/{player}` read
+who has them; these need `read`. Opening, downloading or putting back a save and the export are
+`POST`s that need `submit`, and all but the export need a `reason` from the person, which OpenGame
+records before it answers. To put everybody back to before a version, `GET /saves/restore?before=`
+counts them; show the person that number and send it as `players` with the `POST`. The export is
+lines of JSON sent as they are read: write it to a file, and discard one whose transfer failed.
 
 ## Errors
 

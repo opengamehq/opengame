@@ -72,6 +72,10 @@ export async function pullCommand(root: string, flags: Record<string, string | b
       const { players: localPlayers, related: localRelated, ...rest } = local;
       const merged = manifestSchema.safeParse({ ...Object.fromEntries(Object.entries(rest).filter(([key]) => !METADATA_FIELDS.includes(key as typeof METADATA_FIELDS[number]))), ...metadata });
       if (!merged.success) {
+        /* A board that shows a stat comes down with the website's boards, and its stat is declared
+           only in the file, so a checkout without that stat cannot hold the board. */
+        const stat = merged.error.issues.find(issue => issue.path[0] === "leaderboards" && /stat/.test(issue.message));
+        if (stat) throw new CliError("metadata_conversion_required", `A leaderboard on this game shows a stat that this opengame.json does not declare. ${stat.message} Add it to stats, then pull again.`);
         /* A multiplayer game whose player count opengame.json cannot hold (none recorded, or
            more than a lobby takes) comes down as a `multiplayer` the manifest refuses. That is
            the website's value, not the checkout's build settings, so say which field it is and

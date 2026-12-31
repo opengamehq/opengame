@@ -234,7 +234,7 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   achievement_deploy_superseded: say({ exit: 1, retry: "never" }, "A newer deploy already saved this game’s achievements, so this older one left them unchanged.", 409),
   stale_name_revision: say(input, "Your room name changed in another request. Check the room and try again.", 409),
   version_changed: say(input, "This game has a new version. Reopen it to join a room.", 409),
-  already_linked: input, game_required: input, invalid_game: input, invalid_cursor: input, cancelled: input,
+  already_linked: input, game_required: input, invalid_game: input, invalid_cursor: { ...input, status: 400 }, cancelled: input,
   no_games: input, deploy_in_progress: input, upload_pending: input, archive_unavailable: input,
   project_state: input, project_ignore: input, ignore_symlink: input,
   manifest_changed: input, token_action: input, token_request: input, api_origin: input, invalid_choice: input,
@@ -704,6 +704,19 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   // the game page says what does.
   preview_held: { exit: 2, retry: "never", status: 409 },
   upgrade_required: { exit: 6, retry: "after-fix" },
+  /* A creator looking at their players' cloud saves. The site writes the
+     sentence; these are for a reader that has only the code. `saves_not_on` waits on us opening cloud
+     saves for the game, and nothing in the game is wrong. `save_count_changed` is a number somebody
+     confirmed that is no longer true: count again, then confirm. The last line is the CLI's own. */
+  saves_not_on: say({ exit: 5, retry: "later" }, "Cloud saves are not on for this game yet.", 409),
+  save_not_found: say(input, "That save is no longer there. Read the player’s saves again to see what is.", 404),
+  save_player_not_found: say(input, "That player is not in this game.", 404),
+  invalid_save_player: say(input, "Type a player’s handle, such as @river, or the player ID your game shows.", 400),
+  save_reason_required: say(input, `Say why in ${LIMITS.platform.saves.reasonCharsMin} to ${LIMITS.platform.saves.reasonCharsMax} characters. We keep it with the date.`, 400),
+  save_release_not_kept: say(input, "Saves from before that version are no longer kept.", 409),
+  save_count_changed: say(input, "Nothing changed. The number of players with a save from before that version is not the one you confirmed. Look at the new number, then confirm again.", 409),
+  save_job_not_found: say(input, "That job is not one of this game’s.", 404),
+  save_slot_not_found: input, save_out_required: input, save_file_exists: input, save_file_unwritable: input, saves_api_unavailable: { exit: 5, retry: "after-fix" },
   // Analytics reports, exports, drains and embed settings, added 21 Oct 2026. They were sent
   // with no row for two weeks of development, so `errorExit` guessed each one from its
   // status; the review-findings test read only double-quoted codes and did not see them.

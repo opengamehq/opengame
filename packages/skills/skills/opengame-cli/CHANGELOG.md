@@ -1,5 +1,9 @@
 # opengame-cli changelog
 
+## 1.9.12
+
+`opengame saves` reads players' cloud saves, opens one for a reason, puts earlier ones back and exports them. (29 Dec 2026)
+
 ## 1.9.11
 
 `opengame collaborators` invites people to a game by handle and sets what each may do, `opengame invitations` answers the ones sent to the person, and `opengame games` lists shared games with the person's role. An admin on a game deploys it with their own login. (29 Dec 2026)

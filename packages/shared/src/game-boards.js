@@ -64,10 +64,18 @@ export function parseBoardShape(raw, caps) {
   if (raw.keep !== undefined && !BOARD_KEEPS.includes(raw.keep)) return fail(`${raw.key}: keep must be best, runs or career.`);
   const keep = raw.keep ?? 'best';
   const career = keep === 'career';
+  /* `from: "stat:xp"` shows a stat the game keeps with og.stats (docs/cloud-saves.md) and
+     takes no runs, so everything that describes a run, or bounds one, means nothing on it: the
+     stat's own declaration holds its bounds. */
+  const stat = typeof raw.from === 'string' && raw.from.startsWith('stat:') ? raw.from.slice(5) : undefined;
+  if (stat !== undefined && (!KEY.test(stat) || keep !== 'best'
+    || ['min', 'max', 'columns', 'variants', 'runsPerPlayer', 'scoreAgg', 'submit'].some(key => raw[key] !== undefined))) {
+    return fail(`${raw.key}: a board from a stat has only key, label, order, scoreLabel and format beside from.`);
+  }
   /* A career board is fed by another board's runs, never submitted to, so it names that board
      and how its score aggregates, and only a career board may. Its rows are sums and counts of
      runs the source already held to its own bounds, so bounds of its own would mean nothing. */
-  if (career !== (raw.from !== undefined) || career !== (raw.scoreAgg !== undefined)) {
+  if (career !== (stat === undefined && raw.from !== undefined) || career !== (raw.scoreAgg !== undefined)) {
     return fail(`${raw.key}: a career board names the board it is fed from and its scoreAgg, and only a career board does.`);
   }
   if (career) {
@@ -142,6 +150,7 @@ export function parseBoardShape(raw, caps) {
     columns: Object.freeze(columns), variants: Object.freeze(variants),
     ...(career ? { from: raw.from, scoreAgg: raw.scoreAgg } : {}),
     ...(raw.submit === 'server' ? { submit: 'server' } : {}),
+    ...(stat && { fromStat: stat }),
   }) };
 }
 
@@ -224,14 +233,17 @@ function parseAggregate(raw, where) {
 /**
  * What one declaration cannot check about another, for a manifest that declares a career board
  * beside its source: the source exists, keeps runs or bests (a career board is not fed by a
- * career board), every `of` is its score or one of its columns, and every variant of the career
- * board is a variant of the source with values it has. Null when they agree.
+ * career board, or by one that shows a stat, which has no runs), every `of` is its score or one
+ * of its columns, and every variant of the career board is a variant of the source with values
+ * it has. Null when they agree. What a board from a stat and that stat have to agree about is
+ * crossCheckStats' (saves.js), which only a reader of `stats` needs, so a game's page does not
+ * carry it.
  */
 export function crossCheckBoards(shapes) {
   for (const career of shapes.filter(shape => shape.keep === 'career')) {
     const source = shapes.find(shape => shape.key === career.from);
     if (!source) return `${career.key}: it is fed from ${career.from}, which this game does not declare.`;
-    if (source.keep === 'career') return `${career.key}: a career board is fed by a board of runs or bests, not by ${career.from}, another career board.`;
+    if (source.keep === 'career' || source.fromStat) return `${career.key}: a career board is fed by a board of runs or bests, not by ${career.from}, ${source.fromStat ? 'which shows a stat' : 'another career board'}.`;
     const fields = new Set([SCORE_SORT, ...source.columns.map(column => column.key)]);
     for (const column of career.columns) {
       const refs = column.agg === 'ratio' ? [] : [column.of, column.where?.of].filter(Boolean);

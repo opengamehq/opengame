@@ -21,6 +21,8 @@ export interface BoardShape {
   readonly from?: string; readonly scoreAgg?: ScoreAgg;
   /** Only the game's own server may post to it. Absent when players' browsers do. */
   readonly submit?: 'server';
+  /** The stat the board shows, from `"from": "stat:<key>"`. Such a board takes no runs. */
+  readonly fromStat?: string;
 }
 export interface BoardShapeCaps {
   boardKeyCharsMax: number; boardLabelCharsMax: number; boardColumnsMax: number; boardColumnKeyCharsMax: number; boardColumnLabelCharsMax: number;

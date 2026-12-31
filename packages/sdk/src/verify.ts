@@ -27,6 +27,10 @@ export type IdStrength = 'account' | 'browser' | 'visit';
 /** The player in a verified proof. `id` is the same per-game id as `og.player.id`. */
 export type ProvenPlayer = Readonly<{
   id: string; signedIn: boolean; idStrength: IdStrength; handle: string | null;
+  /** The ids this account had in your game as a guest, before signing in, newest first. If you
+   * stored a player under one of them, it is this person: move it to `id`. Empty for a guest and
+   * for an account that never played as one, and in a proof made before OpenGame sent the list. */
+  previousIds: readonly string[];
   /** The published version the player has open, or a private preview's release. */
   version: string;
   preview: boolean;
@@ -72,6 +76,13 @@ function json(text: string): Record<string, unknown> | null {
     const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
     return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
   } catch { return null; }
+}
+
+/** `previousIds` is absent for a guest and in older proofs. How many there may be is OpenGame's to
+ * decide, and `tokenCharsMax` bounds it, so a longer list later is not a malformed one here. */
+function validPrevious(c: Record<string, unknown>): boolean {
+  const ids = c.previousIds;
+  return ids === undefined || (c.signedIn === true && Array.isArray(ids) && ids.every(id => typeof id === 'string' && id !== '' && id !== c.sub));
 }
 
 type Keys = Map<string, CryptoKey>;
@@ -141,13 +152,14 @@ export async function verifyPlayerProof(token: unknown, options: VerifyProofOpti
   if (!c || c.iss !== PROOF_ISSUER || typeof c.aud !== 'string' || typeof c.sub !== 'string' || !c.sub || typeof c.signedIn !== 'boolean' ||
     (c.idStrength !== 'account' && c.idStrength !== 'browser' && c.idStrength !== 'visit') || !(c.handle === null || typeof c.handle === 'string') ||
     typeof c.version !== 'string' || typeof c.nonce !== 'string' || typeof c.jti !== 'string' || !Number.isSafeInteger(c.iat) || !Number.isSafeInteger(c.exp) ||
-    !(c.preview === undefined || typeof c.preview === 'boolean') || !(c.embed === undefined || typeof c.embed === 'string')) return refuse('malformed');
+    !validPrevious(c) || !(c.preview === undefined || typeof c.preview === 'boolean') || !(c.embed === undefined || typeof c.embed === 'string')) return refuse('malformed');
   if (!dev && c.aud !== game) return refuse('wrong_game');
   if (typeof nonce !== 'string' || !PROOF_NONCE.test(nonce) || c.nonce !== nonce) return refuse('replayed_or_wrong_nonce');
   const now = Math.floor((options.now ?? Date.now()) / 1000), skew = __VERIFY_CONFIG__.clockSkewSeconds;
   if ((c.exp as number) + skew <= now) return refuse('expired');
   if ((c.iat as number) - skew > now) return refuse('not_yet_valid');
   if (c.preview && !allowPreview) return refuse('preview');
-  return { ok: true, player: Object.freeze({ id: c.sub, signedIn: c.signedIn, idStrength: c.idStrength, handle: c.handle, version: c.version,
+  return { ok: true, player: Object.freeze({ id: c.sub, signedIn: c.signedIn, idStrength: c.idStrength, handle: c.handle,
+    previousIds: Object.freeze([...(c.previousIds as string[] | undefined) ?? []]), version: c.version,
     preview: c.preview === true, embed: (c.embed as string | undefined) ?? null, dev, tokenId: c.jti, expiresAt: c.exp as number }) };
 }

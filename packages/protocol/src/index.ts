@@ -15,6 +15,7 @@ export * from "./submission";
 export * from "./review";
 export * from "./scorecard";
 export * from "./analytics";
+export * from "./saves";
 
 /* stillChecking is game page media's (2 Dec 2026, the plan's number): `--wait` ended with the
    file still being checked, which carries on without the caller. 75 is EX_TEMPFAIL, so a

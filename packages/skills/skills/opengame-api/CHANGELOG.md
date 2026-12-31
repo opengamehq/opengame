@@ -1,5 +1,9 @@
 # opengame-api changelog
 
+## 1.0.11
+
+Reading, opening and putting back players' cloud saves over the API. (29 Dec 2026)
+
 ## 1.0.10
 
 The jam's close no longer stops deploys: `GET /api/v1/status` answers `deploysFrozen: false` after it, and no server sends `entries_closed`. (15 Dec 2026)

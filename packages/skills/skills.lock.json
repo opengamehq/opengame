@@ -6,9 +6,9 @@
       "digestPublished": "a50e00ea58215787fc93e4129fd115a5608dfe725d8ce33c86a222efa8a9973b"
     },
     "opengame-api": {
-      "version": "1.0.10",
-      "digest": "0ad2fb796cff8289e03c72609c21b266c707e72c9a43844751661b4ce59e7835",
-      "digestPublished": "0ad2fb796cff8289e03c72609c21b266c707e72c9a43844751661b4ce59e7835"
+      "version": "1.0.11",
+      "digest": "84fdac6efff1f4d29b958412c2fb99fbddac6680a2e8ddd9483071d2789173d5",
+      "digestPublished": "84fdac6efff1f4d29b958412c2fb99fbddac6680a2e8ddd9483071d2789173d5"
     },
     "opengame-assets": {
       "version": "1.1.0",
@@ -36,14 +36,14 @@
       "digestPublished": "ac05537f449788b3572c068177fc20e5e45e16775739ebcb1034fd4b73a96072"
     },
     "opengame-cli": {
-      "version": "1.9.11",
-      "digest": "b76cb41b55bcc170ded43fa0c290ebb2ac0c06c3a09f168770ca78239bb9c202",
-      "digestPublished": "09540192b1a32e9b7c8ae867c3de1d64016780eac94fc3b2f14162732d5c4399"
+      "version": "1.9.12",
+      "digest": "0b76e750d17b1820d665ee86b34e22fbac8728669c56eaa7a88dee8348fb3c21",
+      "digestPublished": "ae1995eb78a65c21cc6c780758f9eb284c88897b539113d4af957b0d40703bba"
     },
     "opengame-deploy": {
-      "version": "1.1.33",
-      "digest": "f6d2e29ad7b2ea9fee42f293e8947f51563677edb98f73b7624a895f147bdd55",
-      "digestPublished": "b8acbf1c352fac9e013010bd40306cdc68b3671909b5bbe32cec4f73cc530c3c"
+      "version": "1.1.34",
+      "digest": "701c33be52356217275203ad472a679faa411598de833926e1375213721daded",
+      "digestPublished": "91b1c5c23b927648d06c8d5e8855bac5719940db3ab0ae5f6fb774af6a74b5a6"
     },
     "opengame-depth": {
       "version": "1.1.0",
@@ -171,9 +171,9 @@
       "digestPublished": "61fa3eee75da7f6b560333b0d2c96621370e113a0e0d809b2747a58c8b3f584a"
     },
     "opengame-sdk": {
-      "version": "1.0.23",
-      "digest": "fa32f4e9dd84a765b397623c5ed0f262dfb73cdd9617cff51f12553437b5f55a",
-      "digestPublished": "a981e8c7b5882cb8ac9e8a8f71a895630228927bd4564bd73a5a00cdbd4bc4c1"
+      "version": "1.0.24",
+      "digest": "d6b2e81bf1f1b9ee9223b466dc2629d7c71cfdf7590dd899520e29d98acf7c97",
+      "digestPublished": "c7e34a8aec50dcb50023999e480b21e6bb7087e484e6ea9b29757a2702150ba0"
     },
     "opengame-stability": {
       "version": "1.1.0",
@@ -211,9 +211,9 @@
       "digestPublished": "f2895bf1c85e00750afc7c4cbba873f5d26ced3842950b3099687d501a590d35"
     },
     "opengame-all-in-one": {
-      "version": "1.0.55",
-      "digest": "0568c978624f60bc3af4242296f313a2a601375455ea99d2862127b62755d938",
-      "digestPublished": "3e648e0d926d1b310cb8251cfb4f852e818ed00c4b4b138cd5e8484f893963a5"
+      "version": "1.0.56",
+      "digest": "83055ee901e17b8bc78fb9398748c121cb68dcb84b12cde11004b3a73011d227",
+      "digestPublished": "d2b1e46d938a513b2c1b8994d0ac0bbb90b2e1f4fe6cd340e3403887b7b3c84d"
     }
   }
 }

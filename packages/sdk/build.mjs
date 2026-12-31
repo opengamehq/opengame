@@ -73,15 +73,19 @@ const config = {
 // read of the whole `leaderboards` object still gets the object. A key that is
 // not an identifier cannot be a define path and esbuild refuses the build, so
 // such a field (none today) is reachable only through its parent object.
-const sdkDefines = {};
-(function defineAll(path, value) {
-  if (path) sdkDefines[path] = JSON.stringify(value);
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    for (const [key, child] of Object.entries(value)) {
-      if (/^[A-Za-z_$][\w$]*$/.test(key)) defineAll(`${path || '__SDK_CONFIG__'}.${key}`, child);
+const definesFor = (name, record) => {
+  const defines = {};
+  (function defineAll(path, value) {
+    if (path) defines[path] = JSON.stringify(value);
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      for (const [key, child] of Object.entries(value)) {
+        if (/^[A-Za-z_$][\w$]*$/.test(key)) defineAll(`${path || name}.${key}`, child);
+      }
     }
-  }
-})('', config);
+  })('', record);
+  return defines;
+};
+const sdkDefines = definesFor('__SDK_CONFIG__', config);
 /* og.radio's bounds (src/radio.ts), from the same limits.json keys the OpenGame page that
    answers it reads. Defined only for the radio entry and the
    global, the two builds that read it: an extra define on the core's build renamed its
@@ -90,6 +94,19 @@ const radioConfig = { ...withoutNotes(limits.platform.sdk.radio), handshakeTimeo
 const options = { entryPoints: ['src/index.ts'], bundle: true, platform: 'browser', target: 'es2022', minify: true,
   define: { __SDK_MAJOR__: String(Number(config.version.split('.')[0])), ...sdkDefines }, legalComments: 'none' };
 const radioDefine = { ...options.define, __RADIO_CONFIG__: JSON.stringify(radioConfig) };
+/* The part of platform.saves the browser needs, for the saves entry and the global. Each is named by
+   its whole path: every key is bytes in the injected SDK, and the public repository is given the limits
+   its code reads (scripts/public-mirror-limits.mjs), which for a section read whole is all of it, the
+   limits on abuse included. */
+const savesConfig = { apiOrigin: limits.allowedGameOrigins.api, timeoutMs: limits.platform.sdk.scoreRequestTimeoutMs,
+  saveBytesMax: limits.platform.saves.saveBytesMax, inlineBytesMax: limits.platform.saves.inlineBytesMax, guestBytesMax: limits.platform.saves.guestBytesMax,
+  slotCharsMax: limits.platform.saves.slotCharsMax, labelCharsMax: limits.platform.saves.labelCharsMax, headerBytesMax: limits.platform.saves.headerBytesMax,
+  formatMax: limits.platform.saves.formatMax, uploadEveryMs: limits.platform.saves.uploadEveryMs, uploadPlayingMs: limits.platform.saves.uploadPlayingMs, leaseSeconds: limits.platform.saves.leaseSeconds,
+  keepaliveBytesMax: limits.platform.saves.keepaliveBytesMax,
+  stats: {
+    countMax: limits.platform.saves.stats.countMax, keyCharsMax: limits.platform.saves.stats.keyCharsMax, labelCharsMax: limits.platform.saves.stats.labelCharsMax,
+    opsPerRequestMax: limits.platform.saves.stats.opsPerRequestMax, flushMs: limits.platform.saves.stats.flushMs } };
+const savesDefine = { ...options.define, ...definesFor('__SAVES_CONFIG__', savesConfig), __SAVES_CONFIG__: JSON.stringify(savesConfig) };
 // External legal comments may be absent even when dependencies need notices.
 // Keep any esbuild extracts and append the installed dependency license texts;
 // write:false prevents an old sidecar from masquerading as this build's output.
@@ -152,21 +169,31 @@ if (!Number.isSafeInteger(sdk.radioGzipBytesMax)) throw new Error(`Set platform.
 if (radioBytes > sdk.radioGzipBytesMax) throw new Error(`radio.js exceeds its gzip budget: ${radioBytes} > ${sdk.radioGzipBytesMax}`);
 console.log(`radio.js: ${radioBytes} bytes gzip`);
 
+/* Cloud saves and stats: an entry beside the core as the radio is, so a game that keeps nothing
+   pays nothing for them, and one page has one writer of each slot. */
+await build({ ...options, entryPoints: ['src/saves.ts'], format: 'esm', outfile: 'dist/saves.js', external: ['./index.js'], define: savesDefine });
+const savesBytes = gzipSync(await readFile('dist/saves.js')).byteLength;
+if (!Number.isSafeInteger(sdk.savesGzipBytesMax)) throw new Error(`Set platform.sdk.savesGzipBytesMax in limits.json from the measured saves entry: ${savesBytes} bytes gzip`);
+if (savesBytes > sdk.savesGzipBytesMax) throw new Error(`saves.js exceeds its gzip budget: ${savesBytes} > ${sdk.savesGzipBytesMax}`);
+console.log(`saves.js: ${savesBytes} bytes gzip`);
+
 /* The verifier for a creator's own server. No browser global, no core and no dependency in it,
    so it runs in a Worker as it does in Node; tests/verify.test.mjs holds the built file to that. */
 await build({ entryPoints: ['src/verify.ts'], bundle: true, platform: 'neutral', target: 'es2022', format: 'esm', minify: true, legalComments: 'none', outfile: 'dist/verify.js',
   define: Object.fromEntries(Object.entries(limits.play.proofVerifier).map(([key, value]) => [`__VERIFY_CONFIG__.${key}`, JSON.stringify(value)]).concat([['__VERIFY_CONFIG__', JSON.stringify(limits.play.proofVerifier)]])) });
 
-/* Native exports and the platform's /_og/sdk.js use the complete global. */
+/* Native exports and the platform's /_og/sdk.js use the complete global. A save crosses the
+   bridge as JSON, its bytes in base64, so that one call may be as long as the largest save is then. */
+const bridgeConfig = { argsBytesMax: limits.platform.manifest.bytesMax, saveArgsBytesMax: Math.ceil(limits.platform.saves.saveBytesMax / 3) * 4 + limits.platform.saves.headerBytesMax };
 await build({ ...options, entryPoints: ['src/bridge.ts'], format: 'esm', outfile: 'dist/bridge.js',
-  external: ['./index.js'],
-  define: { ...options.define, __BRIDGE_CONFIG__: JSON.stringify({ argsBytesMax: limits.platform.manifest.bytesMax }) } });
+  external: ['./index.js', './saves.js'],
+  define: { ...options.define, __BRIDGE_CONFIG__: JSON.stringify(bridgeConfig) } });
 await buildWithNotices({ ...options, entryPoints: ['src/global/bridge.ts'], format: 'iife', outfile: 'dist/opengame-global.js',
-  define: { ...radioDefine, __BRIDGE_CONFIG__: JSON.stringify({ argsBytesMax: limits.platform.manifest.bytesMax }) } });
+  define: { ...radioDefine, ...savesDefine, __BRIDGE_CONFIG__: JSON.stringify(bridgeConfig) } });
 const bridgeBytes = gzipSync(await readFile('dist/opengame-global.js')).byteLength;
 await writeFile('dist/size.json', JSON.stringify({ gzipBytes: bytes, esmGzipBytes: esmBytes, budget: sdk.coreGzipBytesMax,
   bridgeGzipBytes: bridgeBytes, bridgeBudget: sdk.bridgeGzipBytesMax ?? null, avatarGzipBytes: avatarBytes, avatarBudget: sdk.avatarGzipBytesMax,
-  radioGzipBytes: radioBytes, radioBudget: sdk.radioGzipBytesMax })+'\n');
+  radioGzipBytes: radioBytes, radioBudget: sdk.radioGzipBytesMax, savesGzipBytes: savesBytes, savesBudget: sdk.savesGzipBytesMax })+'\n');
 console.log(`SDK full global: ${bridgeBytes} bytes gzip`);
 // Leave the measured artifact and size available for the first integration, but
 // never report a successful build without a shared, positive budget in place.

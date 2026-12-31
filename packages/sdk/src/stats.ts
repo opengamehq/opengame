@@ -17,6 +17,7 @@
 import { applyStat, mergeStat, parseStats, type StatDeclaration } from '@opengame/shared/saves';
 import type { Result } from './index.js';
 import { delay, fail, json, newId, record, unanswered, type Link, type Reply, type Who } from './saves-link.js';
+import { LAST, SINCE, STATS, boardPath, since, statPath } from './stat-key.js';
 
 declare const __SAVES_CONFIG__: { leaseSeconds: number; uploadEveryMs: number; headerBytesMax: number; stats: { countMax: number; keyCharsMax: number; labelCharsMax: number; opsPerRequestMax: number; flushMs: number } };
 
@@ -49,7 +50,6 @@ type Op = 'add' | 'max' | 'min' | 'set';
 type Change = { stat: string; op: Op; value: number };
 type Batch = { id: string; ops: Change[] };
 type Queue = { at: number; batches: Batch[]; open: Change[] };
-const PREFIX = 'og:stats:1:', LAST = '/values';
 /** What a save's own fields may take of the line in front of it. */
 const SAVE_FIELDS = 2048;
 
@@ -176,19 +176,26 @@ export class StatBook implements Stats {
     for (const { stat, op, value } of [...this.queue.batches.flatMap(batch => batch.ops), ...this.queue.open]) values[stat] = stat in values || op === 'add' ? joined(op, values[stat] ?? 0, value) : value;
     return Object.freeze(values);
   }
-  private learn(stats: unknown) {
+  private learn(stats: unknown, from?: string) {
     this.values = Object.fromEntries(Object.entries(record(stats)).filter((entry): entry is [string, number] => Number.isFinite(entry[1])));
     this.known = this.fresh = true;
-    this.put(this.path(this.owner!.key) + LAST, JSON.stringify(this.values));
+    const path = this.path(this.owner!.key);
+    this.stored = this.put(path + LAST, JSON.stringify(this.values));
+    // For the mock's leaderboards that show a stat (leaderboards.ts, `stored`). Hosted, og-api has them.
+    if (this.link.who().local) try { since(this.store()!, path, this.values, from); } catch { /* blocked, or not ours */ }
     this.tellAll();
   }
 
   // ---- This browser -----------------------------------------------------------------------------
 
-  private path(player: string) { return `${PREFIX}${this.link.scope()}${encodeURIComponent(player)}`; }
+  private path(player: string) { return statPath(this.link.scope(), player); }
   private store(): Storage | null { try { return this.link.win?.localStorage ?? null; } catch { return null; } }
   private read(key: string) { try { return this.store()?.getItem(key) ?? null; } catch { return null; } }
-  private put(key: string, value: string | null) { try { if (value === null) this.store()?.removeItem(key); else this.store()?.setItem(key, value); } catch { /* full or blocked: it is still in memory */ } }
+  private put(key: string, value: string | null) { try { if (value === null) this.store()!.removeItem(key); else this.store()!.setItem(key, value); return true; } catch { return false; /* full or blocked: it is still in memory */ } }
+  /** What this browser remembers of a player's stats. */
+  private last(player: string) { return record(json(new TextEncoder().encode(this.read(this.path(player) + LAST) ?? ''))) as Record<string, number>; }
+  /** Whether what this page has is what it last put there, and not only in memory. */
+  private stored = true;
   private keep() {
     if (!this.owner) return;
     this.queue.at = Date.now();
@@ -199,9 +206,9 @@ export class StatBook implements Stats {
     if (this.owner) return;
     void this.start();
     this.owner = this.link.who();
-    this.values = record(json(new TextEncoder().encode(this.read(this.path(this.owner.key) + LAST) ?? ''))) as Record<string, number>;
+    this.values = this.last(this.owner.key);
     this.known = Object.keys(this.values).length > 0;
-    if (!this.locked) { this.locked = true; try { void this.link.win?.navigator.locks?.request(PREFIX + this.writer, () => new Promise(() => {})).catch(() => {}); } catch { /* none here: age decides */ } }
+    if (!this.locked) { this.locked = true; try { void this.link.win?.navigator.locks?.request(STATS + this.writer, () => new Promise(() => {})).catch(() => {}); } catch { /* none here: age decides */ } }
   }
   private async start() { await this.link.ready(); await this.declarations(); this.begin(); this.takeOver(); }
   private async declarations() {
@@ -230,7 +237,7 @@ export class StatBook implements Stats {
         for (const change of queue.open) append(this.queue.open, change);
         this.keep(); this.plan(0);
       };
-      if (locks) void locks.request(PREFIX + writer, { ifAvailable: true }, lock => { if (lock) take(); }).catch(() => {});
+      if (locks) void locks.request(STATS + writer, { ifAvailable: true }, lock => { if (lock) take(); }).catch(() => {});
       else if (Date.now() - (readQueue(this.read(name))?.at ?? 0) > __SAVES_CONFIG__.leaseSeconds * 1000) take();
     }
   }
@@ -296,8 +303,8 @@ export class StatBook implements Stats {
       if (this.riding) await this.riding;
       const who = this.link.who();
       if (who.disposed) return fail('disposed');
-      if (!this.queue.batches.length && !this.queue.open.length) return { ok: true, value: undefined };
       if (who.local) { this.apply(); return { ok: true, value: undefined }; }
+      if (!this.queue.batches.length && !this.queue.open.length) return { ok: true, value: undefined };
       // Nowhere to send them, and this browser has them: they wait for a page that can.
       if (!who.cloud) return this.link.client.capabilities.includes('saves') ? fail('unavailable', 'session_unavailable') : { ok: true, value: undefined };
       if (this.owner?.id !== who.id || this.rejected === who.token) return fail('session_changed');
@@ -339,8 +346,17 @@ export class StatBook implements Stats {
     this.plan(wait);
     return reply.status ? fail(reply.status === 429 ? 'rate_limited' : 'unavailable', reason) : fail('network');
   }
-  /** The local mock, which is one browser and has no server to ask. */
+  /** The local mock, which is one browser and has no server to ask: this browser is the server. So what another
+   *  tab changed is in it already, and what this page has goes on top. */
   private apply() {
+    if (this.stored) this.values = this.last(this.owner!.key);
+    this.known = true;
+    // Where a player with no value yet begins, as og-api's seedsFor has it.
+    for (const { key, startFrom, min, max } of this.declared!.values()) if (startFrom && !(key in this.values)) {
+      const { state, entry } = record(json(new TextEncoder().encode(this.read(boardPath(this.link.win!.location.href, startFrom)) ?? ''))), { score } = record(entry);
+      if (state === 'ok' && Number.isFinite(score)) this.values[key] = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, score as number));
+    }
+    if (!this.queue.batches.length && !this.queue.open.length) { this.tellAll(); return; }
     this.freeze();
     for (const { stat, op, value } of this.queue.batches.splice(0).flatMap(batch => batch.ops)) {
       if (this.check(stat, op)) continue;
@@ -355,6 +371,8 @@ export class StatBook implements Stats {
   /** The page is going: everything at once, each batch under its own id, with nothing waited for. */
   leave() {
     const who = this.link.who();
+    // There is no next visit to leave them for: this one's numbers are what the boards of the next one show.
+    if (who.local && this.owner?.id === who.id && this.declared) this.apply();
     if (!this.owner || !who.cloud || who.local || this.owner.id !== who.id || this.rejected === who.token || (this.waitUntil > Date.now())) return;
     this.freeze(); this.keep();
     for (const batch of [...this.queue.batches]) if (!this.sending.has(batch.id)) void this.send(who, batch);
@@ -371,14 +389,15 @@ export class StatBook implements Stats {
     if (was.id === who.id) { if (was.key !== who.key) this.keepAs(who); this.back(); return; }
     this.running = null; this.failures = 0; this.waitUntil = 0;
     if (this.link.same(was.id, who) && !this.unnamed) {
-      const guest = this.values;
+      // In the mock, with what another tab of theirs has added since.
+      const guest = who.local && this.stored ? this.last(was.key) : this.values;
       this.keepAs(who);
-      this.values = record(json(new TextEncoder().encode(this.read(this.path(who.key) + LAST) ?? ''))) as Record<string, number>;
+      this.values = this.last(who.key);
       // The cloud brings a guest's stats to their account itself. In the mock there is only this browser.
       if (who.local) {
         for (const [stat, value] of Object.entries(guest)) this.values[stat] = mergeStat(this.declared?.get(stat)?.op, this.values[stat], value)!;
-        this.put(this.path(was.key) + LAST, null);
-        this.learn(this.values);
+        this.learn(this.values, this.path(was.key));
+        for (const each of [LAST, SINCE]) this.put(this.path(was.key) + each, null);
       }
       this.takeOver();
       this.back(); this.theirs();

@@ -179,7 +179,97 @@ test('the local mock holds a change to the manifest, and says each mistake once'
   for (let i = 0; i < 3; i++) { assert.equal(page.stats.add('exp', 1).error, 'invalid_stat'); assert.equal(page.stats.max('xp', 1).error, 'invalid_stat'); assert.equal(page.stats.set('rating', 1).error, 'server_only'); }
   assert.equal(said.length, 3); assert.match(said[1], /stats\.add\(\)/);
   page.stats.add('xp', 700); assert.deepEqual(plain(await page.stats.flush()).value, { stats: { xp: 1000 }, held: ['xp'] });
+  // A board that shows a stat shows it here too, before the page is loaded again and after.
+  const shown = async on => plain(await on.og.leaderboard('top_xp').top()).value.entries.map(({ score, isMe }) => [score, isMe]);
+  const boards = await open(world(), browser, guest, { ...at, start: false }); await boards.og.init({ manifest: { stats: declared, leaderboards: [{ key: 'top_xp', label: 'XP', order: 'desc', from: 'stat:xp' }] } });
+  assert.deepEqual(await shown(boards), [[1000, true]]); boards.stats.add('coins', 1); await boards.stats.flush(); assert.deepEqual(await shown(boards), [[1000, true]]);
   page.og.player.requestSignIn(); await turn(); assert.equal(plain(await page.stats.get()).value.xp, 1000);
   const again = await open(world(), browser, guest, { ...at, origin: 'http://localhost:4592/game/?og-dev-player=signed-in', start: false }); await again.og.init({ manifest: { stats: declared } });
   assert.equal(plain(await again.stats.get()).value.xp, 1000);
+});
+
+test('a local board that shows a stat shows each player their own, and what was kept before this page', async () => {
+  const at = { embedded: false, console: { info() {}, debug() {}, warn() {} }, start: false }, here = 'http://localhost:4592/game/', browser = new Browser();
+  const manifest = { stats: declared, leaderboards: [{ key: 'top_xp', label: 'XP', order: 'desc', from: 'stat:xp' }] };
+  const tab = async origin => { const page = await open(world(), browser, guest, { ...at, origin }); await page.og.init({ manifest }); return page; };
+  const shown = async on => { const all = ['top', 'around'].map(view => on.og.leaderboard('top_xp')[view]()); const pages = await Promise.all(all);
+    const mine = plain(await on.og.leaderboard('top_xp').me()).value?.score ?? null, row = plain(await on.og.player.stats()).value.boards[0].entry?.score ?? null;
+    for (const page of pages) assert.equal(plain(page).value.entries[0]?.score ?? null, mine); assert.equal(row, mine); return mine; };
+  const one = await tab(here), two = await tab(`${here}?og-dev-player=signed-in`);
+  one.stats.add('xp', 40); await one.stats.flush(); assert.equal(await shown(two), null, 'the guest’s are not the account’s');
+  two.stats.add('xp', 7); await two.stats.flush(); assert.equal(await shown(one), 40, 'whoever wrote last'); assert.equal(await shown(two), 7);
+  // Nothing here has changed a stat, or read one, so nothing but what the browser kept can say it.
+  assert.equal(await shown(await tab(here)), 40); assert.equal(await shown(await tab(`${here}?og-dev-player=signed-in`)), 7);
+  assert.equal(await shown(await tab('http://localhost:4592/other/')), null, 'another game on this localhost');
+  // Two tabs of one player add up, and each is told what the other did when it asks.
+  const same = await tab(here); await same.stats.get(); one.stats.add('xp', 1); await one.stats.flush(); same.stats.add('xp', 1); await same.stats.flush();
+  assert.equal(await shown(same), 42); assert.equal(plain(await one.stats.get()).value.xp, 42); assert.equal(plain(await same.stats.get()).value.xp, 42);
+  one.og.player.requestSignIn(); await turn(); await one.stats.flush(); assert.equal(await shown(one), 49, 'a guest who signs in brings theirs');
+});
+
+test('a local board says when the stat it shows last changed, and not when it was read', async () => {
+  const browser = new Browser(), tab = async () => { const page = await open(world(), browser, guest, { embedded: false, console: { info() {}, debug() {}, warn() {} }, start: false, origin: 'http://localhost:4592/game/' });
+    await page.og.init({ manifest: { stats: declared, leaderboards: [{ key: 'top_xp', label: 'XP', order: 'desc', from: 'stat:xp' }] } }); return page; };
+  const at = async on => { const { createdAt } = plain(await on.og.leaderboard('top_xp').me()).value; assert.equal(plain(await on.og.player.stats()).value.boards[0].entry.createdAt, createdAt); return Date.parse(createdAt); };
+  const page = await tab(); page.stats.add('xp', 40); await page.stats.flush();
+  const first = await at(page); page.advance(5000); assert.equal(await at(page), first, 'asked again');
+  page.stats.add('coins', 1); await page.stats.flush(); assert.equal(await at(page), first, 'another stat');
+  page.stats.add('xp', 0); await page.stats.flush(); assert.equal(await at(page), first, 'a change to what it was');
+  const next = await tab(); next.advance(9000); assert.equal(await at(next), first, 'loaded again');
+  next.stats.add('xp', 1); await next.stats.flush(); const then = await at(next); assert.ok(then > first); next.advance(1000); assert.equal(await at(next), then);
+  // Kept by an SDK from before times were: it gets one, and keeps it.
+  for (const key of [...browser.storage.keys()].filter(key => key.endsWith('@since'))) browser.storage.delete(key);
+  const old = await at(next); next.advance(1000); assert.equal(await at(next), old);
+});
+
+test('the local mock goes on adding where this browser keeps nothing', async () => {
+  const at = { embedded: false, console: { info() {}, debug() {}, warn() {} }, start: false, origin: 'http://localhost:4592/game/' };
+  const full = { beforeLoad: context => { context.window.localStorage.setItem = () => { throw new Error('QuotaExceededError'); }; } };
+  for (const storage of [{ blocked: true }, full]) {
+    const page = await open(world(), new Browser(), guest, { ...at, ...storage }); await page.og.init({ manifest: { stats: declared } });
+    page.stats.add('xp', 10); await page.stats.flush(); page.stats.add('xp', 5); await page.stats.flush();
+    assert.deepEqual(plain(await page.stats.get()).value, { xp: 15 });
+  }
+});
+
+/** The local mock where a developer plays it: a page of its own on this machine, with these stats and boards. */
+const localGame = (browser, manifest, origin = 'http://localhost:4592/game/') => async player => {
+  const page = await open(world(), browser, guest, { embedded: false, console: { info() {}, debug() {}, warn() {} }, start: false, origin: player ? `${origin}?og-dev-player=${player}` : origin });
+  await page.og.init({ manifest }); return page;
+};
+const xpBoard = { key: 'top_xp', label: 'XP', order: 'desc', from: 'stat:xp' };
+const mine = async (page, board = 'top_xp') => plain(await page.og.leaderboard(board).me()).value;
+
+test('local: what was changed just before the page closed is there when it opens again', async () => {
+  const tab = localGame(new Browser(), { stats: declared, leaderboards: [xpBoard] }), page = await tab();
+  await page.stats.get(); page.stats.add('xp', 40); page.hide(); page.og.dispose();
+  const next = await tab(); assert.equal((await mine(next))?.score, 40); assert.equal(plain(await next.stats.get()).value.xp, 40, 'once');
+});
+
+test('local: a guest who signs in brings what every tab of theirs has, with the time they reached it', async () => {
+  const tab = localGame(new Browser(), { stats: declared, leaderboards: [xpBoard] }), one = await tab(), two = await tab();
+  one.stats.add('xp', 40); await one.stats.flush(); two.stats.add('xp', 5); await two.stats.flush();
+  const { score, createdAt } = await mine(one); assert.equal(score, 45);
+  one.advance(3_600_000); one.og.player.requestSignIn(); await turn();
+  assert.equal(plain(await one.stats.get()).value.xp, 45); assert.deepEqual(await mine(one).then(({ score, createdAt }) => ({ score, createdAt })), { score: 45, createdAt });
+});
+
+test('local: a listener is told of a player with no stats yet, and of what another tab gave them', async () => {
+  const tab = localGame(new Browser(), { stats: declared }), page = await tab(), heard = []; page.stats.onChange(stats => heard.push(plain(stats))); await turn();
+  assert.deepEqual(heard, [{}]);
+  const other = await tab(); other.stats.add('xp', 5); await other.stats.flush(); await page.stats.get(); await turn(); assert.deepEqual(heard, [{}, { xp: 5 }]);
+});
+
+test('local: a stat that takes over from a board begins at the score there', async () => {
+  const board = { key: 'gold_total', label: 'Gold', order: 'desc' }, shows = { key: 'top_gold', label: 'Gold', order: 'desc', from: 'stat:gold' };
+  const tab = localGame(new Browser(), { stats: [{ key: 'gold', op: 'add', max: 505, startFrom: 'gold_total' }], leaderboards: [board, shows] }), page = await tab();
+  assert.equal((await page.og.leaderboard('gold_total').submit(500)).ok, true);
+  assert.deepEqual(plain(await page.stats.get()).value, { gold: 500 }); page.stats.add('gold', 3); await page.stats.flush();
+  assert.equal((await mine(page, 'top_gold')).score, 503); await page.og.leaderboard('gold_total').submit(504);
+  page.stats.add('gold', 9); assert.deepEqual(plain(await page.stats.flush()).value, { stats: { gold: 505 }, held: ['gold'] }, 'once, and inside its bounds');
+});
+
+test('local: a board of a stat the game does not declare says so', async () => {
+  const page = await localGame(new Browser(), { stats: declared, leaderboards: [{ ...xpBoard, from: 'stat:xpp' }] })();
+  const { ok, error, reason } = plain(await page.og.leaderboard('top_xp').top()); assert.deepEqual([ok, error], [false, 'invalid_manifest']); assert.match(reason, /shows the stat xpp, which this game does not declare/);
 });

@@ -1,5 +1,9 @@
 # opengame-all-in-one changelog
 
+## 1.0.56
+
+Cloud saves and stats in the SDK, deploy, CLI and API guides. (29 Dec 2026)
+
 ## 1.0.55
 
 Includes CLI 1.9.11: working on a game with other people. (29 Dec 2026)

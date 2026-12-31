@@ -717,6 +717,14 @@ test('a session from the early handshake is not a grant to record events before 
   h.og.dispose();
 });
 
+test('a frame that started itself again still finds its page, though its referrer is now itself', () => {
+  // location.reload() in a frame leaves document.referrer as the frame's own address (Chromium, measured
+  // 29 Dec 2026). On localhost that origin is trusted, and the handshake went nowhere.
+  const h = harness({ origin: 'http://localhost:4592/game', referrer: 'http://localhost:4592/game', ancestors: ['http://localhost:4590'] }); h.og.init();
+  assert.deepEqual([...new Set(h.messages.map(message => message.target))], ['http://localhost:4590']);
+  h.og.dispose();
+});
+
 test('a no-referrer frame addresses only the parent its ancestors name, when that parent is trusted', async () => {
   // Area F, 1 Nov 2026: every hosted frame posted its handshake to each trusted parent in
   // turn, and the browser logged a postMessage warning for every one that was not it.

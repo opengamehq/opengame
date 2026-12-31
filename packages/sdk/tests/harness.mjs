@@ -37,7 +37,8 @@ export function harness({ full = false, embedded = true, isolated = false, origi
     document: { referrer, visibilityState: 'visible', addEventListener: add, removeEventListener: remove } };
   win.parent = embedded ? { postMessage: (data, target, transfer = []) => messages.push({ data, target, ports: transfer }) } : win;
   const calls = [];
-  win.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
+  win.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key),
+    key: index => [...storage.keys()][index] ?? null, get length() { return storage.size; } };
   win.navigator = { locks };
   const frames = new Map();
   win.requestAnimationFrame = fn => { frames.set(++serial, fn); return serial; };
@@ -66,7 +67,7 @@ export function harness({ full = false, embedded = true, isolated = false, origi
     setTimeout: (fn, delay) => { timers.set(++serial, { fn, delay, at: elapsed + delay, interval: false }); return serial; },
     clearTimeout: id => timers.delete(id),
     setInterval: (fn, delay) => { timers.set(++serial, { fn, delay, at: elapsed + delay, interval: true }); return serial; },
-    clearInterval: id => timers.delete(id), btoa, ...(console ? { console } : {}) };
+    clearInterval: id => timers.delete(id), btoa, atob, ...(console ? { console } : {}) };
   beforeLoad?.(context);
   // `script` loads another build, such as a historical one a published game still carries.
   const source = script ?? (full ? fullBundle() : bundle);

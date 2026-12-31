@@ -235,6 +235,40 @@ export class Api {
           ...(encoded ? { "content-type": encoded.contentType } : {}), ...(encoded?.encoding ? { "content-encoding": encoded.encoding } : {}) },
         body: encoded?.body });
   }
+  private async refuseOld(response: Awaited<ReturnType<typeof fetch>>) {
+    const minimum = response.headers.get("x-opengame-min-cli")?.trim();
+    if (!minimum || !/^\d+\.\d+\.\d+$/.test(minimum) || !olderThan(CLI_VERSION, minimum)) return;
+    await response.body?.cancel();
+    throw new CliError("upgrade_required", `This is CLI ${CLI_VERSION} and the server needs ${minimum} or newer. Run opengame upgrade; if you are signed out, run opengame login first, which works on this version.`, 6, { next: "opengame upgrade" });
+  }
+  /**
+   * A file with no size known beforehand, such as an export of every save in a game: each piece goes to
+   * `write` as it arrives, so nothing here holds the whole of it. Answers how many bytes there were. A
+   * download that stops part way throws, and what was written by then is the caller's to remove. What
+   * `write` throws comes back as it was, because a full disk is not the network.
+   */
+  async download(path: string, options: { token?: string; body?: unknown; method?: string }, write: (piece: Uint8Array) => Promise<unknown>): Promise<number> {
+    let bytes = 0, unwritten = false;
+    try {
+      const response = await this.send(path, { ...options, timeoutMs: LIMITS.platform.deploy.uploadTimeoutMs });
+      await this.refuseOld(response);
+      if (!response.ok) {
+        const text = await response.text();
+        let value: Record<string, unknown> = {};
+        try { const data: unknown = JSON.parse(text); if (data && typeof data === "object" && !Array.isArray(data)) value = data as Record<string, unknown>; } catch { /* An error page is still an answer with a status. */ }
+        throw new ApiError(response.status, typeof value.error === "string" ? value.error : "unknown", value, this.origin, this.tokenSource, retryAfterHeader(response.headers.get("retry-after")));
+      }
+      if (response.body) for await (const piece of response.body as AsyncIterable<Uint8Array>) {
+        try { await write(piece); } catch (error) { unwritten = true; throw error; }
+        bytes += piece.byteLength;
+      }
+      return bytes;
+    } catch (error) {
+      if (unwritten || error instanceof CliError) throw error;
+      throw new CliError("network", bytes ? `The download from ${this.origin} stopped before the end. Check your connection, then run the command again.`
+        : `Could not reach the OpenGame API at ${this.origin}. Check your connection, HTTPS_PROXY and OPENGAME_API_URL, then retry.`, 5);
+    }
+  }
   /**
    * `anyVersion` is for `opengame upgrade` alone. Every other command stops with
    * exit 6 when the server says this CLI is too old, but upgrade is the fix for
@@ -255,11 +289,7 @@ export class Api {
       const response = await this.send(path, options);
       // Every platform response names the oldest CLI it serves, so the check runs
       // on whatever command a person happens to use, not only on deploy.
-      const minimum = response.headers.get("x-opengame-min-cli")?.trim();
-      if (!options.anyVersion && minimum && /^\d+\.\d+\.\d+$/.test(minimum) && olderThan(CLI_VERSION, minimum)) {
-        await response.body?.cancel();
-        throw new CliError("upgrade_required", `This is CLI ${CLI_VERSION} and the server needs ${minimum} or newer. Run opengame upgrade; if you are signed out, run opengame login first, which works on this version.`, 6, { next: "opengame upgrade" });
-      }
+      if (!options.anyVersion) await this.refuseOld(response);
       const reader = response.body?.getReader();
       let bytes = 0; const chunks: Uint8Array[] = [];
       if (reader) while (true) {

@@ -2554,14 +2554,41 @@
       "ignoreFileLineCharsMax": 1000,
       "ignoreFileStepsMax": 400000000
     },
+    "saves": {
+      "saveBytesMax": 16777216,
+      "inlineBytesMax": 262144,
+      "accountBytesMax": 104857600,
+      "guestBytesMax": 16777216,
+      "slotsMax": 100,
+      "slotCharsMax": 64,
+      "labelCharsMax": 80,
+      "headerBytesMax": 8192,
+      "formatMax": 1000000,
+      "uploadEveryMs": 5000,
+      "uploadPlayingMs": 30000,
+      "leaseSeconds": 600,
+      "pinnedDays": 30,
+      "previousIdsMax": 20,
+      "keepaliveBytesMax": 60000,
+      "reasonCharsMin": 8,
+      "reasonCharsMax": 300,
+      "stats": {
+        "countMax": 200,
+        "keyCharsMax": 48,
+        "labelCharsMax": 60,
+        "opsPerRequestMax": 100,
+        "flushMs": 5000
+      }
+    },
     "sdk": {
       "handshakeTimeoutMs": 4000,
       "handshakeRetryMs": 500,
-      "coreGzipBytesMax": 18110,
+      "coreGzipBytesMax": 18370,
       "bridgeGzipBytesMax": 71680,
-      "adapterGzipBytesMax": 19310,
+      "adapterGzipBytesMax": 19560,
       "avatarGzipBytesMax": 3072,
       "radioGzipBytesMax": 8192,
+      "savesGzipBytesMax": 17664,
       "radio": {
         "requestsPerMinuteMax": 120,
         "tracksPageMax": 200,

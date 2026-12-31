@@ -1,0 +1,4 @@
+<linker>
+  <!-- JSON responses materialize DTO fields through reflection in IL2CPP builds. -->
+  <assembly fullname="OpenGame.Runtime" preserve="all" />
+</linker>

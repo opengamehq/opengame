@@ -1788,6 +1788,15 @@
       "ignoreFileLineCharsMax": 1000,
       "ignoreFileStepsMax": 400000000
     },
+    "saves": {
+      "reasonCharsMin": 8,
+      "reasonCharsMax": 300,
+      "stats": {
+        "countMax": 200,
+        "keyCharsMax": 48,
+        "labelCharsMax": 60
+      }
+    },
     "sdk": {
       "radio": {
         "requestsPerMinuteMax": 120,

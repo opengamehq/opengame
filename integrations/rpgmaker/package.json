@@ -1,0 +1,8 @@
+{
+  "name": "@opengamehq/rpgmaker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RPG Maker MZ and MV web plugin over the OpenGame global.",
+  "license": "MIT",
+  "files": ["js/plugins/OpenGame.js", "examples", "README.md", "LICENSE"]
+}

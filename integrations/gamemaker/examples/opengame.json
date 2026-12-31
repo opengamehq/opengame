@@ -1,0 +1,8 @@
+{
+  "title": "GameMaker bridge example",
+  "description": "A GameMaker source example for OpenGame identity, boards and analytics.",
+  "genre": "party-social-sandbox",
+  "controls": ["keyboard", "mouse"],
+  "sdk": { "inject": true },
+  "leaderboards": [{ "key": "score", "order": "desc" }]
+}

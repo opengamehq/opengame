@@ -1,4 +1,4 @@
-> Carried from `opengame-sdk` 1.0.23. Read it when: Integrate a browser game with OpenGame through @opengamehq/sdk, the injected global or a native engine bridge. Covers start-up, the player and their OG at load, names, leaderboards, achievements, events, pause, mute, fullscreen, keys inside the frame and threaded builds. Use when the person says integrate with OpenGame, add the SDK, show the player's name or OG, add a leaderboard or achievement, track events, fix fullscreen or keys in the game frame, or asks how a game talks to OpenGame.
+> Carried from `opengame-sdk` 1.0.24. Read it when: Integrate a browser game with OpenGame through @opengamehq/sdk, the injected global or a native engine bridge. Covers start-up, the player and their OG at load, names, leaderboards, achievements, saves, events, pause, mute, fullscreen, keys and threaded builds. Use when the person says integrate with OpenGame, add the SDK, show the player's name or OG, add a leaderboard or achievement, save progress, track events, fix fullscreen or keys in the game frame, or asks how a game talks to OpenGame.
 
 
 # Integrate a game with OpenGame
@@ -175,12 +175,12 @@ here even though events also accept it as a number. Achievements answer
 `unavailable_in_preview` in a private preview and unlock once the game is published.
 Full calls, bounds and codes: [references/leaderboards.md](references/leaderboards.md).
 
-## Saves
+## Saves and stats
 
-No save service and no cloud saves: keep progress in `localStorage` or IndexedDB under
-**one fixed key named after the game**, never a build ID or date, and it carries over to
-every new version. A private preview starts empty each time it opens. Keys, writes,
-previews and lost saves: [references/saves.md](references/saves.md).
+A data store for each player: the game's state with `saves.slot('main')` and totals such as XP with
+`stats`, both from `@opengamehq/sdk/saves`. OpenGame shows players none of it, so the game draws it. A save goes to this browser first and to OpenGame a moment later, so
+it follows the player to another device. **A game needs cloud saves to be open for it**; until then
+the same calls keep it in the browser and nothing breaks: [references/saves.md](references/saves.md).
 
 ## Events
 

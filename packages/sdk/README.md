@@ -1,7 +1,7 @@
 # @opengamehq/sdk
 
-The OpenGame SDK for browser games: who is playing, their OG, leaderboards, achievements
-and events. All of it is optional. A game that calls no SDK function still runs, and a game
+The OpenGame SDK for browser games: who is playing, their OG, cloud saves, leaderboards,
+achievements and events. All of it is optional. A game that calls no SDK function still runs, and a game
 that calls all of them still runs outside OpenGame or when the platform is down. A game
 holds no API key; the OpenGame page it plays in gives it a session.
 
@@ -359,6 +359,93 @@ code the page would change: a code is 4 to 12 capitals and digits, or 22 charact
 `A-Z a-z 0-9 _ -`. Under `opengame dev` it links to the local page. The guide, with PeerJS
 and server settings, is at https://docs.opengame.io/guides/multiplayer.
 
+## Cloud saves
+
+`@opengamehq/sdk/saves` is a data store for your game. Put in what you want to keep for each player,
+and read it back whenever the game loads, on any device. OpenGame shows players none of it: your game
+draws what it reads. The injected global has the same
+objects as `OpenGame.saves` and `OpenGame.stats`.
+
+```js
+import { og } from '@opengamehq/sdk'
+import { saves, stats } from '@opengamehq/sdk/saves'
+
+await og.init()
+const slot = saves.slot('main', { version: 3, upgrade: (data, from) => upgradeSave(data, from) })
+
+const loaded = await slot.load()                   // before the first frame
+if (loaded.ok && loaded.value) game.restore(loaded.value.data)
+
+slot.save(game.state)                             // whenever there is something worth keeping
+```
+
+`load()` gives `{ data, label, savedAt, from, version }`, or null when there is no save. It
+fails (`network`, `unavailable`) when OpenGame cannot be reached and this browser has no copy.
+A new game begun after that never replaces the save.
+
+`save()` takes a JSON value, a `Uint8Array` or an `ArrayBuffer`, up to 16 MB. It has written to
+this browser before it returns, and never throws or waits. While somebody plays, OpenGame gets
+the newest save every thirty seconds, and at once when they pause, switch tabs or leave. It gets
+nothing when nothing changed, so a game may save as often as it likes.
+Call it as progress happens. A page that is closing sends what is left if it is under about 60 KB;
+a larger save is sent on the player's next visit in that browser. `await slot.flush()` sends now,
+and `slot.clear()` empties the slot. `saves.list()` is every slot that holds a save.
+
+**Versions.** Raise `version` when the shape of your save changes. `upgrade(data, from)` turns
+an older one into today's. An older version of the game never loads or replaces a save made by a
+newer one; `load()` answers `newer_format`.
+
+**Two devices.** When both went on from the same save, the one already on OpenGame stays and the other
+is kept in the history. A game that can put them together gives `merge(mine, theirs)`:
+
+```js
+const slot = saves.slot('main', {
+  merge: (mine, theirs) => ({ ...theirs, coins: Math.max(mine.coins, theirs.coins) })
+})
+slot.onReplace(save => (save ? game.restore(save.data) : game.newGame()))
+```
+
+Take the higher of two totals, not their sum: both began from one save. `merge` may be
+async, so a game can ask the player on its own screen and return the save they pick. `onReplace` hands a
+running game the save that took its place: a newer one from another device, a merge, or a change of
+account. Without it OpenGame reloads the game's frame instead, and a merge waits for the next `load()`.
+
+**Status.** `slot.status` and `slot.onStatus(listener)` are for a save indicator of your own: `state` is `saved`, `saving`,
+`waiting`, `browser`, `moved`, `full` or `failed`.
+
+Without the `saves` capability, in an embed or outside OpenGame, the same calls keep the save in
+this browser and say `from: 'browser'`. The local mock does too; add
+`?og-dev-saves=offline`, `conflict`, `moved` or `full` to the address to meet each state.
+
+### Stats
+
+Numbers OpenGame adds up for each player. Declare them in `opengame.json`:
+
+```json
+{ "stats": [
+  { "key": "xp", "label": "XP", "op": "add" },
+  { "key": "best_wave", "label": "Best wave", "op": "max" }
+] }
+```
+
+```js
+stats.add('xp', 120)
+stats.max('best_wave', 14)         // also stats.min and stats.set
+const mine = await stats.get()     // { ok: true, value: { xp: 4120, best_wave: 14 } }
+```
+
+Use the call that matches the stat's `op`. Changes return at once, go out together every five
+seconds and count once, however often a request is repeated; two tabs that both add add up. A stat
+that is not declared, or is declared `"by": "server"`, is refused with `invalid_stat` or
+`server_only`: the first time it is found when the batch is sent, and from then on by the call
+itself.
+
+A change made on another device or by your server arrives when the player comes back to the game, or
+with the next change the game sends. `stats.get()` reads it now.
+
+See [Cloud saves](https://docs.opengame.io/guides/saves) and
+[Stats](https://docs.opengame.io/guides/stats).
+
 ## OG Radio
 
 `@opengamehq/sdk/radio` lets players pick OG Radio stations and songs from your game's
@@ -582,6 +669,25 @@ limit before parsing.
 | `achievements.list` | `{}` | The player's achievements, the same as `og.achievements.list()` |
 | `invite.code` | `{}` | The code the player opened the game with, or null, the same as `og.invite.code` |
 | `invite.link` | `{ code }` | The game's page with `?join=CODE`, or null, the same as `og.invite.link(code)` |
+| `saves.load` | `{ slot, version? }` | `{ data or base64, label, savedAt, from, version }`, or null. `base64` is a save made of bytes |
+| `saves.save` | `{ slot, version?, data or base64, label? }` | Void |
+| `saves.flush`, `saves.clear` | `{ slot }` | Void |
+| `saves.list` | `{}` | Every slot that holds a save |
+| `saves.watch` | `{ slot }` | Void. The slot then sends `saveReplaced` |
+| `stats.add`, `stats.max`, `stats.min`, `stats.set` | `{ key, value }` | Void |
+| `stats.get` | `{}` | The player's stats by key |
+| `stats.flush` | `{}` | `{ stats, held }` |
+| `stats.watch` | `{}` | Void. `statsChanged` is then sent |
+
+A slot keeps the `version` it was last given. `saves.save` may be as long as the largest save;
+every other call keeps the bound above. `upgrade` and `merge` are functions, so a native game reads
+`version` on what it loads and changes an older save itself, and the save on OpenGame always stays in
+front of one made from an older one.
+
+Three events belong to these. `statsChanged`, `{ stats }`, comes after `stats.watch`: once the stats are
+read, and again whenever they change. `saveStatus` is a slot's status on each change, and `saveReplaced`,
+`{ slot, save }`, comes only for a slot that asked with `saves.watch`. Without it the page reloads the
+game's frame when another save takes this one's place, so ask only if the game reads the event.
 
 `env()` and `player()` return JSON strings synchronously.
 
@@ -616,6 +722,19 @@ Core, events and leaderboards return `{ ok: false, error, reason? }` instead of 
 | `session_changed` | both | yes | The player signed in, out or switched account. Read the player again. |
 | `disposed` | both | no | og.dispose() was called on this client. |
 | `invalid_response` | both | yes | A service answered with something the SDK does not accept. Try again, and report it if it repeats. |
+| `invalid_slot` | returned | no | A slot name is up to 64 lowercase letters, digits, hyphens and underscores, and does not begin with og-. A version is a whole number from 1. |
+| `invalid_save` | returned | no | Save a JSON value, a Uint8Array or an ArrayBuffer with something in it. Nothing was kept. Use clear() to empty a slot. |
+| `newer_format` | returned | no | The save was made by a newer version of the game than this one, so it is not loaded and nothing replaces it. Raise the slot's version when the shape of the save changes, and ask the player to load the page again. |
+| `upgrade_failed` | returned | no | The slot's upgrade() threw, so the save is left as it was and nothing replaces it. The reason has the message. Fix upgrade() and publish again. |
+| `too_large` | returned | no | The save is over the size limit. It is kept in this browser and not on OpenGame. |
+| `quota` | returned | no | The player has no room left for this game's saves. It is kept in this browser and not on OpenGame. Use fewer slots, or clear() the ones not needed. |
+| `slots_full` | returned | no | The player has as many slots as one game may use. It is kept in this browser and not on OpenGame. |
+| `moved` | returned | no | The player is playing this slot in another tab or on another device, so this page stopped sending. It goes on from the newest save when they come back to it, or when you call load(). |
+| `not_loaded` | returned | no | This player already has a save in this slot and the game has not loaded it, so nothing was replaced. Call load() before save(). |
+| `save_deleted` | returned | no | This save was deleted for good while the game was running, with the player's account or because they asked. Nothing is kept. |
+| `storage_unavailable` | returned | yes | This browser would not store the save, because its storage is blocked or full, and OpenGame does not have it either. It is in memory until the page closes. |
+| `invalid_stat` | returned | no | Use a stat declared in opengame.json, with the call that matches its op, and a finite number. The reason names the stat. |
+| `server_only` | returned | no | This stat is declared with by: "server", so only the game's own server may change it. |
 | `busy` | returned | yes | Too many requests are waiting on the page. Let one finish first. |
 <!-- errors:end -->
 

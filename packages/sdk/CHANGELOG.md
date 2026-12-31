@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0
+
+- `@opengamehq/sdk/saves` is new, and is `OpenGame.saves` and `OpenGame.stats` in the injected
+  global. It is a data store: a game puts data in, reads it back when it loads and shows it itself.
+  `saves.slot(name)` keeps a player's progress in the browser at once and on OpenGame a
+  moment later: `load`, `save`, `flush`, `clear`, `status`, `onStatus` and `onReplace`, with
+  `version` and `upgrade` for a save format that changes and `merge` for two devices that both went
+  on. Without `merge` the save on OpenGame stays and the other is kept in the history.
+  `saves.list()` is every slot. A save is a JSON value or bytes, up to 16 MB.
+- `stats` keeps numbers for each player that `opengame.json` declares: `add`, `max`, `min`, `set`,
+  `get`, `flush` and `onChange`.
+- Both catch up by themselves. A player who comes back to a page they left open, or presses Play on a
+  poster, is given the newest save and numbers from wherever they last played.
+- Offered as the `saves` capability. Without it, and in the local mock, both work from this browser.
+  `?og-dev-saves=offline|conflict|moved|full` shows each state on a developer's machine.
+- The native bridge answers `saves.*` and `stats.*`, and sends `saveStatus`,
+  `saveReplaced` and `statsChanged`.
+- The local mock refuses a run posted to a board that shows a stat (`"from": "stat:xp"`), as
+  OpenGame does.
+- `verifyPlayerProof` returns `player.previousIds`: the ids a signed-in player had in your game
+  as a guest, newest first, so a server that stored a guest can move what it holds to the
+  account. OpenGame lists only guests this account claimed in this game. Empty for a guest, and
+  for a proof without the list. A list that is not one is refused as `malformed`.
+
 ## 0.7.1
 
 - The local mock reads `"submit": "server"` on a board in opengame.json, and refuses

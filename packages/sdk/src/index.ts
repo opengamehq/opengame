@@ -36,7 +36,7 @@ declare const __SDK_CONFIG__: {
   version: string; handshakeTimeoutMs: number; sessionPendingTimeoutMs: number; eventBatchMs: number; eventsPerMinute: number;
   eventNameMax: number; eventBytesMax: number; eventKeys: readonly string[]; eventsApiOrigin: string;
 };
-export type Capability = 'identity' | 'leaderboards' | 'analytics' | 'external-links' | 'avatar' | 'related-games' | 'player-proof';
+export type Capability = 'identity' | 'leaderboards' | 'analytics' | 'external-links' | 'avatar' | 'related-games' | 'player-proof' | 'saves';
 /** A signed token that identifies the player, for your server. `expiresAt` is an ISO time. */
 export type PlayerProof = Readonly<{ token: string; expiresAt: string }>;
 /** One of the games this game's creator linked it to on OpenGame, as `og.related()` lists it.
@@ -57,7 +57,7 @@ export type Player = Readonly<{ id: string | null; handle: string | null; ogNumb
 export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string; reason?: string };
 type Listener<T> = (value: T) => void;
 const hostedParents = __SDK_CONFIG__.parentOrigins;
-const capabilityNames = new Set<Capability>(['identity', 'leaderboards', 'analytics', 'external-links', 'avatar', 'related-games', 'player-proof']);
+const capabilityNames = new Set<Capability>(['identity', 'leaderboards', 'analytics', 'external-links', 'avatar', 'related-games', 'player-proof', 'saves']);
 const emptyPlayer: Player = Object.freeze({ id: null, handle: null, ogNumber: null, signedIn: false });
 const loopback = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 /** Local identities. The guest has no handle, as a hosted guest has none. */
@@ -182,6 +182,9 @@ class Client {
   /** @internal The same adapter's way to speak the old protocol to the trusted parent. */
   postToParent(message: Record<string, unknown>): Result { return this.send(message); }
   private readonly parentListeners = new Set<(data: Record<string, unknown>) => void>();
+  /** @internal For src/saves.ts: who the session is for and what it may do, read at the moment
+   * it is asked. The token never leaves the SDK; `generation` moves whenever it changes. */
+  grant() { return { win: this.win, local: this.localMode, token: this.sessionToken, generation: this.sessionGeneration, held: this.held, disposed: this.disposed, manifest: () => this.boards.manifestInput() }; }
   private readonly boards = new Leaderboards(() => ({ win: this.win, local: this.localMode,
     token: this.sessionToken, enabled: this.capabilities.includes("leaderboards"), preview: this.env.preview, disposed: this.disposed }), () => this.init(), name => this.feature(name));
   private parentOrigin: string | null = null;
@@ -535,7 +538,7 @@ class Client {
     if (this.playerValue === next) return;
     // Avatar access follows the player, as it does on OpenGame, so a game can check
     // its "Your OG" path offline and still see the capability missing for a guest.
-    this.environment = Object.freeze({ ...this.environment, capabilities: Object.freeze((['identity', 'leaderboards', 'analytics'] as Capability[]).concat(next.avatar ? 'avatar' : [])) });
+    this.environment = Object.freeze({ ...this.environment, capabilities: Object.freeze((['identity', 'leaderboards', 'analytics', 'saves'] as Capability[]).concat(next.avatar ? 'avatar' : [])) });
     this.devPlayer = kind;
     this.playerValue = next;
     this.account = `local:${next.id}:${next.signedIn}`;
@@ -552,15 +555,17 @@ class Client {
     }
     let targets = this.parentOrigin ? [this.parentOrigin] : [...hostedParents,
       ...__SDK_CONFIG__.developmentParentOrigins.filter(origin => trustedParent(origin, win.location.origin))];
-    /* The referrer, or else location.ancestorOrigins, is only a routing hint, under the same
+    /* location.ancestorOrigins, or else the referrer, is only a routing hint, under the same
        allowlist as replies. OpenGame frames are loaded with no referrer, so on the live site
        the hint was empty and every message went to each trusted parent in turn; the browser
        dropped the ones that were not the parent and logged a postMessage warning for each,
        in every hosted game's console (area F, 1 Nov 2026). ancestorOrigins names the
        embedding page without a referrer in Chromium and Safari. Firefox has neither, and
-       keeps the fixed production allowlist. */
+       keeps the fixed production allowlist. It is read first because a frame that started itself
+       again, as saves.ts has it do, has its own address as its referrer: on localhost that is a
+       trusted origin, and every message went to the game itself. */
     try {
-      const hint = new URL(win.document.referrer || (win.location as Location & { ancestorOrigins?: ArrayLike<string> }).ancestorOrigins?.[0] || '').origin;
+      const hint = new URL((win.location as Location & { ancestorOrigins?: ArrayLike<string> }).ancestorOrigins?.[0] || win.document.referrer || '').origin;
       if (!this.parentOrigin && trustedParent(hint, win.location.origin)) targets = [hint];
     } catch { /* no hint: the fixed production allowlist */ }
     for (const origin of targets) { try { win.parent.postMessage({ ...message, og: 1 }, origin); } catch { /* Keep playing if the parent goes away. */ } }

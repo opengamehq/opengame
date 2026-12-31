@@ -187,6 +187,62 @@ test("a career board's rules are the shared parser's and the cross-check's, each
   }
 });
 
+/* Stats and the boards that show them (docs/cloud-saves.md). */
+const statGame = () => ({ ...game(),
+  leaderboards: [{ key: "old_xp", label: "XP before", order: "desc" }, { key: "xp", label: "XP", order: "desc", from: "stat:xp", scoreLabel: "XP", format: "integer" },
+    { key: "fastest", label: "Fastest", order: "asc", from: "stat:best_time", keep: "best" }],
+  stats: [{ key: "xp", label: "XP", op: "add", min: 0, max: 5_000_000, startFrom: "old_xp" }, { key: "best_time", op: "min" }, { key: "rating", label: "Rating", op: "set", by: "server" }] });
+
+test("stats and boards that show them are read alike by the parser and the editor schema", () => {
+  const manifest = statGame();
+  const parsed = parseManifest(manifest);
+  assert.deepEqual([parsed.stats, parsed.leaderboards], [manifest.stats, manifest.leaderboards]);
+  const validate = new Ajv2020({ strict: false }).compile(manifestJsonSchema());
+  assert.equal(validate(manifest), true, JSON.stringify(validate.errors));
+  assert.equal(parseManifest(game()).stats, undefined);
+});
+
+test("each mistake in stats is said once, in the field that holds it", () => {
+  const good = statGame(), [old, xp, fastest] = good.leaderboards, [add] = good.stats;
+  const refused: [Record<string, unknown>, (string | number)[], RegExp][] = [
+    [{ stats: [{ key: "XP", op: "add" }] }, ["stats", 0, "key"], /lowercase letters/],
+    [{ stats: [{ key: "a", op: "sum" }] }, ["stats", 0, "op"], /Choose an op: add, max, min, set/],
+    [{ stats: [{ key: "a", op: "add", by: "me" }] }, ["stats", 0, "by"], /player or server/],
+    [{ stats: [{ key: "a", op: "add" }, { key: "a", op: "max" }] }, ["stats", 1], /a is declared twice/],
+    [{ stats: [{ key: "a", op: "add", min: 5, max: 1 }] }, ["stats", 0], /min first/],
+    [{ stats: [{ key: "a", op: "add", startFrom: "gone" }] }, ["stats", 0], /not one of this game's leaderboards/],
+    [{ stats: [{ ...add, startFrom: "xp" }], leaderboards: [old, xp] }, ["stats", 0], /shows xp itself/],
+    [{ stats: [{ key: "a", op: "add", label: "n1gg3r" }] }, ["stats", 0, "label"], /./],
+    [{ leaderboards: [xp] }, ["leaderboards", 0], /does not declare. Add xp to stats/],
+    [{ leaderboards: [old, { ...xp, order: "asc" }], stats: [add] }, ["leaderboards", 1], /order must be desc, because xp is a stat with op add/],
+    [{ leaderboards: [{ ...fastest, order: "desc" }], stats: [{ key: "best_time", op: "min" }] }, ["leaderboards", 0], /order must be asc/],
+    [{ leaderboards: [old, { ...xp, min: 0 }], stats: [add] }, ["leaderboards", 1], /only key, label, order, scoreLabel and format/],
+    [{ leaderboards: [old, { ...xp, from: "stats:xp" }], stats: [add] }, ["leaderboards", 1, "from"], /as in stat:xp/],
+    [{ leaderboards: [old, xp, { key: "career", label: "C", order: "desc", keep: "career", from: "xp", scoreAgg: "sum" }], stats: [add] }, ["leaderboards", 2], /not by xp, which shows a stat/],
+  ];
+  for (const [patch, path, reason] of refused) {
+    const result = manifestSchema.safeParse({ ...game(), ...patch });
+    assert.equal(result.success, false, JSON.stringify(patch));
+    assert.deepEqual(result.error!.issues.map(issue => issue.path), [path], JSON.stringify(result.error!.issues));
+    assert.match(result.error!.issues[0]!.message, reason);
+  }
+  // The half an editor can hold without reading another field.
+  const validate = new Ajv2020({ strict: false }).compile(manifestJsonSchema());
+  for (const patch of [{ stats: [{ key: "a", op: "sum" }] }, { stats: [{ op: "add" }] }, { stats: [{ key: "a", op: "add", colour: "red" }] },
+    { leaderboards: [{ ...xp, min: 0 }], stats: [add] }, { leaderboards: [{ ...xp, columns: [] }] }, { leaderboards: [{ ...xp, submit: "server" }] },
+    { leaderboards: [{ ...xp, keep: "runs", runsPerPlayer: 3 }] }, { leaderboards: [{ ...old, from: "xp" }] }, { leaderboards: [{ ...xp, keep: "career", scoreAgg: "sum" }] }]) {
+    assert.equal(validate({ ...game(), ...patch }), false, JSON.stringify(patch));
+  }
+});
+
+test("stats belong to the checkout, so the website never holds or replaces them", () => {
+  assert.equal(METADATA_FIELDS.includes("stats" as never), false);
+  const local = parseManifest(statGame()), server = parseManifest({ ...statGame(), title: "Website title" });
+  const { manifest, source } = resolveMetadata(local, server, 1, 2);
+  assert.deepEqual([source, manifest.title, manifest.stats], ["server", "Website title", local.stats]);
+  assert.doesNotThrow(() => parseManifest(manifest), "a board from a stat still has its stat beside it");
+});
+
 test("achievements take the API's id rule and limits, and each id once", () => {
   const cap = LIMITS.analytics;
   const declared = [{ id: "first_win", title: "First win", description: "Win a round." }, { id: "1-boss", title: "Beat the first boss" }];
@@ -305,6 +361,7 @@ test("a stale deploy carries every checkout field the schema has, owner included
     achievements: [{ id: "first_win", title: "First win" }],
     page: { banner: "art/key-art.png", gallery: [{ file: "media/trailer.mp4", title: "Launch trailer", trailer: true }] },
     related: ["og-snipes", "https://opengame.io/g/2evji5t7xw"],
+    stats: [{ key: "xp", label: "XP", op: "add" }],
   };
   const product = new Set<string>([...METADATA_FIELDS, "cover"]);
   const fields = Object.keys(manifestSchema.shape).filter(key => !product.has(key));

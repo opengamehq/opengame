@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "distribution": "private",
+  "excludedTargets": [
+    "unreal"
+  ],
+  "targets": [
+    {
+      "id": "unity",
+      "language": "C# / Unity UPM",
+      "format": "upm",
+      "source": "integrations/unity/com.opengame.sdk",
+      "companions": [],
+      "identity": {
+        "name": "opengame-unity",
+        "version": "0.1.0"
+      },
+      "install": "Unity 6000.0; Package Manager > Add package from tarball.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/c/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "sdkPath": "WebGLTemplates~/OpenGame/opengame-bridge.js",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "godot",
+      "language": "GDScript / Godot addon",
+      "format": "godot",
+      "source": "integrations/godot/addons/opengame",
+      "companions": [],
+      "identity": {
+        "name": "opengame-godot",
+        "version": "0.1.0"
+      },
+      "install": "Extract into the project root and enable OpenGame in Project Settings > Plugins. Requires Godot web export templates.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/c/LICENSE",
+      "metadata": "plugin.cfg",
+      "sdkPath": "opengame-bridge.js",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "c",
+      "language": "C / C++ Emscripten and raw Wasm",
+      "format": "source",
+      "source": "integrations/c",
+      "companions": [
+        "integrations/rust",
+        "integrations/bevy"
+      ],
+      "identity": {
+        "name": "opengame-c",
+        "version": "0.1.0"
+      },
+      "install": "Extract; compile opengame.c with opengame.h and --js-library opengame.js. Keep imports.mjs, host.mjs and lifecycle.mjs together.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/c/LICENSE",
+      "additionalArtifact": {
+        "format": "compiled-library",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "Emscripten/native compiler and the consumer ABI"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "rust",
+      "language": "Rust / wasm-bindgen or raw imports",
+      "format": "source",
+      "source": "integrations/rust",
+      "companions": [
+        "integrations/c",
+        "integrations/bevy"
+      ],
+      "identity": {
+        "name": "opengame-rust",
+        "version": "0.1.0"
+      },
+      "install": "Use a local Cargo path dependency to integrations/rust; keep js/ and src/ together. Compile with the matching Rust/wasm toolchain.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/rust/LICENSE",
+      "metadata": "Cargo.toml",
+      "additionalArtifact": {
+        "format": "crate",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "cargo package; local dependency cache and wasm/compiler validation"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "bevy",
+      "language": "Rust / Bevy 0.15.3 plugin",
+      "format": "source",
+      "source": "integrations/bevy",
+      "companions": [
+        "integrations/rust",
+        "integrations/c"
+      ],
+      "identity": {
+        "name": "opengame-bevy",
+        "version": "0.1.0"
+      },
+      "install": "Use a local Cargo path to integrations/bevy; integrations/rust must remain its sibling because Cargo.toml uses ../rust. Compile with Bevy 0.15.3 and a wasm target.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/bevy/LICENSE",
+      "metadata": "Cargo.toml",
+      "additionalArtifact": {
+        "format": "crate",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "cargo package; resolve the sibling Rust crate against the intended private registry or ship path source together"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "dotnet",
+      "language": "C# / browser .NET 8",
+      "format": "nuget",
+      "source": "integrations/dotnet",
+      "companions": [],
+      "identity": {
+        "name": "opengame-dotnet",
+        "version": "0.1.0"
+      },
+      "install": "Install the enclosed .nupkg from a local NuGet source. Requires .NET 8 and a local framework/reference cache (the packager restores against an empty local feed only); browser-wasm build remains a consumer prerequisite.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/dotnet/LICENSE",
+      "metadata": "OpenGame.Sdk.csproj",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "go",
+      "language": "Go / syscall/js",
+      "format": "source",
+      "source": "integrations/go",
+      "companions": [],
+      "identity": {
+        "name": "opengame-go",
+        "version": "0.1.0"
+      },
+      "install": "Use a local go.mod replace to integrations/go; build GOOS=js GOARCH=wasm. Copy web/lifecycle.js with the export.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/go/LICENSE",
+      "metadata": "go.mod",
+      "additionalArtifact": {
+        "format": "module",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "a real module repository/version; this archive is a local replace dependency"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "dart",
+      "language": "Dart / Flutter and Flame web",
+      "format": "source",
+      "source": "integrations/dart",
+      "companions": [],
+      "identity": {
+        "name": "opengame-dart",
+        "version": "0.1.0"
+      },
+      "install": "Use a pubspec path dependency to integrations/dart. Copy web/lifecycle.js before the game; requires Dart >=3.3 <4 plus the consumer Flutter/Flame toolchain.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/dart/LICENSE",
+      "metadata": "pubspec.yaml",
+      "additionalArtifact": {
+        "format": "pub",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "Dart pub package validation; publish_to:none deliberately forbids registry publication"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "haxe",
+      "language": "Haxe / Heaps JavaScript",
+      "format": "haxelib",
+      "source": "integrations/haxe",
+      "companions": [],
+      "identity": {
+        "name": "opengame-haxe",
+        "version": "0.1.0"
+      },
+      "install": "Install the enclosed ZIP with haxelib local; use -lib opengame. Load web/lifecycle.js before generated JavaScript.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/haxe/LICENSE",
+      "metadata": "haxelib.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "lua",
+      "language": "Lua / Wasmoon, Solar2D, L\u00d6VE hosts",
+      "format": "npm",
+      "source": "integrations/lua",
+      "companions": [],
+      "identity": {
+        "name": "opengame-lua",
+        "version": "0.1.0"
+      },
+      "install": "npm install the enclosed local tarball for JS hosts; Lua uses src/ and hosts/ via local module paths. The rockspec is source only, not an installed LuaRock.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/lua/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "additionalArtifact": {
+        "format": "rock",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "LuaRocks pack; host-specific Lua/runtime dependencies"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "zig",
+      "language": "Zig / raw Wasm imports",
+      "format": "source",
+      "source": "integrations/zig",
+      "companions": [],
+      "identity": {
+        "name": "opengame-zig",
+        "version": "0.1.0"
+      },
+      "install": "Use a local Zig dependency/module from integrations/zig. Keep opengame.mjs and lifecycle.js together; compile with a compatible Zig toolchain.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/zig/LICENSE",
+      "metadata": "build.zig.zon",
+      "additionalArtifact": {
+        "format": "compiled-wasm",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "matching Zig compiler and consumer ABI"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "swift",
+      "language": "Swift / JavaScriptKit",
+      "format": "source",
+      "source": "integrations/swift",
+      "companions": [],
+      "identity": {
+        "name": "opengame-swift",
+        "version": "0.1.0"
+      },
+      "install": "Use a SwiftPM local path dependency to integrations/swift; requires SwiftWasm/PackageToJS and JavaScriptKit. Preserve Web/lifecycle.js.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/swift/LICENSE",
+      "metadata": "Package.swift",
+      "additionalArtifact": {
+        "format": "swiftpm",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "a real source repository/version; this archive is a local path dependency"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "defold",
+      "language": "Lua / Defold native extension",
+      "format": "source",
+      "source": "integrations/defold",
+      "companions": [],
+      "identity": {
+        "name": "opengame-defold",
+        "version": "0.1.0"
+      },
+      "install": "Extract and copy opengame/, opengame-native/ into a Defold project. Requires Defold HTML5/native-extension tooling; not a remote dependency URL.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/defold/LICENSE",
+      "additionalArtifact": {
+        "format": "dependency-url",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "a real hosted source repository/version and Defold extension build"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      },
+      "metadata": "opengame-native/ext.manifest"
+    },
+    {
+      "id": "gamemaker",
+      "language": "GML / GameMaker extension resources",
+      "format": "source",
+      "source": "integrations/gamemaker",
+      "companions": [],
+      "identity": {
+        "name": "opengame-gamemaker",
+        "version": "0.1.0"
+      },
+      "install": "Import the .yy extension and script resources with GameMaker; requires licensed HTML5 export. This is a resource source bundle, not .yymps.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/gamemaker/LICENSE",
+      "additionalArtifact": {
+        "format": "yymps",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "licensed GameMaker editor resource export"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      },
+      "metadata": "extensions/OpenGame/OpenGame.yy",
+      "nameField": "packageId",
+      "versionField": "extensionVersion"
+    },
+    {
+      "id": "construct",
+      "language": "Construct 3 Addon SDK v2",
+      "format": "construct",
+      "source": "integrations/construct",
+      "companions": [],
+      "identity": {
+        "name": "opengame-construct",
+        "version": "0.1.0"
+      },
+      "install": "Install the .c3addon in Construct Addon Manager, r401+. Keep Use worker disabled.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/construct/LICENSE",
+      "metadata": "addon.json",
+      "nameField": "id",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "gdevelop",
+      "language": "GDevelop events extension",
+      "format": "source",
+      "source": "integrations/gdevelop",
+      "companions": [],
+      "identity": {
+        "name": "opengame-gdevelop",
+        "version": "0.1.0"
+      },
+      "install": "Import integrations/gdevelop/OpenGame.json as a local events extension. Requires GDevelop 5.5.222+; preserve runtime source for editing.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/gdevelop/LICENSE",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      },
+      "metadata": "OpenGame.json",
+      "nameField": "name",
+      "versionField": "version"
+    },
+    {
+      "id": "rpgmaker",
+      "language": "JavaScript / RPG Maker MV and MZ",
+      "format": "source",
+      "source": "integrations/rpgmaker",
+      "companions": [],
+      "identity": {
+        "name": "opengame-rpgmaker",
+        "version": "0.1.0"
+      },
+      "install": "Copy js/plugins/OpenGame.js to the game and enable it in Plugin Manager. Requires RPG Maker and a web export.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/rpgmaker/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "cocos",
+      "language": "TypeScript / Cocos Creator 3 extension",
+      "format": "source",
+      "source": "integrations/cocos",
+      "companions": [],
+      "identity": {
+        "name": "opengame-cocos",
+        "version": "0.1.0"
+      },
+      "install": "Copy integrations/cocos into <project>/extensions/opengame-cocos; use OpenGame > Install runtime scripts. Requires Creator >=3.8 <4.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/cocos/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "littlejs",
+      "language": "JavaScript / LittleJS adapter",
+      "format": "npm",
+      "source": "integrations/littlejs",
+      "companions": [],
+      "identity": {
+        "name": "opengame-littlejs",
+        "version": "0.1.0"
+      },
+      "install": "npm install the enclosed local tarball; requires LittleJS ^1.28 and the matching SDK supplied separately.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/littlejs/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "react",
+      "language": "JavaScript / React provider and hooks",
+      "format": "npm",
+      "source": "integrations/react",
+      "companions": [],
+      "identity": {
+        "name": "opengame-react",
+        "version": "0.1.0"
+      },
+      "install": "npm install the enclosed local tarball; requires React >=18 <20 and the matching SDK supplied separately.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/react/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "pico8",
+      "language": "Lua / PICO-8 HTML plate",
+      "format": "source",
+      "source": "integrations/pico8",
+      "companions": [],
+      "identity": {
+        "name": "opengame-pico8",
+        "version": "0.1.0"
+      },
+      "install": "Use opengame.html as the PICO-8 HTML export plate and include opengame-pico8.js. Requires licensed PICO-8.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/pico8/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "ruffle",
+      "language": "ActionScript 3 / Ruffle host",
+      "format": "source",
+      "source": "integrations/ruffle",
+      "companions": [],
+      "identity": {
+        "name": "opengame-ruffle",
+        "version": "0.1.0"
+      },
+      "install": "Use host/ with ActionScript source; compile the SWC through build.xml using Apache Flex/playerglobal. This source bundle is not a compiled SWC.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/ruffle/LICENSE",
+      "metadata": "package.json",
+      "nameField": "name",
+      "versionField": "version",
+      "additionalArtifact": {
+        "format": "swc",
+        "status": "not emitted by this private source assembly",
+        "prerequisite": "Apache Flex compc and playerglobal via build.xml"
+      },
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    },
+    {
+      "id": "renpy",
+      "language": "Python / RenPy web adapter",
+      "format": "source",
+      "source": "integrations/renpy",
+      "companions": [],
+      "identity": {
+        "name": "opengame-renpy",
+        "version": "0.1.0"
+      },
+      "install": "Copy opengame.py and opengame.rpy with their JS/lifecycle companions into the RenPy web project; requires the emscripten Python target.",
+      "validation": "pending editor/compiler installation, export and hosted service acceptance",
+      "licenseSource": "integrations/renpy/LICENSE",
+      "metadata": "manifest.json",
+      "nameField": "name",
+      "versionField": "version",
+      "starter": {
+        "kind": "source examples or recipe; no compiled editor project attested",
+        "repository": null
+      }
+    }
+  ]
+}

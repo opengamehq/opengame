@@ -109,7 +109,7 @@ const text = (value: unknown): value is string => typeof value === 'string';
 const TAG_KEY = /^[a-z][a-z0-9_]*$/, TAG_VALUE = /^[a-z0-9][a-z0-9_-]*$/;
 /** The public part of a parsed board: what a page draws. Column bounds stay out, as og-api
  * leaves them out, because they are a moderation threshold rather than something to show. */
-const publicShape = ({ key: _key, order: _order, min: _min, max: _max, runsPerPlayer: _runs, columns, ...shape }: Shape): LeaderboardShape =>
+const publicShape = ({ key: _key, order: _order, min: _min, max: _max, runsPerPlayer: _runs, fromStat: _stat, columns, ...shape }: Shape): LeaderboardShape =>
   Object.freeze({ ...shape, columns: Object.freeze(columns.map(({ min: _min, max: _max, ...column }) => Object.freeze(column))) });
 
 /** The local adapter follows the same result and validation contracts as the
@@ -411,6 +411,7 @@ export class Leaderboards {
       // og-api refuses a run posted to a career board before any write; so does the mock.
       if (board.value.submit) return fail('invalid_run', `${key} takes runs from your game server only.`);
       if (board.value.from) return fail('invalid_run', `${key} is a career board, fed by ${board.value.from}; submit runs there.`);
+      if (board.value.fromStat) return fail('invalid_run', `${key} shows the stat ${board.value.fromStat}; change that instead.`);
       // validateRunStats and validateRunTags are og-api's own checks, so a stat the board
       // does not declare is dropped and named here exactly as it is hosted.
       const stats = validateRunStats(run.stats, board.value.columns, { clampTolerance: __SDK_CONFIG__.leaderboards.clampTolerance, statsBytesMax: __SDK_CONFIG__.leaderboards.statsBytesMax });

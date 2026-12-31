@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PICO-8 game</title>
+  <style>
+    :root { color-scheme: dark; background: #111; color: #fff; font: 1rem/1.5 system-ui, sans-serif; }
+    body { margin: 0 auto; padding: 1rem; max-width: 40rem; }
+    h1 { font-size: 1.5rem; }
+    canvas { display: block; width: 100%; max-width: 512px; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+    button { font: inherit; min-height: 44px; padding: .5rem 1rem; margin: .75rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PICO-8 game</h1>
+    <p id="controls">Use arrow keys and Z / X after focusing the game. Gamepad input depends on the PICO-8 export.</p>
+    <canvas id="canvas" width="128" height="128" tabindex="0" aria-label="PICO-8 game" aria-describedby="controls">This game requires a browser with canvas support.</canvas>
+    <button id="focus" type="button">Focus game</button>
+    <p id="platform-status" role="status"></p>
+  </main>
+  <script>
+    // PICO-8's exporter reads these globals. Keep them ahead of the generated JS.
+    var pico8_gpio = Array(128).fill(0);
+    var Module = { canvas: document.getElementById('canvas') };
+    document.getElementById('focus').addEventListener('click', function () { Module.canvas.focus(); });
+    Module.canvas.addEventListener('keydown', function (event) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
+    });
+  </script>
+  <script src="./opengame-global.js"></script>
+  <script src="./opengame-pico8.js"></script>
+  <script>
+    var openGamePico8 = OpenGamePico8.attach({
+      gpio: pico8_gpio,
+      boards: ['score'],
+      onResult: function (result) {
+        document.getElementById('platform-status').textContent = result.ok ? 'Score submitted.' : 'Score not submitted: ' + (result.reason || result.error);
+      }
+    });
+  </script>
+  <script src="##js_file##"></script>
+</body>
+</html>

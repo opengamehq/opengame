@@ -1,8 +1,8 @@
 # OpenGame for Ren'Py web exports
 
 Copy `opengame.py` and `opengame.rpy` into the project's `game/` folder. Add the
-supplied `lifecycle.js`, then `opengame.js` to the **web shell** and load them after the package archive's
-`sdk/opengame-global.js`, before Ren'Py starts. Python uses the real `emscripten.run_script_string` API, with every
+supplied `lifecycle.js`, then `opengame.js` to the **web shell** and load them after
+`opengame-global.js`, before Ren'Py starts. Python uses the real `emscripten.run_script_string` API, with every
 argument JSON-escaped. There is no Python-to-network protocol.
 
 ```python
@@ -39,7 +39,8 @@ Interop reference: [Ren'Py's emscripten API](https://github.com/renpy/renpy/blob
 This is a source adapter. OpenGame has not yet compiled it or tested it in a
 browser with platform services working. No package has been published.
 
-Ship the package archive's `sdk/opengame-global.js`, with its `.LEGAL.txt` notice, and
+Build the SDK with `npm run build -w @opengamehq/sdk`, ship `packages/sdk/dist/opengame-global.js` with its
+`.LEGAL.txt` notice, and
 load it before the engine. OpenGame adds `/_og/sdk.js` only to a release whose scan
 finds threads, so an ordinary release that names that path has no SDK. There is one `OpenGame.bridge.setHandler` slot per
 page. Use one adapter/client per page, and route all game features through it;

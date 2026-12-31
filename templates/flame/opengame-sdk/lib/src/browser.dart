@@ -5,6 +5,8 @@ import 'message.dart';
 external _Bridge _connect(JSFunction handler);
 @JS('OpenGameNativeConnect')
 external JSFunction? get _connectFunction;
+@JS('OpenGame.bridge')
+external JSObject? get _sdkBridge;
 extension type _Bridge(JSObject _) implements JSObject {
   external void close();
   external int request(String op, String json);
@@ -19,9 +21,13 @@ class Bridge {
   bool _closed = false;
   late final JSFunction _callback;
 
+  /// lifecycle.js defines the connect function whether or not the SDK is on the page.
+  static bool get _available {
+    try { return _connectFunction != null && _sdkBridge != null; } catch (_) { return false; }
+  }
   Bridge(void Function(BridgeMessage) handler) {
-    if (_connectFunction == null) throw UnsupportedError(
-        'OpenGame unavailable: load /_og/sdk.js and web/lifecycle.js first.');
+    if (!_available) throw UnsupportedError(
+        'OpenGame unavailable: load opengame-global.js and web/lifecycle.js first.');
     if (_attached) throw StateError('OpenGame already has a Dart owner.');
     _callback = ((JSString kind, JSNumber id, JSString name, JSString json) {
       handler(BridgeMessage(kind.toDart, id.toDartInt, name.toDart, json.toDart));

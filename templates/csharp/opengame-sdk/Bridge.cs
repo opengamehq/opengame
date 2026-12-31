@@ -33,8 +33,9 @@ public sealed class Bridge : IDisposable
     {
         if (!OperatingSystem.IsBrowser()) throw new PlatformNotSupportedException("OpenGame is unavailable outside the browser.");
         ArgumentNullException.ThrowIfNull(handler);
-        await JSHost.ImportAsync("opengame-dotnet", moduleUrl);
-        return new Bridge(handler);
+        // The module is missing, or the SDK is not on the page: either way there is no platform here.
+        try { await JSHost.ImportAsync("opengame-dotnet", moduleUrl); return new Bridge(handler); }
+        catch (JSException error) { throw new PlatformNotSupportedException("OpenGame is unavailable: load opengame-global.js and lifecycle.js first.", error); }
     }
 
     // The returned id matches a later Kind == "result" message. Json is the core

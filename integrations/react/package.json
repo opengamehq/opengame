@@ -1,0 +1,11 @@
+{
+  "name": "@opengamehq/react",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
+  "files": ["index.js", "index.d.ts", "OpenGameProvider.js", "context.js", "hooks.js", "README.md", "LICENSE", "examples"],
+  "peerDependencies": { "react": ">=18 <20", "@opengamehq/sdk": "^0.8.0" }
+}

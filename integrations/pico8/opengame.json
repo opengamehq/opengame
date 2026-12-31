@@ -1,0 +1,7 @@
+{
+  "title": "PICO-8 GPIO example",
+  "description": "A PICO-8 source example that submits scores through the shared OpenGame SDK using GPIO.",
+  "genre": "puzzle-casual",
+  "controls": ["keyboard", "gamepad"],
+  "leaderboards": [{ "key": "score", "label": "Score", "order": "desc", "min": 0, "max": 32767 }]
+}

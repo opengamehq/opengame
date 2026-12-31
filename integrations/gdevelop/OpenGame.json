@@ -1,0 +1,1782 @@
+{
+  "name": "OpenGame",
+  "fullName": "OpenGame services",
+  "author": "OpenGame",
+  "category": "Network",
+  "extensionNamespace": "",
+  "gdevelopVersion": ">=5.5.222",
+  "helpPath": "https://github.com/opengamehq/opengame/blob/main/integrations/gdevelop/README.md",
+  "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxMiIgZmlsbD0iIzE0NjNmZiIvPjxwYXRoIGQ9Ik0yNCAxN2ExNSAxNSAwIDEgMCAwIDMwaDRWMjdIMTZ2N2g1djZhOCA4IDAgMSAxIDAtMTZoN3YtN1ptMTIgMHYzMGgxNlYyOUg0MXY3aDR2NGgtMlYyNGg5di03WiIgZmlsbD0id2hpdGUiLz48L3N2Zz4K",
+  "previewIconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxMiIgZmlsbD0iIzE0NjNmZiIvPjxwYXRoIGQ9Ik0yNCAxN2ExNSAxNSAwIDEgMCAwIDMwaDRWMjdIMTZ2N2g1djZhOCA4IDAgMSAxIDAtMTZoN3YtN1ptMTIgMHYzMGgxNlYyOUg0MXY3aDR2NGgtMlYyNGg5di03WiIgZmlsbD0id2hpdGUiLz48L3N2Zz4K",
+  "shortDescription": "Use OpenGame services in HTML5 exports.",
+  "version": "0.1.0",
+  "description": "Scene-owned OpenGame services through the injected global SDK. Initialize once per scene and consume queued results and events. HTML5 export only. See the included README for SDK loading, lifecycle and validation status.",
+  "tags": [
+    "opengame",
+    "leaderboards"
+  ],
+  "authorIds": [],
+  "dependencies": [],
+  "eventsFunctions": [
+    {
+      "name": "onFirstSceneLoaded",
+      "fullName": "",
+      "description": "Install the extension helper once.",
+      "functionType": "Action",
+      "sentence": "",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "/* Source for the onFirstSceneLoaded JavaScript event in OpenGame.json.",
+            " * The extension embeds this file; an exported game needs no extra script. */",
+            "function installOpenGameExtension(gdjs) {",
+            "  if (gdjs.__openGameServicesV1) return;",
+            "  // A paused or pushed scene keeps receiving player, pause, mute and fullscreen events it",
+            "  // is not draining, so the event queue drops its oldest entries past this size rather",
+            "  // than growing for as long as the scene sits there. DroppedEvents reports how many went.",
+            "  const EVENT_QUEUE_MAX = 1024;",
+            "  const states = new WeakMap();",
+            "  let nextRequest = 0;",
+            "  const initialResult = () => ({ id: 0, tag: \"\", operation: \"\", result: { ok: false, error: \"unavailable\" } });",
+            "  const initialEvent = () => ({ name: \"\", value: null });",
+            "  const get = scene => states.get(scene);",
+            "  function state(scene) {",
+            "    let value = get(scene);",
+            "    if (!value) {",
+            "      value = { sdk: null, disposed: false,",
+            "        pendingInits: new Set(), slots: new Map(), subscriptions: [], results: [], events: [], droppedEvents: 0, result: initialResult(), event: initialEvent(),",
+            "        paused: false, muted: false, fullscreen: false };",
+            "      states.set(scene, value);",
+            "    }",
+            "    return value;",
+            "  }",
+            "  const error = code => Object.assign(new Error(), { code });",
+            "  // Thrown errors and returned failures (rate_limited, say) both get the catalogue hint.",
+            "  // The global is the fallback for a scene that has not bound the SDK yet.",
+            "  const catalogue = s => (s.sdk ?? globalThis.OpenGame)?.errorCatalogue ?? [];",
+            "  function hinted(s, result) {",
+            "    if (!result || result.ok !== false || result.reason) return result;",
+            "    const entry = catalogue(s).find(row => row.code === result.error);",
+            "    return entry ? { ...result, reason: entry.hint } : result;",
+            "  }",
+            "  function failure(s, value) {",
+            "    const code = value && value.code;",
+            "    if (catalogue(s).some(row => row.code === code)) return hinted(s, { ok: false, error: code });",
+            "    return { ok: false, error: code === \"unavailable\" ? code : \"invalid_request\" };",
+            "  }",
+            "  function object(text) {",
+            "    const value = JSON.parse(text);",
+            "    if (!value || typeof value !== \"object\" || Array.isArray(value)) throw error(\"invalid_request\");",
+            "    return value;",
+            "  }",
+            "  // An empty meta or props field means \"none\", not a JSON document to reject.",
+            "  const optional = text => (typeof text === \"string\" && !text.trim() ? undefined : object(text));",
+            "  function event(s, name, value) {",
+            "    if (s.disposed) return;",
+            "    s.events.push({ name, value });",
+            "    if (s.events.length > EVENT_QUEUE_MAX) {",
+            "      const excess = s.events.length - EVENT_QUEUE_MAX;",
+            "      s.events.splice(0, excess);",
+            "      s.droppedEvents += excess;",
+            "    }",
+            "  }",
+            "  function bind(s) {",
+            "    if (s.sdk) return s.sdk;",
+            "    const sdk = globalThis.OpenGame;",
+            "    if (!sdk || typeof sdk.init !== \"function\") throw error(\"unavailable\");",
+            "    if (s.subscriptions.length) return sdk;",
+            "    s.subscriptions.push(sdk.player.onChange(value => event(s, \"player\", value)));",
+            "    s.subscriptions.push(sdk.onPause(value => { s.paused = value; event(s, \"pause\", value); }));",
+            "    s.subscriptions.push(sdk.audio.onHostMute(value => { s.muted = value; event(s, \"mute\", value); }));",
+            "    s.subscriptions.push(sdk.fullscreen.onChange(value => { s.fullscreen = value; event(s, \"fullscreen\", value); }));",
+            "    return sdk;",
+            "  }",
+            "  // An SDK from before saves and stats answers unavailable, as no SDK does.",
+            "  function saveSlot(s, a) {",
+            "    if (!s.sdk.saves) throw error(\"unavailable\");",
+            "    const slot = s.sdk.saves.slot(a.slot, a.version === undefined ? undefined : { version: a.version });",
+            "    if (!s.slots.has(slot)) {",
+            "      s.slots.set(slot, false);",
+            "      s.subscriptions.push(slot.onStatus(value => event(s, \"saveStatus\", value)));",
+            "    }",
+            "    return slot;",
+            "  }",
+            "  const stats = s => { if (!s.sdk.stats) throw error(\"unavailable\"); return s.sdk.stats; };",
+            "  function watchStats(s) {",
+            "    if (s.statsWatched) return;",
+            "    if (!stats(s).onChange) throw error(\"unavailable\");",
+            "    s.statsWatched = true;",
+            "    s.subscriptions.push(stats(s).onChange(value => event(s, \"statsChanged\", { stats: value })));",
+            "  }",
+            "  function execute(s, op, a) {",
+            "    const sdk = s.sdk;",
+            "    switch (op) {",
+            "      // Bound at once, so service calls made in the same frame as Initialize reach the",
+            "      // SDK, which is built to take them before init has finished. \"SDK attached\" reads",
+            "      // a separate flag that only a successful init sets.",
+            "      case \"init\": {",
+            "        const client = bind(s);",
+            "        s.sdk = client;",
+            "        const tracked = Promise.resolve(client.init(a)).then(value => {",
+            "          if (!s.disposed) s.initialized = true;",
+            "          return { ok: true, value };",
+            "        });",
+            "        // Removed as it settles, before any held ready's allSettled sees it.",
+            "        s.pendingInits.add(tracked);",
+            "        const untrack = () => { s.pendingInits.delete(tracked); };",
+            "        tracked.then(untrack, untrack);",
+            "        return tracked;",
+            "      }",
+            "      // Playable is a claim about a game that has its session, so a Mark playable made",
+            "      // while Initialize is pending waits for every pending Initialize rather than racing",
+            "      // them, and fails if none succeeded, as the Construct addon does. Without Initialize",
+            "      // there is no SDK and run() answers unavailable. The SDK's ready() starts init",
+            "      // itself, which is why the example sheet could mark playable on its first frame",
+            "      // and nothing complained (review of 23 Oct 2026).",
+            "      case \"ready\": {",
+            "        // Dispose clears the flag, so a ready queued behind a scene that has gone never fires.",
+            "        const mark = () => {",
+            "          if (!s.initialized) return { ok: false, error: \"unavailable\" };",
+            "          s.sdk.ready();",
+            "          return { ok: true, value: null };",
+            "        };",
+            "        // Each round waits for the inits pending at that moment to settle, so it never",
+            "        // re-attaches to one that has already rejected. Doing that while an earlier init",
+            "        // was still pending spun the microtask queue for ever and froze the tab (review",
+            "        // of #375, 23 Oct 2026).",
+            "        const settle = () => (s.initialized || !s.pendingInits.size ? mark()",
+            "          : Promise.allSettled([...s.pendingInits]).then(settle));",
+            "        return settle();",
+            "      }",
+            "      case \"track\": return sdk.track(a.name, a.props);",
+            "      case \"signIn\": return sdk.player.requestSignIn();",
+            "      case \"fullscreen\": return sdk.fullscreen.request();",
+            "      case \"openLink\": return sdk.openLink(a.url);",
+            "      case \"board.submit\": return sdk.leaderboard(a.key).submit(a.score, a.meta);",
+            "      case \"board.top\": return sdk.leaderboard(a.key).top({ limit: a.limit });",
+            "      case \"board.me\": return sdk.leaderboard(a.key).me();",
+            "      case \"board.around\": return sdk.leaderboard(a.key).around();",
+            "      case \"achievements.unlock\": return sdk.achievements.unlock(a.id);",
+            "      case \"achievements.list\": return sdk.achievements.list();",
+            "      case \"saves.load\": return saveSlot(s, a).load();",
+            "      case \"saves.save\": return saveSlot(s, a).save(a.data, { label: a.label });",
+            "      case \"saves.flush\": return saveSlot(s, a).flush();",
+            "      case \"saves.clear\": return saveSlot(s, a).clear();",
+            "      case \"saves.list\": if (!sdk.saves) throw error(\"unavailable\"); return sdk.saves.list();",
+            "      // Asked for: without it the page starts the game again when another save takes this one's place.",
+            "      case \"saves.watch\": {",
+            "        const slot = saveSlot(s, a);",
+            "        if (!s.slots.get(slot)) { s.slots.set(slot, true); s.subscriptions.push(slot.onReplace(save => event(s, \"saveReplaced\", { slot: a.slot, save }))); }",
+            "        return { ok: true, value: null };",
+            "      }",
+            "      case \"stats.add\": return stats(s).add(a.key, a.value);",
+            "      case \"stats.max\": return stats(s).max(a.key, a.value);",
+            "      case \"stats.min\": return stats(s).min(a.key, a.value);",
+            "      case \"stats.set\": return stats(s).set(a.key, a.value);",
+            "      case \"stats.get\": return stats(s).get();",
+            "      case \"stats.flush\": return stats(s).flush();",
+            "      case \"stats.watch\": watchStats(s); return { ok: true, value: null };",
+            "      default: throw error(\"invalid_request\");",
+            "    }",
+            "  }",
+            "  function run(scene, tag, operation, makeArgs) {",
+            "    const s = state(scene);",
+            "    const id = ++nextRequest;",
+            "    let pending;",
+            "    try {",
+            "      if (operation !== \"init\" && !s.sdk) throw error(\"unavailable\");",
+            "      // Start synchronously so fullscreen and links land inside the browser's short",
+            "      // activation window after the input; GDevelop runs this in the frame loop, not the handler.",
+            "      pending = execute(s, operation, makeArgs());",
+            "    } catch (value) { pending = failure(s, value); }",
+            "    const deliver = result => { if (!s.disposed) s.results.push({ id, tag, operation, result: hinted(s, result) }); };",
+            "    Promise.resolve(pending).then(deliver, value => deliver(failure(s, value)));",
+            "    return id;",
+            "  }",
+            "  function dispose(scene) {",
+            "    const s = get(scene);",
+            "    if (!s) return;",
+            "    s.disposed = true;",
+            "    for (const off of s.subscriptions.splice(0)) off();",
+            "    s.results.length = s.events.length = 0;",
+            "    s.sdk = null; s.initialized = false;",
+            "    s.result = initialResult();",
+            "    s.event = initialEvent();",
+            "    states.delete(scene);",
+            "  }",
+            "  function takeResult(scene, tag) {",
+            "    const s = get(scene);",
+            "    if (!s) return;",
+            "    const i = s.results.findIndex(item => !tag || item.tag === tag);",
+            "    s.result = i < 0 ? initialResult() : s.results.splice(i, 1)[0];",
+            "  }",
+            "  function takeEvent(scene, name) {",
+            "    const s = get(scene);",
+            "    if (!s) return;",
+            "    // Unfiltered reads take the head in constant time; filtered reads scan once and",
+            "    // splice once, so draining a queue of n matching events costs O(n) per frame",
+            "    // rather than the O(n^2) of rebuilding the array on every read.",
+            "    const i = !name ? (s.events.length ? 0 : -1) : s.events.findIndex(item => item.name === name);",
+            "    s.event = i < 0 ? initialEvent() : s.events.splice(i, 1)[0];",
+            "  }",
+            "  // Asking is what starts it, so an event sheet needs no action first. Only the newest is worth",
+            "  // reading: each one holds every stat.",
+            "  function takeStats(scene) {",
+            "    const s = get(scene);",
+            "    if (!s || !s.sdk) return false;",
+            "    if (s.sdk.stats?.onChange) watchStats(s);",
+            "    const last = s.events.filter(item => item.name === \"statsChanged\").pop();",
+            "    if (!last) return false;",
+            "    s.events = s.events.filter(item => item.name !== \"statsChanged\");",
+            "    s.event = last;",
+            "    return true;",
+            "  }",
+            "  gdjs.__openGameServicesV1 = { get, object, optional, run, dispose, takeResult, takeEvent, takeStats,",
+            "    initialResult, initialEvent };",
+            "}",
+            "",
+            "installOpenGameExtension(gdjs);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "private": true
+    },
+    {
+      "name": "onSceneUnloading",
+      "fullName": "",
+      "description": "Dispose scene-owned subscriptions and queued results.",
+      "functionType": "Action",
+      "sentence": "",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "gdjs.__openGameServicesV1?.dispose(runtimeScene);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "private": true
+    },
+    {
+      "name": "Initialize",
+      "fullName": "Initialize",
+      "description": "Attach the single bridge handler and initialize the SDK. A repeated call reuses it.",
+      "functionType": "Action",
+      "sentence": "Initialize (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "options",
+          "type": "string",
+          "description": "JSON object encoded as a string.",
+          "defaultValue": "\"{}\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"init\", () => (api.object(v(\"options\"))));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "Ready",
+      "fullName": "Mark playable",
+      "description": "Report that the first playable frame has been drawn. Call it after Initialize succeeds; one made while Initialize is pending waits for it.",
+      "functionType": "Action",
+      "sentence": "Mark playable (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"ready\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "Track",
+      "fullName": "Track event",
+      "description": "Record an SDK event with allowed property keys.",
+      "functionType": "Action",
+      "sentence": "Track event (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Name.",
+          "defaultValue": "\"round_end\""
+        },
+        {
+          "name": "props",
+          "type": "string",
+          "description": "JSON object encoded as a string.",
+          "defaultValue": "\"{}\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"track\", () => ({name:v(\"name\"),props:api.optional(v(\"props\"))}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "OpenLink",
+      "fullName": "Open link",
+      "description": "Request a link from a direct click or key event.",
+      "functionType": "Action",
+      "sentence": "Open link (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "description": "Url.",
+          "defaultValue": "\"https://opengame.io\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"openLink\", () => ({url:v(\"url\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "Fullscreen",
+      "fullName": "Request fullscreen",
+      "description": "Request fullscreen from a direct click or key event.",
+      "functionType": "Action",
+      "sentence": "Request fullscreen (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"fullscreen\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "SignIn",
+      "fullName": "Request sign-in",
+      "description": "Ask the host page to sign the player in.",
+      "functionType": "Action",
+      "sentence": "Request sign-in (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"signIn\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "SubmitScore",
+      "fullName": "Submit score",
+      "description": "Submit a game-reported score to a board declared in opengame.json.",
+      "functionType": "Action",
+      "sentence": "Submit score (_PARAM1_, _PARAM2_, _PARAM3_, _PARAM4_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Key.",
+          "defaultValue": "\"points\""
+        },
+        {
+          "name": "score",
+          "type": "expression",
+          "description": "Score.",
+          "defaultValue": "0"
+        },
+        {
+          "name": "meta",
+          "type": "string",
+          "description": "JSON object encoded as a string.",
+          "defaultValue": "\"{}\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"board.submit\", () => ({key:v(\"key\"),score:v(\"score\"),meta:api.optional(v(\"meta\"))}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "TopScores",
+      "fullName": "Read top scores",
+      "description": "Read scores from a declared board.",
+      "functionType": "Action",
+      "sentence": "Read top scores (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Key.",
+          "defaultValue": "\"points\""
+        },
+        {
+          "name": "limit",
+          "type": "expression",
+          "description": "Limit.",
+          "defaultValue": "10"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"board.top\", () => ({key:v(\"key\"),limit:v(\"limit\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "MyScore",
+      "fullName": "Read my score",
+      "description": "Read the current player score.",
+      "functionType": "Action",
+      "sentence": "Read my score (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Key.",
+          "defaultValue": "\"points\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"board.me\", () => ({key:v(\"key\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "AroundMe",
+      "fullName": "Read scores around me",
+      "description": "Read scores surrounding the current player.",
+      "functionType": "Action",
+      "sentence": "Read scores around me (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Key.",
+          "defaultValue": "\"points\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"board.around\", () => ({key:v(\"key\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "UnlockAchievement",
+      "fullName": "Unlock achievement",
+      "description": "Report that the player earned an achievement declared in opengame.json. The unlock is the game's claim.",
+      "functionType": "Action",
+      "sentence": "Unlock achievement (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "achievement",
+          "type": "string",
+          "description": "Achievement ID declared in opengame.json.",
+          "defaultValue": "\"first_win\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"achievements.unlock\", () => ({id:v(\"achievement\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ListAchievements",
+      "fullName": "Read achievements",
+      "description": "Read the declared achievements and which ones the current player has unlocked.",
+      "functionType": "Action",
+      "sentence": "Read achievements (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"achievements.list\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "LoadSave",
+      "fullName": "Load save",
+      "description": "Read the newest save. The value is null when there is none; its version is the one that wrote it.",
+      "functionType": "Action",
+      "sentence": "Load save (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "slot",
+          "type": "string",
+          "description": "Name of the save: lower case letters, digits, - and _.",
+          "defaultValue": "\"main\""
+        },
+        {
+          "name": "version",
+          "type": "expression",
+          "description": "Number of your own save format, from 1. Raise it when its shape changes.",
+          "defaultValue": "1"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"saves.load\", () => ({slot:v(\"slot\"), version:v(\"version\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "StoreSave",
+      "fullName": "Save",
+      "description": "Keep this state in the browser at once and on OpenGame a moment later.",
+      "functionType": "Action",
+      "sentence": "Save (_PARAM1_, _PARAM2_, _PARAM3_, _PARAM4_, _PARAM5_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "slot",
+          "type": "string",
+          "description": "Name of the save: lower case letters, digits, - and _.",
+          "defaultValue": "\"main\""
+        },
+        {
+          "name": "version",
+          "type": "expression",
+          "description": "Number of your own save format, from 1. Raise it when its shape changes.",
+          "defaultValue": "1"
+        },
+        {
+          "name": "data",
+          "type": "string",
+          "description": "The save, as JSON.",
+          "defaultValue": "\"{}\""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "Text for your own load screen. Empty for none.",
+          "defaultValue": "\"\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"saves.save\", () => ({slot:v(\"slot\"), version:v(\"version\"), data:JSON.parse(v(\"data\")), label:v(\"label\") || undefined}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "FlushSave",
+      "fullName": "Send save now",
+      "description": "Send the newest save and wait for OpenGame to have it.",
+      "functionType": "Action",
+      "sentence": "Send save now (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "slot",
+          "type": "string",
+          "description": "Name of the save: lower case letters, digits, - and _.",
+          "defaultValue": "\"main\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"saves.flush\", () => ({slot:v(\"slot\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ClearSave",
+      "fullName": "Clear save",
+      "description": "Empty the slot, as a player deleting their save does.",
+      "functionType": "Action",
+      "sentence": "Clear save (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "slot",
+          "type": "string",
+          "description": "Name of the save: lower case letters, digits, - and _.",
+          "defaultValue": "\"main\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"saves.clear\", () => ({slot:v(\"slot\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ListSaves",
+      "fullName": "List saves",
+      "description": "Read every slot that holds a save.",
+      "functionType": "Action",
+      "sentence": "List saves (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"saves.list\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "WatchSave",
+      "fullName": "Watch save",
+      "description": "Get the saveReplaced event for this slot when another save takes its place. Without it the page starts the game again instead.",
+      "functionType": "Action",
+      "sentence": "Watch save (_PARAM1_, _PARAM2_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "slot",
+          "type": "string",
+          "description": "Name of the save: lower case letters, digits, - and _.",
+          "defaultValue": "\"main\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"saves.watch\", () => ({slot:v(\"slot\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "AddStat",
+      "fullName": "Add to stat",
+      "description": "Add to a stat declared with op add.",
+      "functionType": "Action",
+      "sentence": "Add to stat (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Stat key declared in opengame.json.",
+          "defaultValue": "\"xp\""
+        },
+        {
+          "name": "value",
+          "type": "expression",
+          "description": "Finite number.",
+          "defaultValue": "1"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"stats.add\", () => ({key:v(\"key\"), value:v(\"value\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "MaxStat",
+      "fullName": "Raise stat to",
+      "description": "Keep the higher value of a stat declared with op max.",
+      "functionType": "Action",
+      "sentence": "Raise stat to (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Stat key declared in opengame.json.",
+          "defaultValue": "\"xp\""
+        },
+        {
+          "name": "value",
+          "type": "expression",
+          "description": "Finite number.",
+          "defaultValue": "1"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"stats.max\", () => ({key:v(\"key\"), value:v(\"value\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "MinStat",
+      "fullName": "Lower stat to",
+      "description": "Keep the lower value of a stat declared with op min.",
+      "functionType": "Action",
+      "sentence": "Lower stat to (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Stat key declared in opengame.json.",
+          "defaultValue": "\"xp\""
+        },
+        {
+          "name": "value",
+          "type": "expression",
+          "description": "Finite number.",
+          "defaultValue": "1"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"stats.min\", () => ({key:v(\"key\"), value:v(\"value\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "SetStat",
+      "fullName": "Set stat",
+      "description": "Replace the value of a stat declared with op set.",
+      "functionType": "Action",
+      "sentence": "Set stat (_PARAM1_, _PARAM2_, _PARAM3_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Stat key declared in opengame.json.",
+          "defaultValue": "\"xp\""
+        },
+        {
+          "name": "value",
+          "type": "expression",
+          "description": "Finite number.",
+          "defaultValue": "1"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"stats.set\", () => ({key:v(\"key\"), value:v(\"value\")}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ReadStats",
+      "fullName": "Read stats",
+      "description": "Read the player's stats.",
+      "functionType": "Action",
+      "sentence": "Read stats (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"stats.get\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "WatchStats",
+      "fullName": "Watch stats",
+      "description": "Get a statsChanged event when the player's stats have been read, and again whenever one changes. The Stats changed condition does this by itself.",
+      "functionType": "Action",
+      "sentence": "Watch stats (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "string",
+          "description": "Correlation tag returned by On result. Use distinct tags for overlapping operations.",
+          "defaultValue": "\"request\""
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const v = name => eventsFunctionContext.getArgument(name);",
+            "api.run(runtimeScene, v(\"tag\"), \"stats.watch\", () => ({}));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "Dispose",
+      "fullName": "Dispose",
+      "description": "Discard pending results and detach this scene's subscriptions.",
+      "functionType": "Action",
+      "sentence": "Dispose",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "gdjs.__openGameServicesV1.dispose(runtimeScene);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ResultAvailable",
+      "fullName": "Result available",
+      "description": "Check the queue without consuming it. Empty tag matches any result.",
+      "functionType": "Condition",
+      "sentence": "Result available (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "Tag",
+          "type": "string",
+          "description": "Tag"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "const tag = eventsFunctionContext.getArgument(\"Tag\");",
+            "eventsFunctionContext.returnValue = !!s?.results.some(item => !tag || item.tag === tag);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ReadResult",
+      "fullName": "Read next result",
+      "description": "Consume one queued result. Empty tag matches any result.",
+      "functionType": "Action",
+      "sentence": "Read next result (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "Tag",
+          "type": "string",
+          "description": "Tag"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "gdjs.__openGameServicesV1.takeResult(runtimeScene, eventsFunctionContext.getArgument(\"Tag\"));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "EventAvailable",
+      "fullName": "Event available",
+      "description": "Check the queue without consuming it. Empty name matches any event.",
+      "functionType": "Condition",
+      "sentence": "Event available (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "Name",
+          "type": "string",
+          "description": "Name"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "const name = eventsFunctionContext.getArgument(\"Name\");",
+            "eventsFunctionContext.returnValue = !!s?.events.some(item => !name || item.name === name);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "StatsChanged",
+      "fullName": "Stats changed",
+      "description": "True when the player's stats have been read, and again whenever one changes: here, on another device or because your server changed it. EventJSON then holds them under stats. Use it once in a scene, because it consumes the event.",
+      "functionType": "Condition",
+      "sentence": "Stats changed",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "eventsFunctionContext.returnValue = !!gdjs.__openGameServicesV1?.takeStats(runtimeScene);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ReadEvent",
+      "fullName": "Read next event",
+      "description": "Consume one queued event. Empty name matches any event.",
+      "functionType": "Action",
+      "sentence": "Read next event (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "Name",
+          "type": "string",
+          "description": "Name"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "gdjs.__openGameServicesV1.takeEvent(runtimeScene, eventsFunctionContext.getArgument(\"Name\"));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "ResultOK",
+      "fullName": "Result succeeded",
+      "description": "Result succeeded.",
+      "functionType": "Condition",
+      "sentence": "Result succeeded",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.result.result.ok === true;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "IsAvailable",
+      "fullName": "SDK attached",
+      "description": "SDK attached.",
+      "functionType": "Condition",
+      "sentence": "SDK attached",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = !!s?.sdk && !!s?.initialized;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "IsPaused",
+      "fullName": "Host paused",
+      "description": "Host paused.",
+      "functionType": "Condition",
+      "sentence": "Host paused",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = !!s?.paused;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "IsMuted",
+      "fullName": "Host muted",
+      "description": "Host muted.",
+      "functionType": "Condition",
+      "sentence": "Host muted",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = !!s?.muted;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "IsFullscreen",
+      "fullName": "Fullscreen active",
+      "description": "Fullscreen active.",
+      "functionType": "Condition",
+      "sentence": "Fullscreen active",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = !!s?.fullscreen;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "HasCapability",
+      "fullName": "Has capability",
+      "description": "Check the SDK capability before using a service.",
+      "functionType": "Condition",
+      "sentence": "Has capability (_PARAM1_)",
+      "parameters": [
+        {
+          "name": "Name",
+          "type": "string",
+          "description": "Name"
+        }
+      ],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = !!s?.sdk?.capabilities.includes(eventsFunctionContext.getArgument(\"Name\"));"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ]
+    },
+    {
+      "name": "EnvironmentJSON",
+      "fullName": "EnvironmentJSON",
+      "description": "Read EnvironmentJSON.",
+      "functionType": "StringExpression",
+      "sentence": "EnvironmentJSON",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = JSON.stringify(s?.sdk?.env ?? {});"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "PlayerJSON",
+      "fullName": "PlayerJSON",
+      "description": "Read PlayerJSON.",
+      "functionType": "StringExpression",
+      "sentence": "PlayerJSON",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.sdk ? JSON.stringify({id:s.sdk.player.id,handle:s.sdk.player.handle,ogNumber:s.sdk.player.ogNumber,signedIn:s.sdk.player.signedIn,avatar:s.sdk.player.avatar}) : \"{}\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "ResultId",
+      "fullName": "ResultId",
+      "description": "Read ResultId.",
+      "functionType": "Expression",
+      "sentence": "ResultId",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.result.id ?? 0;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "expression"
+      }
+    },
+    {
+      "name": "DroppedEvents",
+      "fullName": "DroppedEvents",
+      "description": "Read how many of the oldest queued events were dropped because the event queue was full.",
+      "functionType": "Expression",
+      "sentence": "DroppedEvents",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.droppedEvents ?? 0;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "expression"
+      }
+    },
+    {
+      "name": "ResultTag",
+      "fullName": "ResultTag",
+      "description": "Read ResultTag.",
+      "functionType": "StringExpression",
+      "sentence": "ResultTag",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.result.tag ?? \"\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "ResultOperation",
+      "fullName": "ResultOperation",
+      "description": "Read ResultOperation.",
+      "functionType": "StringExpression",
+      "sentence": "ResultOperation",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.result.operation ?? \"\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "ResultJSON",
+      "fullName": "ResultJSON",
+      "description": "Read ResultJSON.",
+      "functionType": "StringExpression",
+      "sentence": "ResultJSON",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = JSON.stringify(s?.result.result ?? {ok:false,error:\"unavailable\"});"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "ValueJSON",
+      "fullName": "ValueJSON",
+      "description": "Read ValueJSON.",
+      "functionType": "StringExpression",
+      "sentence": "ValueJSON",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = JSON.stringify(s?.result.result.value ?? null);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "ErrorCode",
+      "fullName": "ErrorCode",
+      "description": "Read ErrorCode.",
+      "functionType": "StringExpression",
+      "sentence": "ErrorCode",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.result.result.ok ? \"\" : (s?.result.result.error ?? \"unavailable\");"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "ErrorReason",
+      "fullName": "ErrorReason",
+      "description": "Read ErrorReason.",
+      "functionType": "StringExpression",
+      "sentence": "ErrorReason",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.result.result.ok ? \"\" : (s?.result.result.reason ?? s?.result.result.error ?? \"unavailable\");"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "EventName",
+      "fullName": "EventName",
+      "description": "Read EventName.",
+      "functionType": "StringExpression",
+      "sentence": "EventName",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.event.name ?? \"\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "EventJSON",
+      "fullName": "EventJSON",
+      "description": "Read EventJSON.",
+      "functionType": "StringExpression",
+      "sentence": "EventJSON",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = JSON.stringify(s?.event.value ?? null);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "PendingResultCount",
+      "fullName": "PendingResultCount",
+      "description": "Read PendingResultCount.",
+      "functionType": "Expression",
+      "sentence": "PendingResultCount",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.results.length ?? 0;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "expression"
+      }
+    },
+    {
+      "name": "PendingEventCount",
+      "fullName": "PendingEventCount",
+      "description": "Read PendingEventCount.",
+      "functionType": "Expression",
+      "sentence": "PendingEventCount",
+      "parameters": [],
+      "objectGroups": [],
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const api = gdjs.__openGameServicesV1;",
+            "const s = api?.get(runtimeScene);",
+            "eventsFunctionContext.returnValue = s?.events.length ?? 0;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "expression"
+      }
+    }
+  ],
+  "eventsBasedBehaviors": [],
+  "eventsBasedObjects": []
+}

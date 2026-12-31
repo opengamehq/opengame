@@ -8,7 +8,8 @@
   globalThis.OpenGameRenpyHost = {
     available: () => typeof window !== 'undefined' && !!globalThis.OpenGame?.bridge && !!globalThis.OpenGameNativeConnect,
     attach() {
-      if (binding) throw new Error('OpenGame already has a RenPy owner');
+      // Ren'Py starts its script again without a word to the page, so whoever was here has gone.
+      if (binding) this.close();
       binding = globalThis.OpenGameNativeConnect((kind, id, name, json) => queue.push({ kind, id, name, json }));
     },
     request: (op, json) => client().request(op, json),

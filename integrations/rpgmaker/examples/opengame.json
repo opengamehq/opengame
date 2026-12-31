@@ -1,0 +1,7 @@
+{
+  "title": "OpenGame RPG Maker example",
+  "description": "An RPG Maker web export using the OpenGame services plugin.",
+  "genre": "puzzle-casual",
+  "controls": ["keyboard", "mouse"],
+  "leaderboards": [{ "key": "score", "order": "desc" }]
+}

@@ -1,0 +1,553 @@
+{
+  "opengame": {
+    "conditions": [
+      {
+        "id": "on-result",
+        "scriptName": "OnResult",
+        "isTrigger": true,
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "on-any-result",
+        "scriptName": "OnAnyResult",
+        "isTrigger": true
+      },
+      {
+        "id": "on-event",
+        "scriptName": "OnEvent",
+        "isTrigger": true,
+        "params": [
+          {
+            "id": "name",
+            "type": "string",
+            "initialValue": "\"pause\""
+          }
+        ]
+      },
+      {
+        "id": "on-any-event",
+        "scriptName": "OnAnyEvent",
+        "isTrigger": true
+      },
+      {
+        "id": "on-stats-changed",
+        "scriptName": "OnStatsChanged",
+        "isTrigger": true
+      },
+      {
+        "id": "result-ok",
+        "scriptName": "ResultOK"
+      },
+      {
+        "id": "is-available",
+        "scriptName": "IsAvailable"
+      },
+      {
+        "id": "has-capability",
+        "scriptName": "HasCapability",
+        "params": [
+          {
+            "id": "name",
+            "type": "string",
+            "initialValue": "\"leaderboards\""
+          }
+        ]
+      },
+      {
+        "id": "is-paused",
+        "scriptName": "IsPaused"
+      },
+      {
+        "id": "is-muted",
+        "scriptName": "IsMuted"
+      },
+      {
+        "id": "is-fullscreen",
+        "scriptName": "IsFullscreen"
+      }
+    ],
+    "actions": [
+      {
+        "id": "initialize",
+        "scriptName": "Initialize",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "options",
+            "type": "string",
+            "initialValue": "\"{}\""
+          }
+        ]
+      },
+      {
+        "id": "ready",
+        "scriptName": "Ready",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "track",
+        "scriptName": "Track",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "initialValue": "\"round_end\""
+          },
+          {
+            "id": "props",
+            "type": "string",
+            "initialValue": "\"{}\""
+          }
+        ]
+      },
+      {
+        "id": "open-link",
+        "scriptName": "OpenLink",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "url",
+            "type": "string",
+            "initialValue": "\"https://opengame.io\""
+          }
+        ]
+      },
+      {
+        "id": "fullscreen",
+        "scriptName": "Fullscreen",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "sign-in",
+        "scriptName": "SignIn",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "submit-score",
+        "scriptName": "SubmitScore",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"points\""
+          },
+          {
+            "id": "score",
+            "type": "number",
+            "initialValue": "0"
+          },
+          {
+            "id": "meta",
+            "type": "string",
+            "initialValue": "\"{}\""
+          }
+        ]
+      },
+      {
+        "id": "top-scores",
+        "scriptName": "TopScores",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"points\""
+          },
+          {
+            "id": "limit",
+            "type": "number",
+            "initialValue": "10"
+          }
+        ]
+      },
+      {
+        "id": "my-score",
+        "scriptName": "MyScore",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"points\""
+          }
+        ]
+      },
+      {
+        "id": "around-me",
+        "scriptName": "AroundMe",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"points\""
+          }
+        ]
+      },
+      {
+        "id": "unlock-achievement",
+        "scriptName": "UnlockAchievement",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "achievement",
+            "type": "string",
+            "initialValue": "\"first_win\""
+          }
+        ]
+      },
+      {
+        "id": "list-achievements",
+        "scriptName": "ListAchievements",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "load-save",
+        "scriptName": "LoadSave",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "slot",
+            "type": "string",
+            "initialValue": "\"main\""
+          },
+          {
+            "id": "version",
+            "type": "number",
+            "initialValue": "1"
+          }
+        ]
+      },
+      {
+        "id": "store-save",
+        "scriptName": "StoreSave",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "slot",
+            "type": "string",
+            "initialValue": "\"main\""
+          },
+          {
+            "id": "version",
+            "type": "number",
+            "initialValue": "1"
+          },
+          {
+            "id": "data",
+            "type": "string",
+            "initialValue": "\"{}\""
+          },
+          {
+            "id": "label",
+            "type": "string",
+            "initialValue": "\"\""
+          }
+        ]
+      },
+      {
+        "id": "flush-save",
+        "scriptName": "FlushSave",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "slot",
+            "type": "string",
+            "initialValue": "\"main\""
+          }
+        ]
+      },
+      {
+        "id": "clear-save",
+        "scriptName": "ClearSave",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "slot",
+            "type": "string",
+            "initialValue": "\"main\""
+          }
+        ]
+      },
+      {
+        "id": "list-saves",
+        "scriptName": "ListSaves",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "watch-save",
+        "scriptName": "WatchSave",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "slot",
+            "type": "string",
+            "initialValue": "\"main\""
+          }
+        ]
+      },
+      {
+        "id": "add-stat",
+        "scriptName": "AddStat",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"xp\""
+          },
+          {
+            "id": "value",
+            "type": "number",
+            "initialValue": "1"
+          }
+        ]
+      },
+      {
+        "id": "max-stat",
+        "scriptName": "MaxStat",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"xp\""
+          },
+          {
+            "id": "value",
+            "type": "number",
+            "initialValue": "1"
+          }
+        ]
+      },
+      {
+        "id": "min-stat",
+        "scriptName": "MinStat",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"xp\""
+          },
+          {
+            "id": "value",
+            "type": "number",
+            "initialValue": "1"
+          }
+        ]
+      },
+      {
+        "id": "set-stat",
+        "scriptName": "SetStat",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "initialValue": "\"xp\""
+          },
+          {
+            "id": "value",
+            "type": "number",
+            "initialValue": "1"
+          }
+        ]
+      },
+      {
+        "id": "read-stats",
+        "scriptName": "ReadStats",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "watch-stats",
+        "scriptName": "WatchStats",
+        "params": [
+          {
+            "id": "tag",
+            "type": "string",
+            "initialValue": "\"request\""
+          }
+        ]
+      },
+      {
+        "id": "dispose",
+        "scriptName": "Dispose"
+      }
+    ],
+    "expressions": [
+      {
+        "id": "environment-json",
+        "expressionName": "EnvironmentJSON",
+        "returnType": "string"
+      },
+      {
+        "id": "player-json",
+        "expressionName": "PlayerJSON",
+        "returnType": "string"
+      },
+      {
+        "id": "last-request-id",
+        "expressionName": "LastRequestId",
+        "returnType": "number"
+      },
+      {
+        "id": "result-id",
+        "expressionName": "ResultId",
+        "returnType": "number"
+      },
+      {
+        "id": "result-tag",
+        "expressionName": "ResultTag",
+        "returnType": "string"
+      },
+      {
+        "id": "result-operation",
+        "expressionName": "ResultOperation",
+        "returnType": "string"
+      },
+      {
+        "id": "result-json",
+        "expressionName": "ResultJSON",
+        "returnType": "string"
+      },
+      {
+        "id": "value-json",
+        "expressionName": "ValueJSON",
+        "returnType": "string"
+      },
+      {
+        "id": "error-code",
+        "expressionName": "ErrorCode",
+        "returnType": "string"
+      },
+      {
+        "id": "error-reason",
+        "expressionName": "ErrorReason",
+        "returnType": "string"
+      },
+      {
+        "id": "event-name",
+        "expressionName": "EventName",
+        "returnType": "string"
+      },
+      {
+        "id": "event-json",
+        "expressionName": "EventJSON",
+        "returnType": "string"
+      }
+    ]
+  }
+}

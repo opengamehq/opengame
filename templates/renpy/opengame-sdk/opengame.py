@@ -28,9 +28,15 @@ class Bridge:
             raise RuntimeError("OpenGame bridge is closed")
         # Every argument is a JSON literal, including user strings. No executable
         # game text is interpolated into this eval-based host API.
-        expression = "JSON.stringify(globalThis.OpenGameRenpyHost[%s](%s) ?? null)" % (
+        # An error in the page is caught there and raised here: one that left an eval
+        # would go past Python's own `except` and stop the engine.
+        expression = ("(function(){try{return JSON.stringify({v:globalThis.OpenGameRenpyHost[%s](%s) ?? null})}"
+                      "catch(e){return JSON.stringify({e:String(e && e.message || e)})}})()") % (
             json.dumps(method), ",".join(json.dumps(arg, allow_nan=False) for arg in args))
-        return json.loads(emscripten.run_script_string(expression))
+        reply = json.loads(emscripten.run_script_string(expression))
+        if "e" in reply:
+            raise RuntimeError(reply["e"])
+        return reply["v"]
 
     def request(self, operation, args_json="{}"):
         return self._call("request", operation, args_json)

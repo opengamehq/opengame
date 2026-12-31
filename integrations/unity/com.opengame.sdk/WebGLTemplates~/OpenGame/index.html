@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171717}canvas{display:block;width:100%;height:100%;outline:none}#status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center;color:white;font:16px system-ui;pointer-events:none}#status[hidden]{display:none}</style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="0" aria-label="{{{ PRODUCT_NAME }}}"></canvas>
+  <div id="status" role="status">Loading…</div>
+  <script src="opengame-bridge.js"></script>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    // No Fullscreen button: the OpenGame page has its own, and a DOM button kept keyboard
+    // focus after a click, so every Space press asked for fullscreen again (Cinderhold,
+    // 24 Oct 2026). Call OG.RequestFullscreen from the game if it wants one.
+    var statusElement = document.getElementById('status');
+    var canvas = document.getElementById('unity-canvas');
+    var failed = false;
+    // Unity reports errors with alert(), and the game frame is sandboxed without
+    // allow-modals, so a crash showed nothing at all. The status line is hidden after
+    // load rather than removed, so an error during play still has somewhere to go.
+    // Unity sends every uncaught page error here, fatal or not, so once the game is running
+    // the line says what happened without claiming it stopped, and goes after ten seconds.
+    var loaded = false, hideTimer = 0;
+    // The first line, and the second when it is advice rather than a stack frame: the
+    // WebGL 2 refusal ends "Upgrade to Safari 15 or later." on its own line.
+    function reasonText(value) {
+      var lines = String(value && value.message || value || '').split('\n');
+      var kept = lines[1] && !/^\s*at\s|@|:\d+/.test(lines[1]) ? lines[0] + ' ' + lines[1] : lines[0];
+      return kept.slice(0, 240);
+    }
+    function fail(message) {
+      var text = reasonText(message);
+      statusElement.hidden = false;
+      clearTimeout(hideTimer);
+      if (loaded) {
+        statusElement.textContent = 'Something went wrong' + (text ? ': ' + text : '.');
+        hideTimer = setTimeout(function () { statusElement.hidden = true; }, 10000);
+        return;
+      }
+      failed = true;
+      statusElement.textContent = 'The game could not load' + (text ? ': ' + text : '. Reload to try again.');
+    }
+    var config = {
+      dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+      frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+      codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+#if MEMORY_FILENAME
+      memoryUrl: 'Build/{{{ MEMORY_FILENAME }}}',
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: 'Build/{{{ SYMBOLS_FILENAME }}}',
+#endif
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      // Load-time problems. Warnings stay in the console.
+      showBanner: function (message, type) { if (type === 'error') fail(message); },
+      // Errors while the game runs. The loader copies this onto the Module, and a true
+      // return is what stops it calling alert().
+      errorHandler: function (message) { fail(message); return true; }
+    };
+    createUnityInstance(canvas, config, function (progress) {
+      if (!failed && !loaded) statusElement.textContent = 'Loading ' + Math.round(progress * 100) + '%';
+    }).then(function () {
+      loaded = true;
+      if (!failed) statusElement.hidden = true;
+      // Keys do nothing until the canvas has focus. A browser may still want one click
+      // first inside a cross-origin frame; this saves it where it does not.
+      canvas.focus();
+      // Ready belongs to the game's first playable scene, not the wasm loader.
+    }).catch(function (reason) {
+      // Most load errors arrive here rather than in showBanner: while it starts, the
+      // loader rejects with the reason, including "Your browser does not support
+      // WebAssembly" and the WebGL 2 message, which reloading will not fix. Unity routes
+      // any page error during startup here too, and keeps doing so for the session if the
+      // game then starts anyway; that is the loader's, and this line is the honest answer.
+      if (failed) return;
+      fail(reason);
+    });
+  </script>
+</body>
+</html>

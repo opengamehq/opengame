@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.34
+
+Progress is kept with cloud saves and stats, with `stats` declared in `opengame.json`; until they are open for a game, saves stay in the browser. (29 Dec 2026)
+
 ## 1.1.33
 
 The CLI enters a jam or fest: `--jam` with `--theme-ok`, `--category` and `--subcategory` on `opengame publish` and `opengame deploy --publish`, and `opengame jam enter` for a game that is already live, once the creator has agreed. (28 Dec 2026)

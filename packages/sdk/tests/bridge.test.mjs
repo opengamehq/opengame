@@ -25,7 +25,15 @@ function fixture() {
       list: async (...args) => { calls.push(['achievements.list', ...args]); return ok([]); },
     },
   };
-  const bridge = createBridge(client);
+  const slots = new Map();
+  const saving = { saves: { list: async () => ok([]), slot(name, options) {
+    calls.push(['slot', name, options]);
+    if (!slots.has(name)) slots.set(name, { name, load: async () => ok(f.stored), save: (...args) => { calls.push(['save', name, ...args]); return ok(); }, flush: async () => ok(), clear: () => { calls.push(['clear', name]); return ok(); },
+      onStatus: fn => { callbacks.status = fn; fn({ state: 'saved', slot: name }); }, onReplace: fn => { callbacks.replace = fn; } });
+    return slots.get(name);
+  } }, stats: Object.fromEntries(['add', 'max', 'min', 'set', 'get', 'flush'].map(op => [op, (...args) => { calls.push([`stats.${op}`, ...args]); return ok(null); }])) };
+  const f = { stored: null };
+  const bridge = createBridge(client, saving);
   bridge.setHandler((kind, id, name, json, bytes) => events.push({ kind, id, name, value: JSON.parse(json), bytes }));
   const request = async (op, args = {}) => {
     const id = bridge.request(op, JSON.stringify(args));
@@ -34,7 +42,7 @@ function fixture() {
     const result = events.find(event => event.kind === 'result' && event.id === id);
     assert.ok(result, `result for ${op}`); return result;
   };
-  return { client, calls, events, callbacks, bridge, request };
+  return Object.assign(f, { client, calls, events, callbacks, bridge, request });
 }
 
 
@@ -79,4 +87,54 @@ test('a thrown code the SDK does not catalogue reaches a native game as invalid_
   const known = (await f.request('track', { name: 'level_up' })).value;
   assert.equal(known.error, 'disposed');
   assert.match(known.reason, /dispose/);
+});
+
+test('a native game saves JSON or bytes, reads back which version wrote it, and hears of each slot it uses', async () => {
+  const f = fixture();
+  await f.request('saves.save', { slot: 'main', version: 3, data: { level: 2 }, label: 'World 2' });
+  assert.deepEqual(f.calls.slice(-2), [['slot', 'main', { version: 3 }], ['save', 'main', { level: 2 }, { label: 'World 2' }]]);
+  await f.request('saves.save', { slot: 'main', base64: 'AP8K' });
+  assert.deepEqual([...f.calls.at(-1)[2]], [0, 255, 10]);
+  assert.deepEqual((await f.request('saves.load', { slot: 'main' })).value, { ok: true, value: null });
+  f.stored = { data: { level: 2 }, label: null, savedAt: 'then', from: 'cloud', version: 2 };
+  assert.deepEqual((await f.request('saves.load', { slot: 'main' })).value.value, f.stored);
+  f.stored = { ...f.stored, data: new Uint8Array([0, 255, 10]) };
+  assert.deepEqual((await f.request('saves.load', { slot: 'main' })).value.value, { label: null, savedAt: 'then', from: 'cloud', version: 2, base64: 'AP8K' });
+  const heard = f.events.filter(event => event.name === 'saveStatus');
+  assert.deepEqual(heard.map(event => event.value), [{ state: 'saved', slot: 'main' }], 'one subscription for the slot, however often it is used');
+  await f.request('saves.clear', { slot: 'main' }); assert.deepEqual(f.calls.at(-1), ['clear', 'main']);
+  assert.deepEqual((await f.request('saves.list')).value, { ok: true, value: [] });
+});
+
+test('a native game is given a replaced save only once it has said it is listening', async () => {
+  const f = fixture();
+  await f.request('saves.load', { slot: 'main' }); assert.equal(f.callbacks.replace, undefined, 'so the frame is started again instead');
+  await f.request('saves.watch', { slot: 'main' }); await f.request('saves.watch', { slot: 'main' });
+  f.callbacks.replace({ data: new Uint8Array([7]), label: null, savedAt: 'then', from: 'cloud', version: 1 }); f.callbacks.replace(null);
+  assert.deepEqual(f.events.filter(event => event.name === 'saveReplaced').map(event => event.value),
+    [{ slot: 'main', save: { label: null, savedAt: 'then', from: 'cloud', version: 1, base64: 'Bw==' } }, { slot: 'main', save: null }]);
+});
+
+test('a native stat reaches the call for its op, and what is not a number or a slot never reaches either', async () => {
+  const f = fixture();
+  for (const op of ['add', 'max', 'min', 'set']) { await f.request(`stats.${op}`, { key: 'xp', value: 3 }); assert.deepEqual(f.calls.at(-1), [`stats.${op}`, 'xp', 3]); }
+  const before = f.calls.length;
+  for (const [op, args] of [['stats.add', { key: 'xp', value: '3' }], ['stats.add', { value: 3 }], ['saves.load', {}], ['saves.save', { slot: 'main', base64: 7 }], ['saves.save', { slot: 'main', base64: '!!' }]])
+    assert.deepEqual((await f.request(op, args)).value, { ok: false, error: 'invalid_request' }, op);
+  assert.equal(f.calls.slice(before).some(([name]) => name === 'save' || name.startsWith('stats')), false);
+  // A save may be longer than any other call's arguments, and only a save.
+  const long = 'x'.repeat(limits.platform.manifest.bytesMax);
+  assert.equal((await f.request('saves.save', { slot: 'main', data: long })).value.ok, true);
+  assert.equal((await f.request('track', { name: 'jump', props: { long } })).value.error, 'invalid_request');
+});
+
+test('through the whole injected SDK, a native game loads what it saved', async () => {
+  const { Browser, Server, open } = await import('./saves-world.mjs'), server = new Server(), page = await open(server, new Browser()), results = new Map(), states = [];
+  page.global.bridge.setHandler((kind, id, name, json) => { if (kind === 'result') results.get(id)?.(JSON.parse(json)); else if (name === 'saveStatus') states.push(JSON.parse(json).state); });
+  const call = (op, args = {}) => new Promise(resolve => { const id = page.global.bridge.request(op, JSON.stringify(args)); results.set(id, resolve); });
+  assert.deepEqual(await call('saves.load', { slot: 'main' }), { ok: true, value: null });
+  assert.equal((await call('saves.save', { slot: 'main', base64: 'AP8K', label: 'one' })).ok, true); assert.equal((await call('saves.flush', { slot: 'main' })).ok, true);
+  assert.deepEqual([...server.headOf('guest-1')], [0, 255, 10]);
+  const { value } = await call('saves.load', { slot: 'main' }); assert.deepEqual([value.base64, value.label, value.data], ['AP8K', 'one', undefined]);
+  assert.equal(states.at(-1), 'saved');
 });

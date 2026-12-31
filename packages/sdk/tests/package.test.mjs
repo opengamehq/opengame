@@ -23,6 +23,17 @@ import { bridge, type BridgeOperation, type OpenGameBridge } from '@opengamehq/s
 import { og as adapterOg } from '@opengamehq/sdk/og-platform';
 import { readAvatar, watchAvatar, type Avatar } from '@opengamehq/sdk/avatar';
 import { verifyPlayerProof, type ProofResult } from '@opengamehq/sdk/verify';
+import { saves, stats, type LoadedSave, type SaveInfo, type SaveSlot, type SaveStatus, type StatValues } from '@opengamehq/sdk/saves';
+type Progress = { level: number; coins: number };
+const slot: SaveSlot<Progress> = saves.slot('main', { version: 2, upgrade: (data, from): Progress => ({ level: data.level, coins: from }), merge: (mine, theirs) => ({ ...theirs, coins: Math.max(mine.coins, theirs.coins) }) });
+const kept = await slot.load();
+if (kept.ok) { const save: LoadedSave<Progress> | null = kept.value; console.log(save?.data.coins.toFixed(), save?.from === 'cloud'); }
+const saved: boolean = slot.save({ level: 1, coins: 2 }, { label: 'World 1' }).ok; slot.save(new Uint8Array(4)); slot.save(new ArrayBuffer(4));
+// @ts-expect-error A slot that says what it keeps does not take something else.
+slot.save({ level: 'one' });
+const off: () => void = slot.onReplace(save => console.log(save?.data.level, saved)); off(); slot.onStatus((status: SaveStatus) => console.log(status.state, status.reason));
+const every = await saves.list(); if (every.ok) every.value.forEach((info: SaveInfo) => console.log(info.slot, info.bytes));
+stats.add('xp', 120); stats.max('best_wave', 14); const mineNow = await stats.get(); if (mineNow.ok) { const values: StatValues = mineNow.value; console.log(values.xp); }
 const proof = await og.player.proof({ nonce: crypto.randomUUID() });
 if (proof.ok) { const proven: ProofResult = await verifyPlayerProof(proof.value.token, { game: 'abc123', nonce: null }); if (proven.ok) console.log(proven.player.idStrength); else console.log(proven.reason); }
 const drawn: Avatar | null = readAvatar(og.player.avatar);
@@ -34,7 +45,7 @@ const achievements: AchievementResult<Achievement[]> = await sameApi.achievement
 const unlock: AchievementResult<AchievementUnlock> = await og.achievements.unlock('first_win');
 console.log(achievements, unlock);
 const native: OpenGameBridge = bridge;
-const operation: BridgeOperation = 'board.top';
+const operation: BridgeOperation = 'board.top'; const saving: BridgeOperation = 'saves.load'; console.log(saving);
 native.setHandler((kind, id, name, json) => { console.log(kind, id, name, JSON.parse(json)); });
 native.request(operation, '{}');
 const board: Leaderboard = og.leaderboard('points');

@@ -1,0 +1,65 @@
+local og = require "opengame.opengame"
+
+local function report(result)
+    if not result.ok then print(result.reason or result.error) end
+end
+
+local function supports(self, capability)
+    local environment = og.env()
+    for _, available in ipairs(environment and environment.capabilities or {}) do
+        if available == capability then return true end
+    end
+    return false
+end
+
+function init(self)
+    self.paused = false
+    self.host_muted = false
+    self.platform_ready = false
+    self.owns_opengame = false
+    self.frames = 0
+    local connected, err = og.connect(function(name, value)
+        if name == "pause" then self.paused = value end
+        if name == "mute" then
+            self.host_muted = value
+            -- Apply value to your game's sound groups alongside its own mute setting.
+        end
+        if name == "player" then self.player = value end
+    end)
+    self.owns_opengame = connected
+    if not connected then print(err.reason or err.error); return end
+    og.init({}, function(result)
+        report(result)
+        self.platform_ready = result.ok
+    end)
+end
+
+function update(self, dt)
+    if not self.owns_opengame then return end
+    og.update() -- Pump even while the simulation is paused.
+    self.frames = self.frames + 1
+    if self.platform_ready and not self.ready_sent and self.frames > 1 then
+        -- In a real game, wait until assets and the first playable frame are ready.
+        og.ready()
+        self.ready_sent = true
+    end
+    if self.paused then return end
+    -- Advance your simulation here.
+end
+
+function on_message(self, message_id, message, sender)
+    if not self.owns_opengame or not self.platform_ready then return end
+    if message_id == hash("submit_score") then
+        if supports(self, "leaderboards") then og.board_submit("score", message.score, { mode = "classic" }, report) end
+        if supports(self, "analytics") then og.track("round_finished", { mode = "classic" }, report) end
+    end
+end
+
+function final(self)
+    -- This example owns the entire adapter. Use a persistent controller in a
+    -- multi-collection game; do not disconnect it when an ordinary scene closes.
+    if self.owns_opengame then
+        og.disconnect()
+        self.owns_opengame = false
+    end
+end

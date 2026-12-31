@@ -26,7 +26,8 @@ public final class Bridge {
 
     public init(handler: @escaping (BridgeMessage) -> Void) throws {
         #if arch(wasm32)
-        guard JSObject.global.window.object != nil,
+        // lifecycle.js defines the connect function whether or not the SDK is on the page.
+        guard JSObject.global.window.object != nil, JSObject.global.OpenGame.object?.bridge.object != nil,
               let connect = JSObject.global.OpenGameNativeConnect.function else { throw BridgeError.unavailable }
         guard !Self.attached else { throw BridgeError.alreadyAttached }
         let nativeCallback = JSClosure { arguments in

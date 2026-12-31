@@ -424,7 +424,7 @@ test('the real Excalibur 1.0.1 collect build passes preflight', { skip: !process
   await checkEngineFixture(process.env.OPENGAME_EXCALIBUR_EXPORT!, 'excalibur', null, 'excalibur-collect');
 });
 
-test('the real melonJS 20.25.1 collect build passes preflight', { skip: !process.env.OPENGAME_MELONJS_EXPORT && 'set OPENGAME_MELONJS_EXPORT to the melonjs-collect build folder' }, async () => {
+test('the real melonJS 20.26.0 collect build passes preflight', { skip: !process.env.OPENGAME_MELONJS_EXPORT && 'set OPENGAME_MELONJS_EXPORT to the melonjs-collect build folder' }, async () => {
   await checkEngineFixture(process.env.OPENGAME_MELONJS_EXPORT!, 'melonjs', null, 'melonjs-collect', ['outbound-origin', 'missing-ref']);
 });
 
@@ -432,8 +432,8 @@ test('the real TresJS 5.13.0 collect build passes preflight as Three.js', { skip
   await checkEngineFixture(process.env.OPENGAME_TRESJS_EXPORT!, 'threejs', 'r187', 'tresjs-collect');
 });
 
-test('the real LittleJS 1.31.9 collect build passes preflight', { skip: !process.env.OPENGAME_LITTLEJS_EXPORT && 'set OPENGAME_LITTLEJS_EXPORT to the littlejs-collect build folder' }, async () => {
-  await checkEngineFixture(process.env.OPENGAME_LITTLEJS_EXPORT!, 'littlejs', '1.31.9', 'littlejs-collect');
+test('the real LittleJS 1.31.11 collect build passes preflight', { skip: !process.env.OPENGAME_LITTLEJS_EXPORT && 'set OPENGAME_LITTLEJS_EXPORT to the littlejs-collect build folder' }, async () => {
+  await checkEngineFixture(process.env.OPENGAME_LITTLEJS_EXPORT!, 'littlejs', '1.31.11', 'littlejs-collect');
 });
 
 test('the real PixiJS 8.24.0 blocks build passes preflight', { skip: !process.env.OPENGAME_PIXI_EXPORT && 'set OPENGAME_PIXI_EXPORT to the pixi-blocks build folder' }, async () => {

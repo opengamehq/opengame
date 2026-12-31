@@ -180,6 +180,8 @@ export class StatBook implements Stats {
     this.values = Object.fromEntries(Object.entries(record(stats)).filter((entry): entry is [string, number] => Number.isFinite(entry[1])));
     this.known = this.fresh = true;
     this.put(this.path(this.owner!.key) + LAST, JSON.stringify(this.values));
+    // The mock's leaderboards that show a stat read it here (leaderboards.ts, `stored`). Hosted, og-api has them.
+    if (this.link.who().local) this.put(`og:dev:stats:v1:${new URL('./opengame.json', this.link.win!.location.href).pathname}:values`, JSON.stringify(this.values));
     this.tellAll();
   }
 

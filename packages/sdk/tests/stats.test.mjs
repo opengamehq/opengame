@@ -179,6 +179,10 @@ test('the local mock holds a change to the manifest, and says each mistake once'
   for (let i = 0; i < 3; i++) { assert.equal(page.stats.add('exp', 1).error, 'invalid_stat'); assert.equal(page.stats.max('xp', 1).error, 'invalid_stat'); assert.equal(page.stats.set('rating', 1).error, 'server_only'); }
   assert.equal(said.length, 3); assert.match(said[1], /stats\.add\(\)/);
   page.stats.add('xp', 700); assert.deepEqual(plain(await page.stats.flush()).value, { stats: { xp: 1000 }, held: ['xp'] });
+  // A board that shows a stat shows it here too, before the page is loaded again and after.
+  const shown = async on => plain(await on.og.leaderboard('top_xp').top()).value.entries.map(({ score, isMe }) => [score, isMe]);
+  const boards = await open(world(), browser, guest, { ...at, start: false }); await boards.og.init({ manifest: { stats: declared, leaderboards: [{ key: 'top_xp', label: 'XP', order: 'desc', from: 'stat:xp' }] } });
+  assert.deepEqual(await shown(boards), [[1000, true]]); boards.stats.add('coins', 1); await boards.stats.flush(); assert.deepEqual(await shown(boards), [[1000, true]]);
   page.og.player.requestSignIn(); await turn(); assert.equal(plain(await page.stats.get()).value.xp, 1000);
   const again = await open(world(), browser, guest, { ...at, origin: 'http://localhost:4592/game/?og-dev-player=signed-in', start: false }); await again.og.init({ manifest: { stats: declared } });
   assert.equal(plain(await again.stats.get()).value.xp, 1000);

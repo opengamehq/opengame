@@ -496,6 +496,12 @@ class Slot implements SaveSlot<unknown> {
     const cloud = who.cloud ? await this.all.fetch(who, this.name, undefined, false, asks ? unheard(asks) : []) : null;
     const now = link.who();
     if (epoch !== this.epoch || now.id !== who.id) return this.read();
+    /* Somebody else may sign in at every wait below, and what was read is then not theirs: it would be written under
+       their name and given to the game as their save. So it is asked again before any of it is used, and read again. */
+    const open = async (...args: Parameters<Slot['open']>): Promise<Result<LoadedSave | null>> => {
+      const opened = await this.open(...args);
+      return !opened.ok && opened.error === 'session_changed' && epoch !== this.epoch ? this.read() : opened;
+    };
     this.owner = who.id; this.both = null; this.adrift = false;
 
     if (cloud?.ok) void this.all.sendAside(who);
@@ -503,9 +509,10 @@ class Slot implements SaveSlot<unknown> {
       // It has been asked for now. What was saved before that is made from nothing, and the server says so.
       if (this.hold === 'not_loaded') this.hold = null;
       const copy = newest(found), body = copy && await store.body(copy);
+      if (epoch !== this.epoch) return this.read();
       if (cloud) this.refuse(cloud, who, -1); else { this.refusal = null; this.show(this.state()); }
       if (copy && body !== null) {
-        const mine = own(copy), opened = await this.open(mine ? copy : { ...copy, ...foreign }, body, 'browser', who, found, copy);
+        const mine = own(copy), opened = await open(mine ? copy : { ...copy, ...foreign }, body, 'browser', who, found, copy);
         // Found again among theirs by what it holds, before it is sent.
         if (!mine && who.cloud) this.adrift = true;
         /* The load that failed is what would have said this page is the one playing now, so the tab
@@ -524,15 +531,17 @@ class Slot implements SaveSlot<unknown> {
       const { erasedAt } = cloud, gone = found.filter(copy => erasedAt !== null && copy.at <= erasedAt);
       for (const copy of gone) void store.remove(copy.key);
       const copy = newest(found.filter(each => !gone.includes(each))), body = copy && await store.body(copy);
+      if (epoch !== this.epoch) return this.read();
       // One they cleared is sent as well: the save they cleared may be on its way.
       if (!copy || body === null || copy.kind === 'empty' && !copy.pending) { this.begin(null, null); this.show(this.state()); return { ok: true, value: null }; }
       // The cloud's first save is the one this browser already had.
-      return this.open({ ...copy, base: null, baseSha: null, merges: null, id: copy.base === null ? copy.id : newId(), pending: true }, body, 'browser', who, found, copy);
+      return open({ ...copy, base: null, baseSha: null, merges: null, id: copy.base === null ? copy.id : newId(), pending: true }, body, 'browser', who, found, copy);
     }
     if (cloud.save.format > this.version) { this.hold = 'newer_format'; this.show('failed', 'newer_format'); return this.refusal = fail('newer_format', 'This save was made by a newer version of the game.'); }
 
     const { save } = cloud, headSha = await sha(cloud.body);
     const unsent = newest(found.filter(copy => copy.pending)), body = unsent && await store.body(unsent);
+    if (epoch !== this.epoch) return this.read();
     const head: Line = { base: save.rev, baseSha: headSha, merges: null, id: newId(), pending: false, format: save.format, kind: save.kind, label: save.label, at: Date.parse(save.at), body: cloud.body };
     let both = this.joins && cloud.fork ? { head: save, fork: cloud.fork } : null, forked: Line | null = null;
     // It had arrived, and only the answer was lost.
@@ -545,11 +554,11 @@ class Slot implements SaveSlot<unknown> {
       if (unsent.format > this.version) { this.hold = 'newer_format'; this.show('failed', 'newer_format'); return this.refusal = fail('newer_format', 'This save was made by a newer version of the game.'); }
       const ours = own(unsent), heard = ours && unsent === asks ? cloud.from : null, base = ours ? heard ?? unsent.base : null;
       const from = base === save.rev || (unsent.baseSha !== null && unsent.baseSha === headSha) ? save.rev : base, line = { ...unsent, ...(ours ? {} : foreign), ...(heard === null ? {} : { merges: null }), base: from };
-      if (from === save.rev) return this.open(line, body, 'browser', who, found, unsent);
+      if (from === save.rev) return open(line, body, 'browser', who, found, unsent);
       // Made from some other save: the server knows which, and says what becomes of it.
       const settled = await this.settle(who, line, body, cloud.fork);
-      if (epoch !== this.epoch) return fail('session_changed');
-      if (settled === 'ours') return this.open({ ...unsent, base: this.base, baseSha: null, merges: null, id: newId(), pending: false }, body, 'browser', who, found, unsent);
+      if (epoch !== this.epoch) return this.read();
+      if (settled === 'ours') return open({ ...unsent, base: this.base, baseSha: null, merges: null, id: newId(), pending: false }, body, 'browser', who, found, unsent);
       if (settled) {
         void store.remove(unsent.key);
         if (settled !== 'kept') { if (this.joins) both = settled; forked = { ...unsent, base: settled.fork.rev, baseSha: null, body }; }
@@ -562,12 +571,12 @@ class Slot implements SaveSlot<unknown> {
       const other = forked ?? await this.all.fork(who, this.name, both.fork), synced = found.find(copy => !copy.pending && copy.base === both!.fork.rev);
       // `mine` is the line this browser was on, when it was on one of them.
       const made = other && await this.combine(forked || synced ? other : head, forked || synced ? head : other);
-      if (epoch !== this.epoch) return fail('session_changed');
-      if (made) { this.merged++; return this.open({ ...made, base: save.rev, baseSha: headSha, merges: both.fork.rev }, made.body, 'cloud', who, found); }
+      if (epoch !== this.epoch) return this.read();
+      if (made) { this.merged++; return open({ ...made, base: save.rev, baseSha: headSha, merges: both.fork.rev }, made.body, 'cloud', who, found); }
       this.apart = true; both = null;
     }
     this.both = both;
-    return this.open(head, head.body, 'cloud', who, found, landed);
+    return open(head, head.body, 'cloud', who, found, landed);
   }
 
   /** Send a copy that was made from another save than the head. */
@@ -787,9 +796,11 @@ class Slot implements SaveSlot<unknown> {
   /** Play was pressed while the load was still on its way. */
   private pressed = false;
   private async replaceWith(cloud: Cloud, who: Who) {
-    const { save, body } = cloud;
+    const { save, body } = cloud, { epoch } = this;
     if (!save) { this.begin(null, null); this.hand(null); return; }
-    const opened = await this.open({ base: save.rev, baseSha: await sha(body), merges: null, id: newId(), pending: false, format: save.format, kind: save.kind, label: save.label, at: Date.parse(save.at) }, body, 'cloud', who, []);
+    const baseSha = await sha(body);
+    if (epoch !== this.epoch) return;
+    const opened = await this.open({ base: save.rev, baseSha, merges: null, id: newId(), pending: false, format: save.format, kind: save.kind, label: save.label, at: Date.parse(save.at) }, body, 'cloud', who, []);
     if (opened.ok) this.hand(opened.value); else this.replacing = null;
   }
 

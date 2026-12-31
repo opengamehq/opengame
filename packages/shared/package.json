@@ -23,6 +23,7 @@
     "./lobby-configuration": "./src/lobby-configuration.ts",
     "./lobby-configuration-wire": "./src/lobby-configuration-wire.js",
     "./player-proof": "./src/player-proof.js",
+    "./saves": "./src/saves.js",
     "./video": "./src/video.ts",
     "./serving-inventory": "./src/serving-inventory.ts",
     "./large-assets": "./src/large-assets.ts",

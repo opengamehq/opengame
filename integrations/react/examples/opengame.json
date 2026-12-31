@@ -1,0 +1,7 @@
+{
+  "title": "Button game",
+  "description": "A small button game demonstrating player state and scores.",
+  "genre": "puzzle-casual",
+  "controls": ["keyboard", "mouse"],
+  "leaderboards": [{ "key": "points", "order": "desc", "label": "Points" }]
+}

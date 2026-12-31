@@ -47,6 +47,7 @@ npx skills add opengamehq/opengame
 | `packages/preflight` | The local checks `opengame check` runs before an upload |
 | `packages/shared` | Limits and lists the packages above read |
 | `templates` | Starter projects, one per engine |
+| `integrations` | The SDK for each engine: Unity, Godot, C, Rust and the rest, as source to build |
 | `api-reference/openapi.json` | The OpenAPI contract for the public HTTP API |
 
 The servers these packages talk to are not here.

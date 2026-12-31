@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { z } from "zod";
 import { ANALYTICS_WINDOW_KINDS, DEFAULT_GAME_KIND, GALLERY, GAME_KIND_SLUGS, LIMITS, REMOVED_ANALYTICS_FILTERS } from "@opengame/shared";
-import { ANALYTICS_FILTERS_REMOVED, BANNER_STYLE_CHOICES, CREATOR_TOKEN_PATTERN, EXIT, cliUsageCommand, repairFindingSchema } from "@opengame/protocol";
+import { ANALYTICS_FILTERS_REMOVED, BANNER_STYLE_CHOICES, CREATOR_TOKEN_PATTERN, EXIT, SAVE_REASON_CHARS, cliUsageCommand, repairFindingSchema } from "@opengame/protocol";
 import { largeAssetLimits } from "@opengame/shared/large-assets";
 import { AGENT_MARKERS, Output, CliError, agentMode, hang, preferHuman } from "./output";
 import { applyNetworkDefaults } from "./network";
@@ -288,6 +288,18 @@ const commands: Record<string, { args?: string; description: string; flags: Flag
     { name: "funnel", type: "string", description: `Ordered custom event names separated by commas, from 2 to ${LIMITS.analytics.funnelStepsMax} steps.` },
     { name: "csv", type: "string", description: "Write the week's figures to this file as the CSV the Stats tab downloads, instead of printing them. An existing file is never written over." },
     stdin, json], examples: ["opengame stats", "opengame stats --csv week.csv", "opengame stats <game-id> --json", "opengame stats --game <id> --window week --period 2026-W42 --json", "opengame stats --period 2026-W40 --json"] },
+  saves: { args: "[players|show|open|restore|restore-all|export] [args]", description: `What the linked game has stored for its players. With no action, print whether cloud saves are on, the totals, the stats and the versions you can go back to before. players lists who has saves, show <player> lists one player's, open <player> <slot> shows one, restore <player> <slot> brings back an earlier one, restore-all returns everybody to before a version, and export writes them all to a file. A player is a handle or the player ID your game shows. open, restore and restore-all need --reason, which OpenGame keeps with your name and the date. Reading needs a token with read; the rest but players and show also need submit. opengame login has both.`, flags: [
+    { name: "game", type: "string", description: "A game ID or public ID from opengame games, instead of this folder's linked game." },
+    { name: "cursor", type: "string", description: "With players: the nextCursor of the page before." },
+    { name: "rev", type: "string", description: "With open or restore: the save's number, as show prints it. open reads the newest without it, and restore needs it." },
+    { name: "reason", type: "string", description: `With open, restore or restore-all: why, in ${SAVE_REASON_CHARS.min} to ${SAVE_REASON_CHARS.max} characters, such as "They wrote in about a lost world".` },
+    { name: "out", type: "string", description: "With open or export: the file to write. An existing file is never written over. open prints a JSON save without it." },
+    { name: "before", type: "string", description: "With restore-all: the version, such as 1.4. Each player gets the last save they had before it." },
+    { name: "players", type: "string", description: "With restore-all: the number of players you agreed to. OpenGame refuses if it has changed much since." },
+    { name: "job", type: "string", description: "With restore-all: print how far a restore you started has got." },
+    { name: "yes", type: "boolean", description: "With restore or restore-all: skip the question a person is asked. restore-all requires it from agents and scripts." },
+    stdin, json], examples: ["opengame saves", "opengame saves players --json", "opengame saves show @river", 'opengame saves open @river main --reason "They wrote in about a lost world" --out river.json',
+      'opengame saves restore @river main --rev 12 --reason "The boss fight ate their save"', 'opengame saves restore-all --before 1.4 --reason "1.4 wrote broken saves"', "opengame saves export --out saves.jsonl"] },
   link: { args: "[dir]", description: "Connect this folder to an existing game.", flags: [
     { name: "game", type: "string", description: "Game id or public id from opengame games." },
     { name: "replace", type: "boolean", description: "Replace an existing link." }, stdin, json] },
@@ -415,9 +427,9 @@ const LOCAL_BEFORE_LAUNCH = new Set(["init", "check"]);
 const REFRESHES_PROJECT_SKILLS = new Set(["check", "dev", "deploy"]);
 /** Commands that work on a game's folder, which they find from the one they are given (projectFor). */
 const PROJECT_COMMANDS = new Set(["check", "dev", "deploy", "vendor", "status", "open", "pull", "submit", "deployments", "releases", "rollback", "unpublish", "restore", "details", "jam", "delete", "achievements", "publish",
-  "media", "banner", "share-image", "updates", "related", "collaborators", "listing"]);
+  "media", "banner", "share-image", "updates", "related", "collaborators", "listing", "saves"]);
 /** Commands whose first argument is what to do and the rest are its arguments (files, ids), so they run in the folder they are started in. */
-const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "collaborators", "invitations", "listing", "gui", "characters"]);
+const SUBCOMMANDED = new Set(["media", "banner", "share-image", "updates", "related", "collaborators", "invitations", "listing", "saves", "gui", "characters"]);
 const ENV = [
   { name: "OPENGAME_UPLOAD_RESUME_ROUNDS", description: "How many more times deploy tries a dropped upload, after waits of 5, 15, 30 and 60 s, before it exits with the command that resumes it. Defaults to 4; 0 exits at the first drop." },
   { name: "OPENGAME_API_URL", description: "The OpenGame origin to talk to. Defaults to https://opengame.io. Set it when you were given a different origin." },
@@ -728,6 +740,7 @@ async function main() {
   if (command === "banner") { await (await import("./banner")).bannerCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "share-image") { await (await import("./share-image")).shareImageCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "related") { await (await import("./related")).relatedCommand(positional[0], positional.slice(1), root, flags, output); return; }
+  if (command === "saves") { await (await import("./saves")).savesCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "collaborators") { await (await import("./collaborators")).collaboratorsCommand(positional[0], positional.slice(1), root, flags, output); return; }
   if (command === "invitations") { await (await import("./collaborators")).invitationsCommand(positional[0], positional.slice(1), flags, output); return; }
   if (command === "handle") { await (await import("./edits")).handleCommand(positional[0], flags, output); return; }

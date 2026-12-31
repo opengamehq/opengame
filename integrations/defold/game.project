@@ -1,0 +1,5 @@
+[project]
+title = OpenGame Defold
+
+[library]
+include_dirs = opengame,opengame-native

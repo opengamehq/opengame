@@ -219,7 +219,7 @@ At runtime the game may call its own origin, `https://api.opengamesandbox.com`, 
 
 A game may keep a service worker on the game's address; a takedown removes it and a new version replaces it.
 
-OpenGame has no cloud saves. Keep progress in `localStorage` or IndexedDB on the game's origin, under a fixed key with no build ID or date in it, and write it as progress happens. New versions then load the same save. A private preview starts with empty storage each time it opens, so test saves on the published game: play, reload, play again. [Saves](https://docs.opengame.io/guides/saves) lists the cases where a browser loses them.
+Keep a player's progress with cloud saves: `saves.slot("main")` from `@opengamehq/sdk/saves`, with `load()` before play and `save(state)` as progress happens. It is a data store: OpenGame shows players none of it, so draw what you read back in the game. It writes to the browser first, so it also works where cloud saves aren't available. Use `stats` from the same import for XP, coins and other totals, declared in `opengame.json`, and don't store progress in leaderboards. A private preview starts with empty saves. [Cloud saves](https://docs.opengame.io/guides/saves) and [player stats](https://docs.opengame.io/guides/stats) have the details.
 
 The published game runs at `https://<label>.opengamesandbox.com`, one origin per game, and `opengame deploy` returns it as `data.gameOrigin`. While an experiment runs, players load each version taking part from a `v-` origin instead. If the creator's servers check `Origin` (WebSocket) or send CORS headers (HTTP), they reject the game's requests until that exact origin is on their list, and online play fails with a closed socket, a 401 or 403 on the upgrade, or a CORS error in the console. Tell the creator to add it, and to add a version's `v-` origin before starting an experiment with it. Never suggest allowing `*.opengamesandbox.com`, `null` or any pattern on `opengamesandbox.com`, because other people's games are served there too and could then call the creator's server. A private preview runs on a temporary `p-` origin, not the game's: a private link to keep out of committed config and logs. [Games that talk to your own servers](https://docs.opengame.io/guides/packaging#games-that-talk-to-your-own-servers) has server examples.
 
@@ -261,7 +261,13 @@ Play the private preview before you tell the creator the game works.
    and have the game call that server.
 6. `og.track` takes only the shared property keys. Do not try to send names, emails or ids
    in values; they are dropped.
-7. To draw the player's OG, read it with `watchAvatar` from `@opengamehq/sdk/avatar` and
+7. Keep progress with `saves.slot('main')` from `@opengamehq/sdk/saves`: `load()` before the
+   first frame, `save(state)` as progress happens. It is a data store, and OpenGame shows players
+   none of it: draw what you read back. Check `ok` on `load()`: a failure is not an
+   empty save. Raise `version` when the save's shape changes, and give `upgrade`. A `merge` takes
+   the higher of two totals, never their sum. Numbers that add up belong in `stats`, declared in
+   `opengame.json`.
+8. To draw the player's OG, read it with `watchAvatar` from `@opengamehq/sdk/avatar` and
    fall back to the game's default character on null. Never store the recipe, ask the
    player for it or send it to other players. The docs guide "Draw the player's OG" has
    the rest.
@@ -271,6 +277,8 @@ Play the private preview before you tell the creator the game works.
 - Run `opengame dev .` and open the address it prints. Scores stay in `localStorage`.
   Under any other server, such as Vite's, the SDK has no mock: it resolves with no
   player and no services.
+- Saves and stats stay in this browser. `?og-dev-saves=offline|conflict|moved|full` shows what
+  the game does in each state. A stat is checked against the `stats` in `opengame.json`.
 - Achievements and the radio answer `unavailable` in the mock; check them in a private
   preview (radio) or once published (achievements).
 - `?og-dev-player=guest|signed-in|no-handle` sets the pretend player;
@@ -280,7 +288,8 @@ Play the private preview before you tell the creator the game works.
 ## Changing this package
 
 - `src/index.ts` core, `src/leaderboards.ts`, `src/errors.ts` the error table,
-  `src/bridge.ts` the native FFI marshaller, `src/global/` the script-tag builds,
+  `src/saves.ts` and `src/stats.ts` the saves entry (`docs/cloud-saves.md` is its contract, and
+  `tests/saves-world.mjs` a server that keeps it), `src/bridge.ts` the native FFI marshaller, `src/global/` the script-tag builds,
   `src/avatar.ts` the avatar entry, whose colour tables `build.mjs` reads from
   `packages/ui`'s mascot folder and `packages/shared`. `dist/opengame-global.js` is the
   singleton served at `/_og/sdk.js`; native callers use `OpenGame.bridge` and never copy
@@ -321,5 +330,18 @@ Play the private preview before you tell the creator the game works.
 | `session_changed` | both | yes | The player signed in, out or switched account. Read the player again. |
 | `disposed` | both | no | og.dispose() was called on this client. |
 | `invalid_response` | both | yes | A service answered with something the SDK does not accept. Try again, and report it if it repeats. |
+| `invalid_slot` | returned | no | A slot name is up to 64 lowercase letters, digits, hyphens and underscores, and does not begin with og-. A version is a whole number from 1. |
+| `invalid_save` | returned | no | Save a JSON value, a Uint8Array or an ArrayBuffer with something in it. Nothing was kept. Use clear() to empty a slot. |
+| `newer_format` | returned | no | The save was made by a newer version of the game than this one, so it is not loaded and nothing replaces it. Raise the slot's version when the shape of the save changes, and ask the player to load the page again. |
+| `upgrade_failed` | returned | no | The slot's upgrade() threw, so the save is left as it was and nothing replaces it. The reason has the message. Fix upgrade() and publish again. |
+| `too_large` | returned | no | The save is over the size limit. It is kept in this browser and not on OpenGame. |
+| `quota` | returned | no | The player has no room left for this game's saves. It is kept in this browser and not on OpenGame. Use fewer slots, or clear() the ones not needed. |
+| `slots_full` | returned | no | The player has as many slots as one game may use. It is kept in this browser and not on OpenGame. |
+| `moved` | returned | no | The player is playing this slot in another tab or on another device, so this page stopped sending. It goes on from the newest save when they come back to it, or when you call load(). |
+| `not_loaded` | returned | no | This player already has a save in this slot and the game has not loaded it, so nothing was replaced. Call load() before save(). |
+| `save_deleted` | returned | no | This save was deleted for good while the game was running, with the player's account or because they asked. Nothing is kept. |
+| `storage_unavailable` | returned | yes | This browser would not store the save, because its storage is blocked or full, and OpenGame does not have it either. It is in memory until the page closes. |
+| `invalid_stat` | returned | no | Use a stat declared in opengame.json, with the call that matches its op, and a finite number. The reason names the stat. |
+| `server_only` | returned | no | This stat is declared with by: "server", so only the game's own server may change it. |
 | `busy` | returned | yes | Too many requests are waiting on the page. Let one finish first. |
 <!-- errors:end -->

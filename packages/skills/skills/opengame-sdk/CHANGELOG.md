@@ -1,5 +1,9 @@
 # opengame-sdk changelog
 
+## 1.0.24
+
+Cloud saves and stats: `saves.slot()` and `stats` from `@opengamehq/sdk/saves`, a data store the game reads back and shows itself, which writes to the browser first and to OpenGame a moment later. XP and other totals are stats now, not a career board. Until cloud saves are open for a game its saves stay in the browser. (29 Dec 2026)
+
 ## 1.0.23
 
 A game reads `ok` on the result of `og.player.proof()` before it sends the token, and keeps casual play open when it is false, instead of deciding by `og.capabilities`. (24 Dec 2026)

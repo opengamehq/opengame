@@ -1,0 +1,185 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Browser, Server, caps, open, pass, plain, turn } from './saves-world.mjs';
+
+/** Stats (docs/cloud-saves.md, "Stats"): every change counted, and counted once, for whoever made it. */
+const guest = { id: 'guest-1' }, account = { id: 'account-1', account: true, guest: 'guest-1' };
+const declared = [{ key: 'xp', op: 'add', max: 1000 }, { key: 'coins', op: 'add' }, { key: 'best_wave', op: 'max' }, { key: 'fastest', op: 'min' }, { key: 'colour', op: 'set' }, { key: 'rating', op: 'set', by: 'server' }];
+const world = () => Object.assign(new Server(), { declared });
+const wait = caps.stats.flushMs;
+const batches = page => page.calls.filter(({ url, init }) => url.endsWith('/v1/stats') && init.method === 'POST').map(({ init }) => JSON.parse(new TextDecoder().decode(init.body)));
+/** Web Locks as a browser has them: a name is held until its page goes. */
+const lockManager = held => ({ request: async (name, options, run) => { const fn = run ?? options; if (options?.ifAvailable) return fn(held.has(name) ? null : { name }); held.add(name); return fn({ name }); } });
+
+test('changes go together after a moment, those to one stat as one, and get() counts what has not gone', async () => {
+  const server = world(), page = await open(server, new Browser());
+  for (let i = 0; i < 50; i++) { assert.equal(page.stats.add('xp', 2).ok, true); page.stats.max('best_wave', i % 14); page.stats.min('fastest', 90 - i); page.stats.set('colour', i); }
+  assert.equal(batches(page).length, 0);
+  await pass(page, wait);
+  assert.equal(batches(page).length, 1);
+  assert.deepEqual(batches(page)[0].ops, [{ stat: 'xp', op: 'add', value: 100 }, { stat: 'best_wave', op: 'max', value: 13 }, { stat: 'fastest', op: 'min', value: 41 }, { stat: 'colour', op: 'set', value: 49 }]);
+  page.stats.add('xp', 5);
+  assert.deepEqual(plain(await page.stats.get()), { ok: true, value: { xp: 105, best_wave: 13, fastest: 41, colour: 49 } });
+  assert.equal(server.player('guest-1').stats.xp, 105);
+});
+
+test('a lost answer is asked for again with the same id, and what came after it is another batch', async () => {
+  const server = world(), page = await open(server, new Browser());
+  let lose = 1; server.fault = request => (request.path === '/v1/stats' && lose-- > 0 ? 'lost' : null);
+  page.stats.add('xp', 10); await pass(page, wait); page.stats.add('xp', 1); await pass(page, 10 * wait);
+  assert.equal(server.player('guest-1').stats.xp, 11);
+  const [one, two, three] = batches(page);
+  assert.equal(one.id, two.id); assert.deepEqual(one.ops, two.ops); assert.notEqual(three.id, one.id);
+});
+
+test('stats go with a save when there is one, are counted once, and by themselves when it cannot take them', async () => {
+  const server = world(), page = await open(server, new Browser()), slot = page.saves.slot('main'), rode = () => page.uploads().filter(({ header }) => header.stats).length;
+  await slot.load(); page.calls.length = 0;
+  slot.save({ level: 1 }); page.stats.add('xp', 10); await pass(page, 1000);
+  assert.deepEqual([rode(), page.calls.length, server.player('guest-1').stats], [1, 1, { xp: 10 }], 'one request for both');
+  for (let i = 0; i < 240; i++) { page.fire('pointermove'); slot.save({ level: i + 2 }); page.stats.add('xp', 1); await pass(page, 500); }
+  assert.ok(page.calls.length <= 6, `${page.calls.length} requests in two minutes`); assert.equal(batches(page).length, 0);
+  await slot.flush(); await page.stats.flush(); assert.equal(server.player('guest-1').stats.xp, 250);
+  // The answer never comes: the save goes again under its id, and the batch under its own.
+  let lose = 1; server.fault = request => (request.header && lose-- > 0 ? 'lost' : null);
+  await pass(page, 60_000); slot.save({ level: 'lost' }); page.stats.add('xp', 5); await pass(page, 120_000);
+  assert.deepEqual([server.player('guest-1').stats.xp, server.headOf('guest-1')], [255, { level: 'lost' }]);
+  // One the version does not declare is alone in being refused, and the save it came with is kept.
+  slot.save({ level: 'wrong' }); page.stats.add('exp', 1); page.stats.add('coins', 2); await pass(page, 60_000);
+  assert.deepEqual([server.player('guest-1').stats, server.headOf('guest-1'), page.stats.add('exp', 1).error], [{ xp: 255, coins: 2 }, { level: 'wrong' }, 'invalid_stat']);
+  // The save is refused for what it is, by something that never looked at the stats.
+  server.fault = request => (request.header ? { status: 413, body: { error: 'quota' } } : null);
+  slot.save({ level: 'large' }); page.stats.add('coins', 1); await pass(page, 60_000); assert.equal(server.player('guest-1').stats.coins, 3);
+  server.fault = () => null; page.stats.add('coins', 1); slot.save({ l: 1 }); page.hide(); await turn(); assert.equal(server.player('guest-1').stats.coins, 4, 'and a page that closes sends both');
+  assert.deepEqual(server.headOf('guest-1'), { l: 1 });
+});
+
+test('stats do not go with a save too large for the browser to finish sending once the page has gone', async () => {
+  const server = world(), page = await open(server, new Browser()), slot = page.saves.slot('main'); await slot.load();
+  let go; server.fault = request => (request.header ? new Promise(done => { go = () => done(null); }) : null);
+  slot.save({ map: 'x'.repeat(200_000) }); page.stats.add('xp', 10); await pass(page, 1000);
+  assert.equal(page.uploads().filter(({ header }) => header.stats).length, 0);
+  assert.equal(plain(await page.stats.get()).value.xp, 10, 'and nobody waits for the save to be asked for them');
+  page.stats.add('xp', 1); page.hide(); await turn(); assert.equal(server.player('guest-1').stats.xp, 11); go();
+});
+
+test('a closing page sends everything at once, and what was not answered is counted by the next visit, once', async () => {
+  const server = world(), browser = new Browser(), page = await open(server, browser);
+  page.stats.add('xp', 10); await pass(page, 1); page.hide();
+  assert.equal(batches(page).length, 1); assert.equal(page.calls.at(-1).init.keepalive, true);
+  await turn(); assert.equal(server.player('guest-1').stats.xp, 10);
+  server.fault = () => 'lost'; page.show(); page.stats.add('xp', 5); page.hide(); await turn(); page.og.dispose();
+  assert.equal(server.player('guest-1').stats.xp, 15, 'it arrived, and nobody here knows');
+  server.fault = () => 'down';
+  const other = await open(server, browser); other.stats.add('coins', 3); await pass(other, wait); other.og.dispose();
+  server.fault = () => null;
+  const next = await open(server, browser, guest); next.advance(caps.leaseSeconds * 2000);
+  assert.deepEqual(plain(await next.stats.get()).value, { xp: 15, coins: 3 });
+  await next.stats.flush(); assert.deepEqual(server.player('guest-1').stats, { xp: 15, coins: 3 });
+});
+
+test('a tab still open keeps its own queue, and one that has gone leaves it to the next', async () => {
+  const server = world(), browser = new Browser(), held = new Set(), locks = lockManager(held);
+  const a = await open(server, browser, guest, { locks }); server.fault = () => 'down';
+  a.stats.add('xp', 10); await pass(a, wait);
+  const b = await open(server, browser, guest, { locks }); b.stats.add('xp', 1); server.fault = () => null; await pass(b, wait);
+  assert.equal(server.player('guest-1').stats.xp, 1, 'the second did not take what the first still has');
+  await pass(a, 10 * wait); assert.equal(server.player('guest-1').stats.xp, 11);
+  server.fault = () => 'down'; a.stats.add('xp', 100); await pass(a, wait); a.og.dispose(); held.clear(); server.fault = () => null;
+  const c = await open(server, browser, guest, { locks }); assert.equal(plain(await c.stats.get()).value.xp, 111);
+  await c.stats.flush(); assert.equal(server.player('guest-1').stats.xp, 111);
+});
+
+test('one stat the version does not declare loses only itself, and is refused by name from then on', async () => {
+  const server = world(), page = await open(server, new Browser());
+  page.stats.add('xp', 1); page.stats.add('exp', 5); page.stats.max('best_wave', 3); page.stats.set('rating', 9); page.stats.add('coins', 2); page.stats.max('fastest', 4);
+  const sent = plain(await page.stats.flush());
+  assert.equal(sent.ok, true); assert.deepEqual(server.player('guest-1').stats, { xp: 1, best_wave: 3, coins: 2 });
+  const unknown = page.stats.add('exp', 5); assert.equal(unknown.error, 'invalid_stat'); assert.match(unknown.reason, /exp/);
+  assert.equal(page.stats.set('rating', 1).error, 'server_only'); assert.equal(page.stats.max('fastest', 1).error, 'invalid_stat');
+  assert.equal(page.stats.min('fastest', 1).ok, true, 'the stat itself is fine');
+});
+
+test('a bound that changed the answer is named', async () => {
+  const server = world(), page = await open(server, new Browser()); page.stats.add('xp', 5000);
+  assert.deepEqual(plain(await page.stats.flush()), { ok: true, value: { stats: { xp: 1000 }, held: ['xp'] } });
+});
+
+test('offline they wait, a day’s worth is still a handful, and more than a request takes goes in parts', async () => {
+  const many = Array.from({ length: caps.stats.opsPerRequestMax + 20 }, (_, i) => ({ key: `s${i}`, op: 'add' })), server = Object.assign(new Server(), { declared: many }), page = await open(server, new Browser());
+  server.fault = () => 'down';
+  for (let i = 0; i < 1000; i++) page.stats.add(`s${i % many.length}`, 1);
+  await pass(page, 60_000); assert.ok(page.calls.length < 10);
+  assert.equal(plain(await page.stats.get()).ok, false, 'never having been told what they have, it does not guess');
+  server.fault = () => null; page.fire('online'); await pass(page, wait);
+  const sum = Object.values(server.player('guest-1').stats).reduce((total, value) => total + value, 0);
+  assert.equal(sum, 1000); assert.ok(batches(page).every(({ ops }) => ops.length <= caps.stats.opsPerRequestMax));
+});
+
+test('a game is told its stats without asking: at the start, as they change here, and when they changed elsewhere', async () => {
+  const server = world(); server.player('account-1').stats = { xp: 40 };
+  const page = await open(server, new Browser(), account), heard = [];
+  const stop = page.stats.onChange(stats => heard.push(plain(stats))); await pass(page);
+  assert.deepEqual(heard, [{ xp: 40 }]);
+  page.stats.add('xp', 5); await Promise.resolve(); assert.deepEqual(heard.at(-1), { xp: 45 }, 'at once, and not when the server has it');
+  await pass(page, wait); assert.equal(heard.length, 2, 'the answer says nothing new');
+  page.hide(); server.player('account-1').stats = { xp: 45, coins: 300 }; page.advance(60_000); page.show(); await pass(page);
+  assert.deepEqual(heard.at(-1), { xp: 45, coins: 300 }, 'coins the game’s own server gave them meanwhile');
+  stop(); page.stats.add('xp', 1); assert.equal(heard.length, 3);
+});
+
+test('changes a game makes together are told together', async () => {
+  const server = world(), page = await open(server, new Browser(), account), heard = [];
+  page.stats.onChange(stats => heard.push(plain(stats))); await pass(page);
+  page.stats.add('xp', 10); page.stats.add('coins', 1); page.stats.add('xp', 5); await Promise.resolve();
+  assert.deepEqual(heard, [{}, { xp: 15, coins: 1 }]);
+});
+
+test('a game that listens is given the account’s stats on signing in, with nothing to send and nobody asking', async () => {
+  const server = world(); server.player('account-1').stats = { xp: 500, coins: 7 };
+  const page = await open(server, new Browser()), heard = []; page.stats.onChange(stats => heard.push(plain(stats)));
+  page.stats.add('xp', 10); await page.stats.flush(); assert.deepEqual(heard.at(-1), { xp: 10 });
+  page.session(account); await pass(page, 1000); assert.deepEqual(heard.at(-1), { xp: 510, coins: 7 });
+  server.player('account-2').stats = { xp: 3 }; page.session({ id: 'account-2', account: true }); await pass(page, 1000); assert.deepEqual(heard.at(-1), { xp: 3 });
+});
+
+test('up and then down are two changes, so a bound in between holds; and a flicker is still a handful', async () => {
+  const server = Object.assign(new Server(), { declared: [{ key: 'hp', op: 'add', max: 10 }] }), page = await open(server, new Browser());
+  page.stats.add('hp', 4); page.stats.add('hp', 4); await page.stats.flush(); assert.equal(server.player('guest-1').stats.hp, 8);
+  page.stats.add('hp', 5); page.stats.add('hp', -1); page.stats.add('hp', -2);
+  assert.deepEqual(plain(await page.stats.flush()), { ok: true, value: { stats: { hp: 7 }, held: ['hp'] } });
+  assert.deepEqual(batches(page).at(-1).ops.map(({ value }) => value), [5, -3]);
+  for (let i = 0; i < 1000; i++) page.stats.add('hp', i % 2 ? 1 : -1);
+  await page.stats.flush(); assert.ok(batches(page).at(-1).ops.length <= 16); assert.equal(server.player('guest-1').stats.hp, 7);
+});
+
+test('signing in takes a guest’s changes along, and another person leaves them behind', async () => {
+  const server = world(), browser = new Browser(), page = await open(server, browser);
+  page.stats.add('xp', 10); await page.stats.flush(); page.stats.add('xp', 1);
+  page.session(account); await pass(page, wait);
+  assert.equal(plain(await page.stats.get()).value.xp, 11); assert.equal(server.player('account-1').stats.xp, 11);
+  server.fault = () => 'down'; page.stats.add('xp', 100);
+  page.session({ id: 'account-2', account: true }); await turn(); server.fault = () => null;
+  page.stats.add('xp', 2); assert.equal(plain(await page.stats.get()).value.xp, 2);
+  assert.equal(server.player('account-2').stats.xp, 2); assert.equal(server.player('account-1').stats.xp, 11);
+});
+
+test('without cloud saves they add up in this browser', async () => {
+  const server = world(), browser = new Browser(), page = await open(server, browser, guest, { offered: false });
+  page.stats.add('xp', 10); await pass(page, wait); page.stats.max('best_wave', 4); assert.deepEqual(plain(await page.stats.get()).value, { xp: 10, best_wave: 4 });
+  page.og.dispose();
+  const next = await open(server, browser, guest, { offered: false }); next.advance(caps.leaseSeconds * 2000); next.stats.add('xp', 5);
+  assert.deepEqual(plain(await next.stats.get()).value, { xp: 15, best_wave: 4 }); assert.equal(server.requests.length, 0);
+});
+
+test('the local mock holds a change to the manifest, and says each mistake once', async () => {
+  const said = [], console = { info() {}, debug() {}, warn: message => said.push(message) }, at = { embedded: false, origin: 'http://localhost:4592/game/', console }, browser = new Browser();
+  const page = await open(world(), browser, guest, { ...at, start: false }); await page.og.init({ manifest: { stats: declared } });
+  page.stats.add('xp', 700); assert.deepEqual(plain(await page.stats.get()).value, { xp: 700 });
+  for (let i = 0; i < 3; i++) { assert.equal(page.stats.add('exp', 1).error, 'invalid_stat'); assert.equal(page.stats.max('xp', 1).error, 'invalid_stat'); assert.equal(page.stats.set('rating', 1).error, 'server_only'); }
+  assert.equal(said.length, 3); assert.match(said[1], /stats\.add\(\)/);
+  page.stats.add('xp', 700); assert.deepEqual(plain(await page.stats.flush()).value, { stats: { xp: 1000 }, held: ['xp'] });
+  page.og.player.requestSignIn(); await turn(); assert.equal(plain(await page.stats.get()).value.xp, 1000);
+  const again = await open(world(), browser, guest, { ...at, origin: 'http://localhost:4592/game/?og-dev-player=signed-in', start: false }); await again.og.init({ manifest: { stats: declared } });
+  assert.equal(plain(await again.stats.get()).value.xp, 1000);
+});

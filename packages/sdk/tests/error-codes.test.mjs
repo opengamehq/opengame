@@ -55,7 +55,8 @@ function returnedCodes(text, file = 'source.ts') {
 }
 
 const catalogue = new Set([...readFileSync(new URL('errors.ts', src), 'utf8').matchAll(/code: '([a-z_]+)'/g)].map(match => match[1]));
-const returned = files.flatMap(file => returnedCodes(readFileSync(new URL(file, src), 'utf8'), file));
+// saves-dev.ts speaks as OpenGame's API to the SDK, for the local mock, and never to a game.
+const returned = files.filter(file => file !== 'saves-dev.ts').flatMap(file => returnedCodes(readFileSync(new URL(file, src), 'utf8'), file));
 
 test('every code the SDK source returns or throws is in the error catalogue', () => {
   const missing = returned.filter(({ code }) => !catalogue.has(code));

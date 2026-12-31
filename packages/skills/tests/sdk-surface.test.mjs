@@ -42,6 +42,7 @@ const sdkSource = (file) => readFileSync(fileURLToPath(new URL(`../../sdk/src/${
 /** Public names the skills deliberately leave to the SDK's README, each with why. */
 export const UNNAMED = Object.freeze({
   "og.dispose": "teardown for test harnesses and pages that swap games; the README's Core table has it",
+  "slot.name": "the name the game itself passed to saves.slot",
   OpenGameClient: "the class behind og; a game uses the og instance",
   trustedParent: "the SDK's own origin check, exported for the og-platform adapter and tests",
 });
@@ -139,8 +140,13 @@ export function sdkSurface() {
     "@opengamehq/sdk/bridge": valueExports(sdkSource("bridge.ts")),
     "@opengamehq/sdk/og-platform": valueExports(sdkSource("og-platform.ts")),
     "@opengamehq/sdk/radio": valueExports(sdkSource("radio.ts")),
+    "@opengamehq/sdk/saves": valueExports(sdkSource("saves.ts")),
     "@opengamehq/sdk/verify": valueExports(sdkSource("verify.ts")),
   };
+  // Cloud saves, from the interfaces a game is given: `saves.x`, `slot.x` and `stats.x`.
+  const interfaceMembers = (file, name) => new Set([...(new RegExp(`export interface ${name}(?:<[^{]*>)? \\{([\\s\\S]*?)\\n\\}`).exec(sdkSource(file))?.[1] ?? "")
+    .matchAll(/^  (?:readonly )?([A-Za-z_$][\w$]*)\s*[(<:]/gm)].map((m) => m[1]));
+  const progress = { saves: interfaceMembers("saves.ts", "Saves"), slot: interfaceMembers("saves.ts", "SaveSlot"), stats: interfaceMembers("stats.ts", "Stats") };
   // og.radio's methods and fields, from its `Radio` type: `radio.x` and `OpenGame.radio.x`.
   const radioType = /export type Radio = \{([\s\S]*?)\n\};/.exec(sdkSource("radio.ts"))?.[1] ?? "";
   const radio = new Set([...radioType.matchAll(/^  (?:readonly )?([A-Za-z_$][\w$]*)\s*[(:]/gm)].map((m) => m[1]));
@@ -176,7 +182,7 @@ export function sdkSurface() {
   });
   const vocabulary = new Set([...errorCodes, ...returned,
     ...limits.play.frameEventPropertyKeys, ...Object.keys(limits.play.scoreMeta.keys)]);
-  return { og, nested, leaderboard, room, multiplayer, peer, entries, global, text, declared, options, events, env, avatar, bridge, radio, vocabulary };
+  return { og, nested, leaderboard, room, multiplayer, peer, entries, global, text, declared, options, events, env, avatar, bridge, radio, progress, vocabulary };
 }
 
 /** Every code span and fenced block in the rendered skills, with where it came from. */
@@ -257,6 +263,12 @@ export function unknownNames(surface, code) {
     for (const match of text.matchAll(/(?<![\w$.'"/@-])(?:OpenGame\.)?radio\.([A-Za-z_$][\w$]*)/g)) {
       if (!surface.radio.has(match[1])) report(where, `radio.${match[1]}`, "is not a member of the radio");
     }
+    /* Read in the skills that teach the SDK only: `slot` and `stats` are ordinary words for a game's own
+       variables. */
+    if (SDK_SKILLS.includes(skill)) for (const match of text.matchAll(/(?<![\w$.'"/@-])(?:OpenGame\.)?(saves|slot|stats)\.([A-Za-z_$][\w$]*)/g)) {
+      const [, owner, name] = match;
+      if (!surface.progress[owner].has(name) && !(owner === "saves" && name === "md")) report(where, `${owner}.${name}`, `is not a member of ${owner === "slot" ? "a save slot" : owner}`);
+    }
     for (const call of optionCalls(text)) {
       for (const key of call.keys) if (!surface.options.has(key)) report(where, `multiplayer.${call.method}({ ${key} })`, "is not an option");
     }
@@ -311,6 +323,7 @@ export function unnamedSurface(surface, code, unnamed = UNNAMED) {
     need(`multiplayer.${name}`, new RegExp(`(?<![\\w$])multiplayer\\.${name}(?![\\w$])`));
   }
   for (const name of surface.radio) need(`radio.${name}`, new RegExp(`(?<![\\w$])radio\\.${name}(?![\\w$])`));
+  for (const [owner, names] of Object.entries(surface.progress)) for (const name of names) need(`${owner}.${name}`, new RegExp(`(?<![\\w$])${owner}\\.${name}(?![\\w$])`));
   for (const name of surface.room) need(`room.${name}`, new RegExp(`(?<![\\w$])room\\.${name}(?![\\w$])`));
   // An event counts as named only as a room listener, `room.on('message'`, so a CLI
   // field, a method that shares its word, or Playwright's page.on('close') does not.
@@ -344,6 +357,9 @@ test("the extraction finds the surface it is meant to, so a blind parse cannot p
   for (const name of ["available", "state", "onChange", "stations", "tracks", "play", "pause", "setVolume", "mountPicker"]) assert.ok(surface.radio.has(name), `radio.${name}`);
   assert.ok(surface.entries["@opengamehq/sdk/radio"].has("radio"));
   assert.ok(surface.global.has("radio"));
+  assert.deepEqual([...surface.entries["@opengamehq/sdk/saves"]].sort(), ["saves", "stats"]);
+  assert.ok(surface.global.has("saves") && surface.global.has("stats"));
+  for (const [owner, name] of [["saves", "slot"], ["saves", "list"], ["slot", "load"], ["slot", "onReplace"], ["slot", "status"], ["stats", "add"], ["stats", "get"]]) assert.ok(surface.progress[owner].has(name), `${owner}.${name}`);
   assert.equal(surface.bridge.has("send"), false, "the bridge has no room send");
   for (const code of ["invalid_event", "gesture_required", "duration_ms"]) assert.ok(surface.vocabulary.has(code), code);
   assert.ok(code.length > 200, `only ${code.length} code snippets were read from the skills`);
@@ -363,6 +379,7 @@ test("an excuse for a name the SDK no longer has is removed with it", () => {
     const [head, tail] = name.split(".");
     if (head === "og") return surface.og.has(tail);
     if (head === "multiplayer") return surface.multiplayer.has(tail);
+    if (tail && surface.progress[head]) return surface.progress[head].has(tail);
     return Object.values(surface.entries).some((names) => names.has(name));
   };
   assert.deepEqual(Object.keys(UNNAMED).filter((name) => !exists(name)), []);
@@ -382,6 +399,7 @@ test("each check fires on a planted defect", () => {
   assert.match(plant("import { og } from '@opengamehq/sdk/rooms'").join(), /not an entry/);
   assert.deepEqual(plant("OpenGame.og.player.onChange(f); multiplayer.maxPlayers"), []);
   assert.match(plant("board.topScores()").join(), /board\.topScores/);
+  for (const wrong of ["slot.write(state)", "saves.open('main')", "stats.increment('xp', 1)"]) assert.match(unknownNames(surface, [{ skill: "opengame-sdk", where: "planted", code: wrong, fenced: true }]).join(), /is not a member of/, wrong);
   assert.match(plant("og.leaderboard('x').best()").join(), /board\.best/);
   assert.match(plant("og.env.previewing").join(), /og\.env\.previewing/);
   assert.match(plant("og.player.avatar.looks").join(), /og\.player\.avatar\.looks/);

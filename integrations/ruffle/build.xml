@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="opengame-ruffle" default="package" basedir=".">
+  <property environment="env"/>
+  <property name="flex.home" value="${env.FLEX_HOME}"/>
+  <target name="check-sdk">
+    <available file="${flex.home}/bin/compc" property="flex.available"/>
+    <fail unless="flex.available">Set FLEX_HOME to an installed Apache Flex SDK with playerglobal support.</fail>
+    <mkdir dir="dist"/>
+  </target>
+  <target name="library" depends="check-sdk">
+    <exec executable="${flex.home}/bin/compc" failonerror="true">
+      <arg value="-source-path=src"/>
+      <arg value="-include-sources=src"/>
+      <arg value="-target-player=11.1"/>
+      <arg value="-swf-version=14"/>
+      <arg value="-output=dist/opengame-ruffle.swc"/>
+    </exec>
+  </target>
+  <target name="example" depends="library">
+    <!-- The example ships the SDK beside the page. Outside the repository, pass -Dsdk.dist=<folder holding opengame-global.js>. -->
+    <property name="sdk.dist" location="../../packages/sdk/dist"/>
+    <available file="${sdk.dist}/opengame-global.js" property="sdk.present"/>
+    <fail unless="sdk.present" message="No opengame-global.js in ${sdk.dist}. Build packages/sdk, or pass -Dsdk.dist=<folder holding the approved SDK files>."/>
+    <mkdir dir="dist/example"/>
+    <exec executable="${flex.home}/bin/mxmlc" failonerror="true">
+      <arg value="-source-path=src,examples"/>
+      <arg value="-target-player=11.1"/>
+      <arg value="-swf-version=14"/>
+      <arg value="-static-link-runtime-shared-libraries=true"/>
+      <arg value="-output=dist/example/game.swf"/>
+      <arg value="examples/Main.as"/>
+    </exec>
+    <copy file="examples/index.html" todir="dist/example"/>
+    <copy file="examples/boot.js" todir="dist/example"/>
+    <copy file="examples/opengame.json" todir="dist/example"/>
+    <copy file="host/opengame-ruffle.js" todir="dist/example"/>
+    <copy file="${sdk.dist}/opengame-global.js" todir="dist/example"/>
+    <copy file="${sdk.dist}/opengame-global.js.LEGAL.txt" todir="dist/example"/>
+  </target>
+  <target name="package" depends="library">
+    <copy file="host/opengame-ruffle.js" todir="dist"/>
+    <copy file="README.md" todir="dist"/>
+    <copy file="LICENSE" todir="dist"/>
+  </target>
+</project>

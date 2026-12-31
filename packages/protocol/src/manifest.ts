@@ -2,11 +2,17 @@ import { z } from "./zod";
 import { GALLERY, LIMITS, GAME_GENRE_SLUGS as GENRE_SLUGS, GAME_KINDS, GAME_KIND_SLUGS, compiledCredentialPatterns, parseGameKind, slurTextProblem } from "@opengame/shared/browser";
 import { lobbyAllowlist } from "@opengame/shared/lobby-configuration";
 import { BOARD_FORMATS, BOARD_KEEPS, COLUMN_AGGS, SCORE_AGGS, WHERE_OPS, crossCheckBoards, parseBoardShape, type BoardShape } from "@opengame/shared/game-boards";
+import { STAT_OPS, crossCheckStats, parseStats } from "@opengame/shared/saves";
 
 const cap = LIMITS.platform.manifest;
 // Achievement definitions are capped where the API that stores them is, so a manifest
 // the CLI accepts is never one that saveAchievement then refuses field by field.
 const achievementCap = LIMITS.analytics;
+// Only the numbers a declaration is held to, each read by its own path: the CLI and the browser
+// carry what this file reads, and the rest of platform.saves is og-saves' rate limits.
+const savesCap = {
+  stats: { countMax: LIMITS.platform.saves.stats.countMax, keyCharsMax: LIMITS.platform.saves.stats.keyCharsMax, labelCharsMax: LIMITS.platform.saves.stats.labelCharsMax },
+};
 
 // Postgres and JSON Schema count code points. String.length counts UTF-16 units,
 // so using Zod's ordinary length check here would reject some valid titles.
@@ -191,8 +197,8 @@ const boardSchema = z.strictObject({
   format: boardFormat.optional(),
   keep: z.enum(BOARD_KEEPS).optional()
     .meta({ description: "best (the default) keeps each player's best run for each combination of tags. runs keeps every run, up to runsPerPlayer. career keeps one row per player that adds up their accepted runs on the board named by from; nothing is submitted to it." }),
-  from: z.string().regex(/^[a-z][a-z0-9_]*(?![\s\S])/).max(cap.boardKeyCharsMax).optional()
-    .meta({ description: "Required when keep is career, and refused otherwise: the key of the board of this game whose accepted runs feed this one. It keeps best or runs, not career." }),
+  from: z.string().regex(/^(?:stat:)?[a-z][a-z0-9_]*(?![\s\S])/, "Write the key of a board, or stat: and the key of a stat, as in stat:xp.").max("stat:".length + savesCap.stats.keyCharsMax).optional()
+    .meta({ description: "Where the board's numbers come from when nobody posts runs to it. stat:<key> shows one of this game's stats, and the board then has only key, label, order, scoreLabel and format beside it. A board that already holds scores keeps them and does not become one, so give this a new key and name the old board in the stat's startFrom. When keep is career it is required, and is the key of the board of this game whose accepted runs feed this one, which keeps best or runs, not career." }),
   scoreAgg: z.enum(SCORE_AGGS).optional()
     .meta({ description: "Required when keep is career, and refused otherwise: how a source run's score adds into this board's score. sum, count, max or min." }),
   submit: z.enum(["player", "server"]).optional()
@@ -229,6 +235,22 @@ const boardSchema = z.strictObject({
       label: text(1, cap.boardColumnLabelCharsMax),
     })).min(1).max(cap.boardVariantValuesMax),
   })).max(cap.boardVariantsMax).optional(),
+});
+
+/* A stat as an editor can check it. What a declaration means is parseStats' (saves.js), called in
+   the superRefine below: og-api, the SDK and og-saves ask that one function too. */
+const statKey = z.string().regex(/^[a-z][a-z0-9_]*(?![\s\S])/, "Use lowercase letters, digits and underscores, starting with a letter.");
+const statSchema = z.strictObject({
+  key: statKey.max(savesCap.stats.keyCharsMax).meta({ description: "What the game calls the stat, as in stats.add(\"xp\", 5)." }),
+  label: text(1, savesCap.stats.labelCharsMax).optional().meta({ description: "A readable name for your own tools, such as XP. The key when left out." }),
+  op: z.enum(STAT_OPS, { error: `Choose an op: ${STAT_OPS.join(", ")}.` })
+    .meta({ description: "What a change does to the value: add adds to it, max and min keep the higher or the lower, set replaces it." }),
+  min: z.number().finite().optional().meta({ description: "The lowest the value goes. A change past it is held here, and the game is told." }),
+  max: z.number().finite().optional().meta({ description: "The highest the value goes. A change past it is held here, and the game is told." }),
+  by: z.enum(["player", "server"], { error: "Choose player or server." }).optional()
+    .meta({ description: "Who may change it. player (the default): the game in the player's browser. server: only your own game server, with a server key." }),
+  startFrom: statKey.max(cap.boardKeyCharsMax).optional()
+    .meta({ description: "The key of one of this game's boards. A player who has no value yet begins at their score on it." }),
 });
 
 /**
@@ -365,6 +387,11 @@ export const manifestSchema = z.strictObject({
     lobby: lobbyConfigurationSchema.optional(),
   }).optional(),
   leaderboards: z.array(boardSchema).max(cap.boardCountMax).optional(),
+  /* STATS (docs/cloud-saves.md). The numbers a game keeps for each player. They describe the build's
+     own code, as achievements do, so they are the checkout's and not website metadata
+     (METADATA_FIELDS): the website has no control for them, and a stale deploy carries them as sent. */
+  stats: z.array(statSchema).max(savesCap.stats.countMax).optional()
+    .meta({ description: "The numbers this game keeps for each player, which the SDK's stats change and a leaderboard can show." }),
   /* Declared here and saved through PUT /api/v1/games/{id}/achievements when a deploy is
      ready, the same route a creator could call by hand. The id rule is the SDK's and the
      API's, so an id this accepts is one og.achievements.unlock will send. */
@@ -436,6 +463,15 @@ export const manifestSchema = z.strictObject({
     const index = shapes.findIndex(shape => shape.keep === "career" && (crossed.startsWith(`${shape.key}:`) || crossed.startsWith(`${shape.key}.`)));
     ctx.addIssue({ code: "custom", path: index < 0 ? ["leaderboards"] : ["leaderboards", index], message: crossed });
   }
+  for (const [index, stat] of (value.stats ?? []).entries()) {
+    const problem = slurTextProblem(stat.label ?? "");
+    if (problem) ctx.addIssue({ code: "custom", path: ["stats", index, "label"], message: problem });
+  }
+  // As with the boards: only once the structure has parsed, so each mistake is said once.
+  const stats = (value.stats ?? []).every(stat => statSchema.safeParse(stat).success) ? parseStats(value.stats, savesCap) : null;
+  if (stats && !stats.ok) ctx.addIssue({ code: "custom", path: ["stats", ...(stats.index === undefined ? [] : [stats.index])], message: `${stats.reason}.` });
+  const mismatch = stats?.ok && shaped ? crossCheckStats(stats.stats, shapes) : null;
+  if (mismatch) ctx.addIssue({ code: "custom", path: [mismatch.field, mismatch.index], message: `${mismatch.reason}.` });
   const ids = new Set<string>();
   for (const [index, achievement] of (value.achievements ?? []).entries()) {
     for (const field of ["title", "description"] as const) {
@@ -500,7 +536,8 @@ export function manifestJsonSchema() {
         // parseBoardShape's keep rules, which an editor can check: a board that keeps every
         // run says how many, and a board that keeps the best has nothing to count; a career
         // board names its source and score aggregate, has no bounds, and every column of it
-        // aggregates, while no other board's column does.
+        // aggregates, while no other board's column does. A board from a stat takes no runs, so
+        // it has nothing that describes one.
         items: { ...boardsSchema.items, allOf: [{
           if: { required: ["keep"], properties: { keep: { const: "runs" } } },
           then: { required: ["runsPerPlayer"] },
@@ -508,9 +545,12 @@ export function manifestJsonSchema() {
         }, {
           if: { required: ["keep"], properties: { keep: { const: "career" } } },
           then: { required: ["from", "scoreAgg"], not: { anyOf: [{ required: ["min"] }, { required: ["max"] }, { required: ["submit"] }] },
-            properties: { columns: { items: { required: ["agg"], not: { anyOf: [{ required: ["min"] }, { required: ["max"] }] } } } } },
-          else: { not: { anyOf: [{ required: ["from"] }, { required: ["scoreAgg"] }] },
-            properties: { columns: { items: { not: { anyOf: ["agg", "of", "where", "scale", "requires"].map(key => ({ required: [key] })) } } } } },
+            properties: { from: { not: { pattern: "^stat:" }, maxLength: cap.boardKeyCharsMax }, columns: { items: { required: ["agg"], not: { anyOf: [{ required: ["min"] }, { required: ["max"] }] } } } } },
+          else: { not: { required: ["scoreAgg"] },
+            properties: { from: { pattern: "^stat:" }, columns: { items: { not: { anyOf: ["agg", "of", "where", "scale", "requires"].map(key => ({ required: [key] })) } } } } },
+        }, {
+          if: { required: ["from"], properties: { from: { pattern: "^stat:" } } },
+          then: { properties: { keep: { const: "best" } }, not: { anyOf: ["min", "max", "columns", "variants", "submit"].map(key => ({ required: [key] })) } },
         }] },
       },
     },
@@ -540,7 +580,9 @@ export function manifestJsonSchema() {
       "each column's min is no greater than its max",
       "a career board's from names another board of this game that keeps best or runs, every of and where.of is score or one of that board's columns, and its variants and values are that board's",
       "a career column's ratio divides two columns declared before it that are not ratios, and its requires names one of them; a ratio has no where, and only a ratio has scale or requires",
-      "a count may leave of out; every other aggregate names it", "room setting keys and choice IDs are unique", "each room default names an available choice", "room metadata fits the shared UTF-8 byte limit", "metadata passes the shared lexical slur check"],
+      "a count may leave of out; every other aggregate names it",
+      "stat keys are unique, and each stat's min is no greater than its max", "a board from stat:<key> names a stat this game declares, in descending order when its op is add or max, ascending when it is min, and either when it is set",
+      "a stat's startFrom names a board of this game that does not show that stat", "room setting keys and choice IDs are unique", "each room default names an available choice", "room metadata fits the shared UTF-8 byte limit", "metadata passes the shared lexical slur check"],
   };
 }
 

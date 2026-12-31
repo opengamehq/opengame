@@ -26,12 +26,33 @@ const reason = async (value, options) => { const result = await check(value, opt
 
 test('a signed-in player and a guest are named, with how much each id is worth', async () => {
   const account = await check(token());
-  assert.deepEqual(account, { ok: true, player: { id: good.sub, signedIn: true, idStrength: 'account', handle: 'ada', version: good.version,
+  assert.deepEqual(account, { ok: true, player: { id: good.sub, signedIn: true, idStrength: 'account', handle: 'ada', previousIds: [], version: good.version,
     preview: false, embed: null, dev: false, tokenId: 'token-one', expiresAt: good.exp } });
   const guest = await check(token({ signedIn: false, idStrength: 'browser', handle: null }));
   assert.deepEqual([guest.player.signedIn, guest.player.idStrength, guest.player.handle], [false, 'browser', null]);
   const embedded = await check(token({ signedIn: false, idStrength: 'visit', handle: null, embed: 'https://example.com' }));
   assert.deepEqual([embedded.player.idStrength, embedded.player.embed], ['visit', 'https://example.com']);
+});
+
+test('the ids an account had as a guest are handed on, and a list that is not one is refused', async () => {
+  const guestIds = ['55555555-5555-4555-8555-555555555555', '66666666-6666-4666-8666-666666666666'];
+  const { player } = await check(token({ previousIds: guestIds }));
+  assert.deepEqual(player.previousIds, guestIds, 'in the order they were sent');
+  assert.ok(Object.isFrozen(player.previousIds));
+  assert.deepEqual((await check(token({ previousIds: [] }))).player.previousIds, []);
+  assert.deepEqual((await check(token({ signedIn: false, idStrength: 'browser', handle: null }))).player.previousIds, [], 'a guest has none to name');
+  for (const previousIds of [null, 'one', {}, [7], [''], [null], [guestIds], [good.sub]]) {
+    assert.equal(await reason(token({ previousIds })), 'malformed', JSON.stringify(previousIds));
+  }
+  assert.equal(await reason(token({ signedIn: false, idStrength: 'browser', handle: null, previousIds: guestIds })), 'malformed', 'a guest that claims other guests');
+});
+
+test('the longest proof OpenGame makes is one every verifier reads', async () => {
+  const many = Array.from({ length: limits.platform.saves.previousIdsMax }, (_, at) => `55555555-5555-4555-8555-${String(at).padStart(12, '0')}`);
+  const longest = token({ previousIds: many, handle: 'h'.repeat(64), nonce: 'n'.repeat(128) });
+  // Verifiers already on creators' servers refuse past this number, and nothing here can reach them.
+  assert.ok(longest.length < limits.play.proofVerifier.tokenCharsMax / 2, `${longest.length} characters`);
+  assert.equal(await reason(longest, { nonce: 'n'.repeat(128) }), 'ACCEPTED');
 });
 
 test('forged: a changed claim, another key, another algorithm, no signature, or another kind of token', async () => {

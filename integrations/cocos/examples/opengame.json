@@ -1,0 +1,7 @@
+{
+  "title": "OpenGame Cocos example",
+  "description": "A Cocos Creator web export using the OpenGame services component.",
+  "genre": "puzzle-casual",
+  "controls": ["keyboard", "mouse"],
+  "leaderboards": [{ "key": "score", "order": "desc" }]
+}

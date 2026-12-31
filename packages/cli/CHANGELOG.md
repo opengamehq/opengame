@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.44
+
+- `opengame saves` is new: see whether cloud saves are on for your game, list its
+  players' saves, open one, put an earlier one back, put everybody back to before
+  a version, and export them all. Opening or putting back a player's save asks for
+  `--reason`, which OpenGame keeps.
+- `opengame.json` takes `stats`, numbers kept for each player. A leaderboard with `"from": "stat:<key>"` shows a stat, and `opengame check`
+  names a stat it cannot find.
+- `opengame dev` keeps saves and stats in the browser, so both work offline.
+
 ## 0.13.43
 
 - A game can have more than one author. `opengame collaborators` lists the people on

@@ -1,0 +1,8 @@
+{
+  "title": "Defold bridge example",
+  "description": "Source example for Defold player, leaderboard and analytics services.",
+  "genre": "party-social-sandbox",
+  "controls": ["keyboard", "mouse"],
+  "sdk": { "inject": true },
+  "leaderboards": [{ "key": "score", "order": "desc" }]
+}

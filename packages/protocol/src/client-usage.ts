@@ -54,6 +54,8 @@ export const CLI_USAGE_COMMANDS = [
   "updates", "updates:list", "updates:show", "updates:edit", "updates:post", "updates:delete",
   /* Related games (8 Dec 2026). */
   "related", "related:add", "related:remove", "related:set", "related:clear",
+  /* Players' cloud saves (29 Dec 2026). */
+  "saves", "saves:players", "saves:show", "saves:open", "saves:restore", "saves:restore-all", "saves:export",
   /* A game's collaborators and the invitations sent to this account (29 Dec 2026). */
   "collaborators", "collaborators:list", "collaborators:add", "collaborators:role", "collaborators:remove", "collaborators:leave",
   "invitations", "invitations:accept", "invitations:decline",
@@ -67,13 +69,14 @@ export const CLI_USAGE_COMMANDS = [
 export const CLI_LOCAL_COMMANDS = ["init", "check", "dev", "vendor", "setup", "skills", "token", "version", "help", "gui", "characters"] as const;
 
 /** The MCP server's tools, sent as `mcp:<tool>`. */
-export const MCP_USAGE_TOOLS = ["opengame_stats"] as const;
+export const MCP_USAGE_TOOLS = ["opengame_stats", "opengame_saves", "opengame_saves_players", "opengame_saves_player", "opengame_saves_open"] as const;
 
 const KNOWN_COMMANDS = new Set<string>([...CLI_USAGE_COMMANDS, ...MCP_USAGE_TOOLS.map(tool => `mcp:${tool}`)]);
 const SUBCOMMANDS: Record<string, readonly string[]> = { jam: ["enter", "withdraw", "reenter"], achievements: ["retire"],
   media: ["spec", "add", "add-recording", "list", "order", "edit", "rm", "sync"], banner: ["set", "style"], "share-image": ["set", "reset"],
   updates: ["list", "show", "edit", "post", "delete"],
   related: ["add", "remove", "set", "clear"],
+  saves: ["players", "show", "open", "restore", "restore-all", "export"],
   collaborators: ["list", "add", "role", "remove", "leave"], invitations: ["accept", "decline"] };
 
 /** The name the CLI sends for a command line, or null for a command that sends none. Only a

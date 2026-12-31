@@ -46,6 +46,21 @@ export const errorCatalogue: readonly ErrorEntry[] = Object.freeze([
   { code: 'session_changed', where: 'both', retryable: true, hint: 'The player signed in, out or switched account. Read the player again.' },
   { code: 'disposed', where: 'both', retryable: false, hint: 'og.dispose() was called on this client.' },
   { code: 'invalid_response', where: 'both', retryable: true, hint: 'A service answered with something the SDK does not accept. Try again, and report it if it repeats.' },
+  // Saves and stats (@opengamehq/sdk/saves, or OpenGame.saves and OpenGame.stats). A save refused for any
+  // of these is still in this browser, unless its row says otherwise.
+  { code: 'invalid_slot', where: 'result', retryable: false, hint: 'A slot name is up to 64 lowercase letters, digits, hyphens and underscores, and does not begin with og-. A version is a whole number from 1.' },
+  { code: 'invalid_save', where: 'result', retryable: false, hint: 'Save a JSON value, a Uint8Array or an ArrayBuffer with something in it. Nothing was kept. Use clear() to empty a slot.' },
+  { code: 'newer_format', where: 'result', retryable: false, hint: "The save was made by a newer version of the game than this one, so it is not loaded and nothing replaces it. Raise the slot's version when the shape of the save changes, and ask the player to load the page again." },
+  { code: 'upgrade_failed', where: 'result', retryable: false, hint: "The slot's upgrade() threw, so the save is left as it was and nothing replaces it. The reason has the message. Fix upgrade() and publish again." },
+  { code: 'too_large', where: 'result', retryable: false, hint: 'The save is over the size limit. It is kept in this browser and not on OpenGame.' },
+  { code: 'quota', where: 'result', retryable: false, hint: "The player has no room left for this game's saves. It is kept in this browser and not on OpenGame. Use fewer slots, or clear() the ones not needed." },
+  { code: 'slots_full', where: 'result', retryable: false, hint: 'The player has as many slots as one game may use. It is kept in this browser and not on OpenGame.' },
+  { code: 'moved', where: 'result', retryable: false, hint: 'The player is playing this slot in another tab or on another device, so this page stopped sending. It goes on from the newest save when they come back to it, or when you call load().' },
+  { code: 'not_loaded', where: 'result', retryable: false, hint: 'This player already has a save in this slot and the game has not loaded it, so nothing was replaced. Call load() before save().' },
+  { code: 'save_deleted', where: 'result', retryable: false, hint: 'This save was deleted for good while the game was running, with the player\'s account or because they asked. Nothing is kept.' },
+  { code: 'storage_unavailable', where: 'result', retryable: true, hint: 'This browser would not store the save, because its storage is blocked or full, and OpenGame does not have it either. It is in memory until the page closes.' },
+  { code: 'invalid_stat', where: 'result', retryable: false, hint: 'Use a stat declared in opengame.json, with the call that matches its op, and a finite number. The reason names the stat.' },
+  { code: 'server_only', where: 'result', retryable: false, hint: "This stat is declared with by: \"server\", so only the game's own server may change it." },
   { code: 'busy', where: 'result', retryable: true, hint: 'Too many requests are waiting on the page. Let one finish first.' },
 ]);
 

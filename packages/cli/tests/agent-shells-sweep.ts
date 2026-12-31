@@ -76,6 +76,7 @@ export const RUNS: Record<string, string[][]> = {
   banner: [["banner", "style", "classic", "--game", "abc123"], ["banner", "set"]],
   "share-image": [["share-image", "reset", "--game", "abc123"], ["share-image", "set"]],
   /* The list ends on the stand-in's answer; a delete without --yes is refused before anything is sent. */
+  saves: [["saves"], ["saves", "restore-all", "--before", "1.4", "--reason", "It wrote broken saves", "--game", "abc123"]],
   updates: [["updates", "list"], ["updates", "delete", "1.2", "--game", "abc123"]],
   /* The Game UI Database, on the stand-in through OPENGAME_GUI_URL so the sweep never asks the
      real host: a search, the filter values and the sets with a gameplay clip it answers, a set

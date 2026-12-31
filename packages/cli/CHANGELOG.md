@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.45
+
+- The SDK file that comes with the CLI is 0.8.0's. If a player switched accounts while a save was loading, the one
+  in 0.13.44 could give them the last account's save. Copy the file again if your game ships it.
+- `opengame dev` shows a stat on a leaderboard declared with `"from": "stat:<key>"`.
+
 ## 0.13.44
 
 - `opengame saves` is new: see whether cloud saves are on for your game, list its

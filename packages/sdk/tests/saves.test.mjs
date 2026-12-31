@@ -927,6 +927,28 @@ test('a guest signs in while their save is on its way: its answer, for the guest
   slot.save({ level: 3 }); await slot.flush(); assert.deepEqual(server.headOf('account-1'), { level: 3 }); assert.equal(server.forkOf('account-1'), undefined);
 });
 
+test('somebody else signs in at any moment of a load: they are given their own save, and the first person’s stays theirs', async () => {
+  const other = { id: 'account-2', account: true }; let waited = 0;
+  // Held at each hash and each read of this browser's copies in turn, which are all the waits after OpenGame has answered.
+  for (const theirs of [{ who: 'second' }, null]) for (const unsent of [false, true]) for (let at = 1; at <= 6; at++) {
+    const server = new Server(), browser = new Browser(), name = `${theirs ? 'has a save' : 'has none'}, ${unsent ? 'unsent' : 'sent'}, wait ${at}`;
+    const before = await open(server, browser, account), first = before.saves.slot('main'); await loaded(first); first.save({ who: 'first' }); await first.flush();
+    if (unsent) { server.fault = () => 'down'; first.save({ who: 'first, unsent' }); await turn(); } before.og.dispose(); server.fault = () => null;
+    if (theirs) { const b = await open(server, new Browser(), other), s = b.saves.slot('main'); await loaded(s); s.save(theirs); await s.flush(); b.og.dispose(); }
+    let n = 0, go = null; const held = new Promise(done => { go = done; }), hold = async run => { if (++n === at) await held; return run(); };
+    const page = await open(server, browser, account, { beforeLoad: context => { const { digest } = context.crypto.subtle; context.crypto.subtle.digest = (...args) => hold(() => digest(...args)); } }), slot = page.saves.slot('main'), given = [];
+    slot.onReplace(save => given.push(plain(save)?.data ?? null));
+    let early = false; const loading = slot.load(); void loading.then(() => { early = true; }); await turn(6); const ended = early; page.session(other); await turn(6); go(); const got = plain(await loading); await pass(page, 1000);
+    // A load that had ended was the first person's to have. One still going is answered for whoever is there now.
+    if (!ended) { waited++; assert.deepEqual(got, { ok: true, value: got.value && { ...got.value, data: theirs } }, `${name}: the load is answered for the second`); assert.equal(Boolean(got.value), Boolean(theirs), name); }
+    assert.ok(given.length > 0 && given.every(each => JSON.stringify(each) === JSON.stringify(theirs)), `${name}: given ${JSON.stringify(given)}`);
+    slot.save({ who: 'second, on' }); await slot.flush();
+    assert.ok(!server.kept('account-2').some(save => save?.who?.startsWith('first')), `${name}: nor sent as theirs`);
+    assert.deepEqual([...browser.storage].filter(([key, raw]) => key.startsWith('og:saves:1:account-2') && raw.includes('first')), [], `${name}: nor written under their name`);
+  }
+  assert.ok(waited >= 4, `${waited} of them were caught in the middle`);
+});
+
 test('a shared computer: nobody is given, or sent as, somebody else’s save', async () => {
   const server = new Server(), browser = new Browser(), other = { id: 'account-2', account: true };
   const page = await open(server, browser, { id: 'account-1', account: true }), slot = page.saves.slot('main'), given = [];

@@ -185,7 +185,7 @@ class Client {
   /** @internal For src/saves.ts: who the session is for and what it may do, read at the moment
    * it is asked. The token never leaves the SDK; `generation` moves whenever it changes. */
   grant() { return { win: this.win, local: this.localMode, token: this.sessionToken, generation: this.sessionGeneration, held: this.held, disposed: this.disposed, manifest: () => this.boards.manifestInput() }; }
-  private readonly boards = new Leaderboards(() => ({ win: this.win, local: this.localMode,
+  private readonly boards = new Leaderboards(() => ({ win: this.win, local: this.localMode, player: this.player.id,
     token: this.sessionToken, enabled: this.capabilities.includes("leaderboards"), preview: this.env.preview, disposed: this.disposed }), () => this.init(), name => this.feature(name));
   private parentOrigin: string | null = null;
   private initialization: Promise<Environment> | null = null;

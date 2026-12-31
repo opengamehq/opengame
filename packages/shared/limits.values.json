@@ -2583,12 +2583,12 @@
     "sdk": {
       "handshakeTimeoutMs": 4000,
       "handshakeRetryMs": 500,
-      "coreGzipBytesMax": 18370,
+      "coreGzipBytesMax": 18752,
       "bridgeGzipBytesMax": 71680,
-      "adapterGzipBytesMax": 19560,
+      "adapterGzipBytesMax": 19968,
       "avatarGzipBytesMax": 3072,
       "radioGzipBytesMax": 8192,
-      "savesGzipBytesMax": 17664,
+      "savesGzipBytesMax": 18176,
       "radio": {
         "requestsPerMinuteMax": 120,
         "tracksPageMax": 200,

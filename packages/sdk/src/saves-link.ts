@@ -5,6 +5,7 @@
 import { og, type OpenGameClient, type Result } from './index.js';
 import { onPageGameDomain } from './game-domain.js';
 import { devServer, type DevMode } from './saves-dev.js';
+import { folder } from './stat-key.js';
 
 declare const __SAVES_CONFIG__: { apiOrigin: string; timeoutMs: number; keepaliveBytesMax: number; uploadEveryMs: number; uploadPlayingMs: number };
 
@@ -92,7 +93,7 @@ export class Link {
   /** The game is up and nobody has pressed Play: it boots under its poster, on every page that shows one. */
   waiting() { return this.grant().held === true; }
   /** Two games on one localhost are two games. Hosted, each has an origin of its own. */
-  scope() { try { return this.grant().local ? `${new URL('./', this.win!.location.href).pathname}:` : ''; } catch { return ''; } }
+  scope() { try { return this.grant().local ? `${folder(this.win!.location.href)}:` : ''; } catch { return ''; } }
 
   who(): Who {
     const { local, token, disposed } = this.grant(), { id, signedIn } = this.client.player, offered = this.client.capabilities.includes('saves');

@@ -17,6 +17,7 @@
 import { applyStat, mergeStat, parseStats, type StatDeclaration } from '@opengame/shared/saves';
 import type { Result } from './index.js';
 import { delay, fail, json, newId, record, unanswered, type Link, type Reply, type Who } from './saves-link.js';
+import { LAST, STATS, statPath } from './stat-key.js';
 
 declare const __SAVES_CONFIG__: { leaseSeconds: number; uploadEveryMs: number; headerBytesMax: number; stats: { countMax: number; keyCharsMax: number; labelCharsMax: number; opsPerRequestMax: number; flushMs: number } };
 
@@ -49,7 +50,6 @@ type Op = 'add' | 'max' | 'min' | 'set';
 type Change = { stat: string; op: Op; value: number };
 type Batch = { id: string; ops: Change[] };
 type Queue = { at: number; batches: Batch[]; open: Change[] };
-const PREFIX = 'og:stats:1:', LAST = '/values';
 /** What a save's own fields may take of the line in front of it. */
 const SAVE_FIELDS = 2048;
 
@@ -185,7 +185,7 @@ export class StatBook implements Stats {
 
   // ---- This browser -----------------------------------------------------------------------------
 
-  private path(player: string) { return `${PREFIX}${this.link.scope()}${encodeURIComponent(player)}`; }
+  private path(player: string) { return statPath(this.link.scope(), player); }
   private store(): Storage | null { try { return this.link.win?.localStorage ?? null; } catch { return null; } }
   private read(key: string) { try { return this.store()?.getItem(key) ?? null; } catch { return null; } }
   private put(key: string, value: string | null) { try { if (value === null) this.store()?.removeItem(key); else this.store()?.setItem(key, value); } catch { /* full or blocked: it is still in memory */ } }
@@ -201,7 +201,7 @@ export class StatBook implements Stats {
     this.owner = this.link.who();
     this.values = record(json(new TextEncoder().encode(this.read(this.path(this.owner.key) + LAST) ?? ''))) as Record<string, number>;
     this.known = Object.keys(this.values).length > 0;
-    if (!this.locked) { this.locked = true; try { void this.link.win?.navigator.locks?.request(PREFIX + this.writer, () => new Promise(() => {})).catch(() => {}); } catch { /* none here: age decides */ } }
+    if (!this.locked) { this.locked = true; try { void this.link.win?.navigator.locks?.request(STATS + this.writer, () => new Promise(() => {})).catch(() => {}); } catch { /* none here: age decides */ } }
   }
   private async start() { await this.link.ready(); await this.declarations(); this.begin(); this.takeOver(); }
   private async declarations() {
@@ -230,7 +230,7 @@ export class StatBook implements Stats {
         for (const change of queue.open) append(this.queue.open, change);
         this.keep(); this.plan(0);
       };
-      if (locks) void locks.request(PREFIX + writer, { ifAvailable: true }, lock => { if (lock) take(); }).catch(() => {});
+      if (locks) void locks.request(STATS + writer, { ifAvailable: true }, lock => { if (lock) take(); }).catch(() => {});
       else if (Date.now() - (readQueue(this.read(name))?.at ?? 0) > __SAVES_CONFIG__.leaseSeconds * 1000) take();
     }
   }

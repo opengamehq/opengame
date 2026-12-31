@@ -3,6 +3,7 @@ import { BOARD_FORMATS, crossCheckBoards, filterParam, parseBoardShape, resolveS
 import type { Result } from './index.js';
 import { discard, readJson } from './response.js';
 import { gameHostLabelOf, isGameDomainHost, onPageGameDomain } from './game-domain.js';
+import { LAST, folder, statPath } from './stat-key.js';
 
 import type { ScoreMeta } from './score-meta.js';
 export type { ScoreMeta } from './score-meta.js';
@@ -83,7 +84,7 @@ export interface LeaderboardConfig {
   clampTolerance: number; statsBytesMax: number; metaPolicy: { keys: Readonly<Record<string, string>>; maxStringLength: number; maxBytes: number; digitRunMin: number; reservedLabels?: readonly string[] };
 }
 export interface LeaderboardContext {
-  win: Window | undefined; local: boolean; enabled: boolean; token: string | null; preview: boolean; disposed: boolean;
+  win: Window | undefined; local: boolean; player: string | null; enabled: boolean; token: string | null; preview: boolean; disposed: boolean;
 }
 /** Read where used rather than passed in, so build.mjs can fold each scalar bound
  * into its call site. As a constructor field the policy shipped as an object and
@@ -268,12 +269,18 @@ export class Leaderboards {
     const board = definitions.value.find(item => item.key === key);
     return board ? { ok: true, value: board } : fail('board_unavailable', 'Declare this board in opengame.json.');
   }
-  private storageKey(key: string) { return `og:dev:leaderboard:v1:${new URL('./opengame.json', this.context().win!.location.href).pathname}:${key}`; }
+  private storageKey(key: string) { return `og:dev:leaderboard:v1:${folder(this.context().win!.location.href)}opengame.json:${key}`; }
   /* What decides whether a stored local score still belongs to the board: everything but
      the words, so renaming a column keeps the score and changing a bound or a variant
      starts the board fresh, as changing the order always has. */
   private definition(board: Shape) { const { label: _label, scoreLabel: _scoreLabel, format: _format, ...meaning } = board; return JSON.stringify(meaning); }
   private stored(board: Shape): StoredScore | null {
+    if (board.fromStat) {
+      // What this player has of the stat, where stats.ts keeps it.
+      const { win, player } = this.context(), values: unknown = JSON.parse(win!.localStorage.getItem(statPath(`${folder(win!.location.href)}:`, player!) + LAST) ?? '{}');
+      const entry = object(values) && this.entry({ player_name: 'dev', score: values[board.fromStat], stats: {}, tags: {}, meta: {}, created_at: new Date().toISOString(), rank: 1 }, true);
+      return entry ? { entry, state: 'ok' } : null;
+    }
     const raw = this.context().win!.localStorage.getItem(this.storageKey(board.key));
     if (!raw) return null;
     if (raw.length > __SDK_CONFIG__.leaderboards.responseBytesMax) throw new Error('invalid local score');

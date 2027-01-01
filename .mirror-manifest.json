@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "7280c080569bf5c6da7f9e2188d8e3846a5a1ff4"
+    "commit": "1c278e0585a542fdd702cca86f0c01a7a5379d40"
   },
-  "digest": "6690def0e984db717866830aecb56b1531c0a144c1ec1c2a24002e581cf524d4",
+  "digest": "cf130e000f7981890a15697d013b8079820d443bb76a27626dc8568b2e484474",
   "skippedTests": [
     {
       "path": "integrations/dotnet/tests/consumer-assets.test.mjs",
@@ -197,8 +197,8 @@
     },
     {
       "path": "api-reference/openapi.json",
-      "bytes": 2245937,
-      "sha256": "616e7e245e58fec68bb62341cf72c384d36d935762bbf6c9c3f3af5fbf35e35b",
+      "bytes": 2245945,
+      "sha256": "a4b891745f5a5065ee88d9914590f7345ee0933eb50a5f4aef998104e51eef78",
       "executable": false
     },
     {
@@ -5375,20 +5375,20 @@
     },
     {
       "path": "packages/shared/limits.browser.json",
-      "bytes": 55176,
-      "sha256": "2a0261e532f4958469e2655698dc59b36d55203b0e6326815d80c268e3ad14cf",
+      "bytes": 55211,
+      "sha256": "507d0b1726d113131ddc89480ec75b3ea3cf89d23604fa63782b6d5bba86c045",
       "executable": false
     },
     {
       "path": "packages/shared/limits.json",
-      "bytes": 75654,
-      "sha256": "8821155e93d0a20ca5466c6d6c163b33f4e3515f1b3cd7073957735258bdbfd7",
+      "bytes": 75689,
+      "sha256": "2c95441dd9a5d033ddc31a986aef6b60924fdddfe54a84c52ecfce3e5ebca213",
       "executable": false
     },
     {
       "path": "packages/shared/limits.values.json",
-      "bytes": 75654,
-      "sha256": "8821155e93d0a20ca5466c6d6c163b33f4e3515f1b3cd7073957735258bdbfd7",
+      "bytes": 75689,
+      "sha256": "2c95441dd9a5d033ddc31a986aef6b60924fdddfe54a84c52ecfce3e5ebca213",
       "executable": false
     },
     {

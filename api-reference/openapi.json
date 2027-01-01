@@ -1966,14 +1966,6 @@
                         },
                         "met": {
                           "type": "boolean"
-                        },
-                        "games": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "gamesNeed": {
-                          "type": "integer",
-                          "minimum": 0
                         }
                       },
                       "required": [
@@ -5922,14 +5914,6 @@
                                 },
                                 "met": {
                                   "type": "boolean"
-                                },
-                                "games": {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                "gamesNeed": {
-                                  "type": "integer",
-                                  "minimum": 0
                                 }
                               },
                               "required": [
@@ -17910,8 +17894,6 @@
                           "key": "audience",
                           "have": 31,
                           "need": 50,
-                          "games": 1,
-                          "gamesNeed": 5,
                           "met": false
                         }
                       ]
@@ -18243,8 +18225,6 @@
                           "key": "audience",
                           "have": 31,
                           "need": 50,
-                          "games": 1,
-                          "gamesNeed": 5,
                           "met": false
                         }
                       ]
@@ -52432,8 +52412,6 @@
                           "key": "audience",
                           "have": 31,
                           "need": 50,
-                          "games": 1,
-                          "gamesNeed": 5,
                           "met": false
                         }
                       ]

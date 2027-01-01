@@ -11,8 +11,6 @@ export const deployTierSchema = z.object({
   next: z.object({ tier: deployTierNameSchema, perDay: z.number().int().positive(), needs: z.array(z.object({
     key: z.enum(["live_games", "days_published", "clean_deploys", "audience", "standing"]),
     have: z.number().int().min(0), need: z.number().int().min(0), met: z.boolean(),
-    /** For `audience`: the live games that stand in for the players. */
-    games: z.number().int().min(0).optional(), gamesNeed: z.number().int().min(0).optional(),
   })) }).nullable(),
 });
 export type DeployTierWire = z.infer<typeof deployTierSchema>;
@@ -33,8 +31,7 @@ export function deployTierNeed(need: Need): DeployTierNeedLine {
     case "live_games": return { ...row, label: need.need === 1 ? "Publish your first game" : `Have ${need.need} live games`, progress: counted };
     case "days_published": return { ...row, label: `${many(need.need, "day")} since your first game went live`, progress: counted };
     case "clean_deploys": return { ...row, label: `${need.need} different builds that passed the checks`, progress: counted };
-    case "audience": return { ...row, label: `${many(need.need, "different player")}, or ${many(need.gamesNeed ?? 0, "live game")}`,
-      progress: need.met ? "Done" : `${many(need.have, "player")}, ${many(need.games ?? 0, "game")}` };
+    case "audience": return { ...row, label: many(need.need, "different player"), progress: counted };
     case "standing": return { ...row, label: "No copyright strike or publishing pause", progress: "Not yet" };
   }
 }

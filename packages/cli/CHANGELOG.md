@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.46
+
+- The SDK file that comes with the CLI is 0.8.1's. A guest who signed in at the moment a newer save from another
+  device was being brought in, with no connection, could not save again until the page was loaded again. If you
+  copied `opengame-global.js` into your game, copy it again.
+
 ## 0.13.45
 
 - The SDK file that comes with the CLI is 0.8.0's. If a player switched accounts while a save was loading, the one

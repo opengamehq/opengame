@@ -1966,14 +1966,6 @@
                         },
                         "met": {
                           "type": "boolean"
-                        },
-                        "games": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "gamesNeed": {
-                          "type": "integer",
-                          "minimum": 0
                         }
                       },
                       "required": [
@@ -2006,7 +1998,7 @@
           "next"
         ],
         "additionalProperties": false,
-        "description": "How many deploys an account may begin in any 24 hours, and each thing the next tier asks with where the account stands."
+        "description": "How many deploys an account may begin in any 24 hours, and each thing the next tier asks with where the account stands. `next` is null at the highest tier, when the team set the tier, and for OpenGame CLI 0.13.47 on its way to Experienced, which cannot word that step."
       },
       "PlatformUsage": {
         "type": "object",
@@ -5922,14 +5914,6 @@
                                 },
                                 "met": {
                                   "type": "boolean"
-                                },
-                                "games": {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                "gamesNeed": {
-                                  "type": "integer",
-                                  "minimum": 0
                                 }
                               },
                               "required": [
@@ -17910,8 +17894,6 @@
                           "key": "audience",
                           "have": 31,
                           "need": 50,
-                          "games": 1,
-                          "gamesNeed": 5,
                           "met": false
                         }
                       ]
@@ -18243,8 +18225,6 @@
                           "key": "audience",
                           "have": 31,
                           "need": 50,
-                          "games": 1,
-                          "gamesNeed": 5,
                           "met": false
                         }
                       ]
@@ -52432,8 +52412,6 @@
                           "key": "audience",
                           "have": 31,
                           "need": 50,
-                          "games": 1,
-                          "gamesNeed": 5,
                           "met": false
                         }
                       ]

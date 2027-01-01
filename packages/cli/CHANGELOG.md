@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.48
+
+- `opengame limits` says what Experienced takes now: 50 different players. A number of live games no longer stands in
+  for them.
+- OpenGame tells CLI 0.13.47 the tier and its deploys a day, and leaves out what Experienced takes (`next` is null),
+  because that release would word it wrongly. Run `opengame upgrade` to see it.
+
 ## 0.13.47
 
 - `opengame deploy --preview` uploads a build only you can play, to try it on another device. It is checked like any

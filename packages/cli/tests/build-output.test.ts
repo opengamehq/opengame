@@ -74,9 +74,9 @@ test("opengame limits says the deploy tier and only what is still to do for the 
   const { tierLines } = await import("../src/allowance");
   assert.deepEqual(tierLines({ tier: "creator", perDay: 10, source: "earned", next: { tier: "experienced", perDay: 25, needs: [
     { key: "days_published", have: 14, need: 14, met: true }, { key: "clean_deploys", have: 6, need: 10, met: false },
-    { key: "audience", have: 31, need: 50, games: 2, gamesNeed: 5, met: false }] } }),
+    { key: "audience", have: 31, need: 50, met: false }] } }),
   ["Deploy tier: Creator, 10 deploys in any 24 hours",
-    "Experienced gets 25. Still to do: 10 different builds that passed the checks (6 of 10); 50 different players, or 5 live games (31 players, 2 games)"]);
+    "Experienced gets 25. Still to do: 10 different builds that passed the checks (6 of 10); 50 different players (31 of 50)"]);
   assert.deepEqual(tierLines({ tier: "experienced", perDay: 25, source: "role", next: null }), ["Deploy tier: Experienced, 25 deploys in any 24 hours"]);
   assert.deepEqual([tierLines(null), tierLines(undefined)], [[], []]);
 });

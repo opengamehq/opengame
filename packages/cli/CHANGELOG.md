@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.48
+
+- `opengame limits` says what Experienced takes now: 50 different players. A number of live games no longer stands in
+  for them.
+
 ## 0.13.47
 
 - `opengame deploy --preview` uploads a build only you can play, to try it on another device. It is checked like any

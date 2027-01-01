@@ -1,6 +1,6 @@
 {
   "name": "@opengamehq/cli",
-  "version": "0.13.47",
+  "version": "0.13.48",
   "private": true,
   "description": "Deploy browser games to OpenGame from the command line.",
   "keywords": [

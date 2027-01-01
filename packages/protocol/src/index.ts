@@ -44,6 +44,7 @@ export * from "./deploy-source";
 export * from "./ignore-file";
 
 export * from "./bootstrap";
+export * from "./deploy-tier";
 export * from "./client-usage";
 
 export { studioExperimentSchema, studioExperimentRefusals, type StudioExperimentRefusal } from "./experiments";

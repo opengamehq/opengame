@@ -1,5 +1,9 @@
 # opengame-deploy changelog
 
+## 1.1.35
+
+Deploys a day depend on the account: 5, 10 with a live game, 25 once Experienced. `opengame deploy --preview` uploads a private preview that uses none of them. (1 Jan 2027)
+
 ## 1.1.34
 
 Progress is kept with cloud saves and stats, with `stats` declared in `opengame.json`; until they are open for a game, saves stay in the browser. (29 Dec 2026)

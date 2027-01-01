@@ -246,6 +246,8 @@
     "text.mediaTitle.min",
     "text.platformAppeal.max",
     "text.platformAppeal.min",
+    "text.playLoadError.max",
+    "text.playLoadError.min",
     "text.playerReview.max",
     "text.playerReview.min",
     "text.prizePayoutNote.max",

@@ -7,7 +7,7 @@ import { readProject, updateProject } from "./project";
 import { confirm } from "./prompt";
 
 type Declared = NonNullable<GameManifest["achievements"]>;
-type Operation = { id: string; state: string; gameId: string | null; releaseId: string | null };
+type Operation = { id: string; state: string; gameId: string | null; releaseId: string | null; noReview?: { code: string } };
 
 /**
  * The declared achievements the server does not already hold as declared: missing, retired or
@@ -39,6 +39,8 @@ async function unsaved(api: Api, token: string, path: string, declared: Declared
  * cannot prevent a rollback between its read and write. */
 export async function syncAchievements(api: Api, token: string, root: string, op: Operation, declared: Declared | undefined, output: Output): Promise<void> {
   if (op.state !== "ready" || !op.gameId || !declared?.length) return;
+  // A private preview changes nothing on the game. Once it is sent to review, status saves them.
+  if (op.noReview?.code === "preview") return;
   const gameId = op.gameId;
   const state = await readProject(root, api.origin);
   if (state.achievements?.gameId === gameId && state.achievements.saved === op.id) return;

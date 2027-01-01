@@ -56,6 +56,8 @@ export const incrementalDeploySchema = z.strictObject({
   /* `opengame deploy --unlisted`: the game is unlisted the moment the operation has it, before
      anything can publish it (20261220235500). Only ever "unlisted": a deploy never lists a game. */
   listing: z.literal("unlisted").optional(),
+  /** `deploy --preview`: checked and playable by its creator, never sent to review by itself. */
+  preview: z.literal(true).optional(),
 }).superRefine((value, ctx) => {
   if (value.fileCount !== value.files.length || value.byteSize !== incrementalArchiveBytes(value.files)) ctx.addIssue({ code: "custom", message: "The archive size and file count must match the canonical file manifest." });
 });

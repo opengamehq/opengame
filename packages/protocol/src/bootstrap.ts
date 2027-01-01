@@ -1,3 +1,4 @@
+import { deployTierSchema } from "./deploy-tier";
 import { z } from "./zod";
 
 /** A null ceiling means this is an observed count, not an enforced allowance.
@@ -21,6 +22,10 @@ export const bootstrapSchema = z.object({
   bundle: z.object({ archiveBytesMax: z.number().int().positive(), fileCountMax: z.number().int().positive() }).passthrough(),
   platform: z.record(z.string(), z.unknown()).optional(),
   usage: platformUsageSchema.optional(),
+  /* Beside `usage` and never in it: every CLI before 1 Jan 2027 reads `usage` as a record of meters
+     and refuses the whole answer for a row that is not one. Unread here rather than refused, for
+     the same reason one release later. */
+  deployTier: deployTierSchema.nullable().optional().catch(undefined),
   package: z.string().nullable().optional(),
   /* archiveParts: the server takes an archive in parts (POST /api/v1/deploys with
      multipart: true). Absent from every server before 4 Nov 2026, so a CLI sends one PUT to

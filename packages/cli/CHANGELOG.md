@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.47
+
+- `opengame deploy --preview` uploads a build only you can play, to try it on another device. It is checked like any
+  deploy, it never goes to review by itself, and it does not use one of your deploys for the day. Send it to review
+  with `opengame submit`, or from its page.
+- `opengame limits` says which deploy tier your account is on and what the next one needs: 5 deploys a day to start,
+  10 with a live game and 25 once you are Experienced.
+- A token can have a daily deploy limit of its own, set in Settings. A deploy past it says so, and uploads nothing.
+
 ## 0.13.46
 
 - The SDK file that comes with the CLI is 0.8.1's. A guest who signed in at the moment a newer save from another

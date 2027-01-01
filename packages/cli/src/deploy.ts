@@ -941,7 +941,7 @@ function resumableDrop(error: unknown): error is CliError {
     ["network", "upload_interrupted", "temporarily_unavailable"].includes(error.code);
 }
 /** The 429s an allowance gives, which the database raises before a deploy exists (lib/platform/deploy.ts DATABASE_REFUSALS). */
-const ALLOWANCE_REFUSALS = ["deploy_rate_limited", "deploy_day_limited", "scan_budget_exhausted", "platform_scan_budget_exhausted", "storage_budget_exhausted"] as const;
+const ALLOWANCE_REFUSALS = ["deploy_rate_limited", "deploy_day_limited", "deploy_token_day_limited", "preview_day_limited", "scan_budget_exhausted", "platform_scan_budget_exhausted", "storage_budget_exhausted"] as const;
 class DeadUpload extends Error { constructor(readonly cause: CliError) { super(cause.message); } }
 
 /** The terminal's answer to "minor, patch or major": p or patch, major, and anything else, Enter
@@ -974,6 +974,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
   /* --publish waits for the checks and then for review, so it cannot also return at once. Its
      answers are read before anything is uploaded, so a flag the server would refuse costs
      nothing; the jam's flags mean nothing without it. */
+  if (flags.publish && flags.preview) throw new CliError("conflicting_flags", "Use --publish or --preview, not both. A preview never goes live by itself.", 2);
   if (flags.publish && flags["no-wait"]) throw new CliError("conflicting_flags", "Use --publish or --no-wait, not both. --publish waits for review and publishes when it passes.", 2);
   /* Only the jam's flags and the banner style: deploy's own --title, --description and --genre
      write a missing opengame.json, so the game then has those words and publishing them again
@@ -1159,6 +1160,18 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
       if (command !== "deploy" || !flags.unlisted || (saved?.request as { listing?: string } | undefined)?.listing === "unlisted") return;
       throw new CliError("conflicting_flags", "This folder's last deploy is still on its way and did not ask for Unlisted, so --unlisted cannot ride on it. Run opengame listing unlisted to unlist the game now, then deploy again if anything changed.", 2, { next: "opengame listing unlisted" });
     };
+    /* --preview rides on the request in the same way, and the other way round matters as much: a
+       saved ordinary deploy followed under --preview goes to review and can go live, and a saved
+       preview followed by a plain deploy never does. So neither follows the other. */
+    const previewing = Boolean(flags.preview);
+    const otherKind = (saved: { request: object } | undefined) => command === "deploy" && saved !== undefined
+      && Boolean((saved.request as { preview?: boolean }).preview) !== previewing;
+    const refusePreviewRide = (saved: { request: object } | undefined) => {
+      if (!otherKind(saved)) return;
+      throw previewing
+        ? new CliError("conflicting_flags", "This folder's last deploy is already on its way to review, so --preview cannot make it private. Follow it with opengame status --watch, then run opengame deploy --preview again.", 2, { next: "opengame status --watch" })
+        : new CliError("conflicting_flags", "This exact build is already up as a private preview, so nothing was uploaded again. Run opengame submit once its checks pass to send it to review.", 2, { next: "opengame submit" });
+    };
     const upload = (restarted: boolean, pinned?: string) => withProject(root, api.origin, async (state, save) => {
       // Keep the exact checked bytes for this attempt. The disk copy remains
       // necessary for another process to resume, but re-reading and hashing it
@@ -1180,6 +1193,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           if (remember(latest, state)) await save();
           if (latest.state !== "uploading") {
             refuseUnlistedRide(saved);
+            refusePreviewRide(saved);
             return { op: latest, title: saved.request.manifest.title,
               achievements: saved.request.manifest.achievements, kind: saved.request.manifest };
           }
@@ -1193,6 +1207,17 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
         resume = false;
         restarted = true;
         output.emit({ type: "notice", code: "upload_restarted", message: "The saved file upload exceeds the server assembly limit. Starting a new direct ZIP upload from your current files." });
+      }
+      /* An interrupted deploy of the other kind is not the one that was asked for, so this starts
+         afresh rather than resume it. Its own operation, if it has one, goes on or expires as it was. */
+      if (resume && otherKind(saved)) {
+        if (key) throw new CliError("conflicting_flags", `The deploy saved under this --idempotency-key ${previewing ? "is not" : "is"} a private preview. Use a new --idempotency-key.`, 2);
+        saved!.terminal = true;
+        await save();
+        resume = false;
+        restarted = true;
+        output.emit({ type: "notice", code: "upload_restarted", message: previewing ? "The last deploy in this folder is not a private preview, so it was not resumed. Starting a private preview from your current files."
+          : "The last deploy in this folder is a private preview, so it was not resumed. Starting a deploy from your current files." });
       }
       if (resume && assetPlan && !saved?.unityAssets) {
         throw new CliError("conflicting_flags", "The saved upload uses a different delivery route. Use a new --idempotency-key for the asset plan.", 2);
@@ -1243,7 +1268,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           await prepared.archive.dispose();
         }
       }
-      if (resume) refuseUnlistedRide(saved);
+      if (resume) { refuseUnlistedRide(saved); refusePreviewRide(saved); }
       if (!resume) {
         const { manifest, archive } = prepared!;
         fileRelated = manifest.related;
@@ -1279,6 +1304,7 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
           // anything any more: OpenGame makes it after approval (archive.ts says so once).
           manifest: withoutCover({ ...manifest, ...(manifest.build ? { build: { output: manifest.build.output } } : {}) }),
           metadataRevision: state.metadataRevision ?? null, metadata, ...(command === "deploy" && flags.unlisted ? { listing: "unlisted" as const } : {}),
+          ...(command === "deploy" && flags.preview ? { preview: true as const } : {}),
           ...(provisional.length ? { provisional } : {}),
           ...(notes ? { notes } : {}),
           ...(updateTitle ? { updateTitle } : {}),
@@ -1564,12 +1590,12 @@ export async function deployCommand(command: "deploy" | "status", root: string, 
     if (wantedRelated?.length && !op.gameId) {
       output.emit({ type: "notice", code: "related_pending", message: "The related games in opengame.json are linked once OpenGame has named this game. Run opengame status in this folder in a minute, or deploy with --wait." });
     }
-    if (op.state !== "failed" && op.state !== "expired") await reviewContinues(api, token, root, op, output);
+    if (!previewing && op.state !== "failed" && op.state !== "expired") await reviewContinues(api, token, root, op, output);
     await syncAchievements(api, token, root, op, result.achievements, output);
     /* Achievements are saved once the preview is ready, and a plain deploy has gone by then.
        `status` finishes the job from this folder (it did for --no-wait all along); said here,
        because "you can close this terminal" read as though nothing was left to do. */
-    if (op.state !== "ready" && !terminal(op) && result.achievements?.length) {
+    if (!previewing && op.state !== "ready" && !terminal(op) && result.achievements?.length) {
       output.emit({ type: "notice", code: "achievements_pending", message: "The achievements in opengame.json are saved once the preview is ready. Run opengame status in this folder after that, or deploy with --wait." });
     }
     /* --publish: once the preview is ready, the release goes to review by itself; this follows

@@ -1,3 +1,4 @@
+import { deployTierSchema } from "./deploy-tier";
 import { z } from "./zod";
 
 /**
@@ -190,6 +191,8 @@ export const accountLimitsSchema = z.object({
     exempt: z.boolean(),
   })),
   paused: z.object({ reason: z.string().min(1), liftsAt: iso.nullable() }).nullable(),
+  /** Absent from a server before 1 Jan 2027; null for an account with no daily limits. */
+  deployTier: deployTierSchema.nullable().optional(),
 });
 export type AccountLimitsWire = z.infer<typeof accountLimitsSchema>;
 export type AccountLimitsAnswer = AccountLimitsWire;

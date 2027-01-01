@@ -193,6 +193,39 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
     const named = location.ancestorOrigins ? location.ancestorOrigins[0] : null;
     if (named && trusted(named)) documentParent = named;
   } catch { /* No list: the probe names the parent. */ }
+  // THE FIRST THING THAT BROKE, told to the page once. When a game never gets as far as ready(),
+  // this is what its creator needs to hear, and what tells an update that broke the game from a
+  // player who left early. An uncaught error, a rejection nobody handled, or a script that could
+  // not be fetched; an image or a sound that failed is not the game failing. A refused autoplay, an
+  // aborted request and the browser's ResizeObserver notice happen in games that run perfectly well.
+  // The page reads it only until the game says it is ready, and trusts it for nothing but words.
+  let fault = null;
+  const reportFault = () => {
+    if (!fault || !documentParent) return;
+    const message = fault;
+    fault = '';
+    host.postMessage({ og: 1, type: 'load-error', message }, documentParent);
+  };
+  const noteFault = (text) => { if (fault === null && typeof text === 'string' && text) { fault = text.slice(0, 400); reportFault(); } };
+  const faultText = (thrown, otherwise) => {
+    try {
+      if (thrown && typeof thrown === 'object' && typeof thrown.message === 'string') return (typeof thrown.name === 'string' && thrown.name ? thrown.name : 'Error') + ': ' + thrown.message;
+      return typeof thrown === 'string' ? thrown : otherwise;
+    } catch { return otherwise; }
+  };
+  addEventListener('error', (event) => {
+    if (!event.isTrusted) return;
+    const at = event.target;
+    if (at && at !== globalThis) { if (at.tagName === 'SCRIPT' && typeof at.src === 'string') noteFault('Could not load ' + (at.src || 'a script')); return; }
+    if (typeof event.message === 'string' && event.message.startsWith('ResizeObserver loop')) return;
+    noteFault(faultText(event.error, event.message));
+  }, true);
+  addEventListener('unhandledrejection', (event) => {
+    if (!event.isTrusted) return;
+    let name = '';
+    try { name = event.reason ? event.reason.name : ''; } catch { /* A getter that throws: kept without it. */ }
+    if (name !== 'AbortError' && name !== 'NotAllowedError') noteFault(faultText(event.reason, 'A promise was rejected with no reason'));
+  });
   let lastInput = -Infinity;
   let inputSuspended = false;
   const reportInput = () => {
@@ -7410,6 +7443,7 @@ export const GAME_AUDIO_RUNTIME = String.raw`(() => {
       // Ordinary embed players already have a Play button.
       if (data.waitForPress !== true) awaitingPress = false;
       hideShell();
+      reportFault();
       reportDocument();
       reportProgress();
       viewTold = '';

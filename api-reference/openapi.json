@@ -146,6 +146,8 @@
               "idempotency_conflict",
               "deploy_rate_limited",
               "deploy_day_limited",
+              "deploy_token_day_limited",
+              "preview_day_limited",
               "owner_mismatch",
               "github_owner_unproved",
               "github_unreachable",
@@ -1899,6 +1901,113 @@
         },
         "description": "The platform limits a deploy is held to: build and upload timeouts, the size and count caps of each upload lane, the `opengame.json` field limits, and how long releases are kept. The server sends exactly these keys. Your own rate and storage allowances are in `usage`."
       },
+      "DeployTier": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "new",
+              "creator",
+              "experienced"
+            ]
+          },
+          "perDay": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "earned",
+              "role",
+              "staff"
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "creator",
+                      "experienced"
+                    ]
+                  },
+                  "perDay": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "enum": [
+                            "live_games",
+                            "days_published",
+                            "clean_deploys",
+                            "audience",
+                            "standing"
+                          ]
+                        },
+                        "have": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "need": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "met": {
+                          "type": "boolean"
+                        },
+                        "games": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "gamesNeed": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "have",
+                        "need",
+                        "met"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "tier",
+                  "perDay",
+                  "needs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tier",
+          "perDay",
+          "source",
+          "next"
+        ],
+        "additionalProperties": false,
+        "description": "How many deploys an account may begin in any 24 hours, and each thing the next tier asks with where the account stands."
+      },
       "PlatformUsage": {
         "type": "object",
         "propertyNames": {
@@ -2143,6 +2252,10 @@
           "listing": {
             "type": "string",
             "const": "unlisted"
+          },
+          "preview": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -2348,6 +2461,10 @@
           "listing": {
             "type": "string",
             "const": "unlisted"
+          },
+          "preview": {
+            "type": "boolean",
+            "const": true
           },
           "delivery": {
             "const": "unity-assets-v1",
@@ -5730,6 +5847,119 @@
                 "required": [
                   "reason",
                   "liftsAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deployTier": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "creator",
+                      "experienced"
+                    ]
+                  },
+                  "perDay": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "earned",
+                      "role",
+                      "staff"
+                    ]
+                  },
+                  "next": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "tier": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "creator",
+                              "experienced"
+                            ]
+                          },
+                          "perDay": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "needs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "live_games",
+                                    "days_published",
+                                    "clean_deploys",
+                                    "audience",
+                                    "standing"
+                                  ]
+                                },
+                                "have": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "need": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "met": {
+                                  "type": "boolean"
+                                },
+                                "games": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "gamesNeed": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "have",
+                                "need",
+                                "met"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "tier",
+                          "perDay",
+                          "needs"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "tier",
+                  "perDay",
+                  "source",
+                  "next"
                 ],
                 "additionalProperties": false
               },
@@ -17467,6 +17697,17 @@
                     "usage": {
                       "$ref": "#/components/schemas/PlatformUsage"
                     },
+                    "deployTier": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/DeployTier"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The account's deploy tier and what the next one asks. Null for an account with no daily limit. Since 1 January 2027."
+                    },
                     "package": {
                       "type": [
                         "string",
@@ -17616,8 +17857,8 @@
                     },
                     "deploysPerDay": {
                       "used": 2,
-                      "max": 5,
-                      "remaining": 3,
+                      "max": 10,
+                      "remaining": 8,
                       "resetsAt": "2026-10-22T14:29:47Z"
                     },
                     "heldBytes": {
@@ -17643,6 +17884,37 @@
                       "remaining": 1,
                       "jamSlug": "global-ai-game-jam-2026",
                       "jamName": "OpenGame Jam #1"
+                    }
+                  },
+                  "deployTier": {
+                    "tier": "creator",
+                    "perDay": 10,
+                    "source": "earned",
+                    "next": {
+                      "tier": "experienced",
+                      "perDay": 25,
+                      "needs": [
+                        {
+                          "key": "days_published",
+                          "have": 9,
+                          "need": 14,
+                          "met": false
+                        },
+                        {
+                          "key": "clean_deploys",
+                          "have": 6,
+                          "need": 10,
+                          "met": false
+                        },
+                        {
+                          "key": "audience",
+                          "have": 31,
+                          "need": 50,
+                          "games": 1,
+                          "gamesNeed": 5,
+                          "met": false
+                        }
+                      ]
                     }
                   },
                   "package": null,
@@ -17833,6 +18105,17 @@
                     },
                     "usage": {
                       "$ref": "#/components/schemas/PlatformUsage"
+                    },
+                    "deployTier": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/DeployTier"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The account's deploy tier and what the next one asks. Null for an account with no daily limit. Since 1 January 2027."
                     }
                   }
                 },
@@ -17907,8 +18190,8 @@
                     },
                     "deploysPerDay": {
                       "used": 2,
-                      "max": 5,
-                      "remaining": 3,
+                      "max": 10,
+                      "remaining": 8,
                       "resetsAt": "2026-10-22T14:29:47Z"
                     },
                     "heldBytes": {
@@ -17934,6 +18217,37 @@
                       "remaining": 1,
                       "jamSlug": "global-ai-game-jam-2026",
                       "jamName": "OpenGame Jam #1"
+                    }
+                  },
+                  "deployTier": {
+                    "tier": "creator",
+                    "perDay": 10,
+                    "source": "earned",
+                    "next": {
+                      "tier": "experienced",
+                      "perDay": 25,
+                      "needs": [
+                        {
+                          "key": "days_published",
+                          "have": 9,
+                          "need": 14,
+                          "met": false
+                        },
+                        {
+                          "key": "clean_deploys",
+                          "have": 6,
+                          "need": 10,
+                          "met": false
+                        },
+                        {
+                          "key": "audience",
+                          "have": 31,
+                          "need": 50,
+                          "games": 1,
+                          "gamesNeed": 5,
+                          "met": false
+                        }
+                      ]
                     }
                   }
                 }
@@ -18169,7 +18483,7 @@
           }
         ],
         "summary": "Start a deploy",
-        "description": "Declares an archive by size, file count and SHA-256, creates the operation, and returns a presigned create-only upload. With `multipart: true` and an archive over 67108864 bytes, it returns `multipart` instead: send each part to a URL from `POST /api/v1/operations/{id}/upload/parts`, then confirm. Without it, an archive over 524288000 bytes is refused as `bundle_limit`. Requires the `deploy` scope. Omit `gameId` to create a game. Limited to 30 deploys an hour per account and 30 per token, and to 5 per account in any 24 hours. Retrying with the same `Idempotency-Key` returns the same operation, so a timeout never makes a second game. A browser session must send `Origin` set to the OpenGame origin.",
+        "description": "Declares an archive by size, file count and SHA-256, creates the operation, and returns a presigned create-only upload. With `multipart: true` and an archive over 67108864 bytes, it returns `multipart` instead: send each part to a URL from `POST /api/v1/operations/{id}/upload/parts`, then confirm. Without it, an archive over 524288000 bytes is refused as `bundle_limit`. Requires the `deploy` scope. Omit `gameId` to create a game. Limited to 30 deploys an hour per account and 30 per token, and to 5 per account in any 24 hours, 10 with a live game and 25 once Experienced. `GET /api/v1/limits` answers the account's own in `deployTier`. Retrying with the same `Idempotency-Key` returns the same operation, so a timeout never makes a second game. A browser session must send `Origin` set to the OpenGame origin.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -18381,6 +18695,14 @@
                       "unlisted"
                     ],
                     "description": "Make the game unlisted the moment this deploy has it, before review or automatic publication can make it live: playable by anybody with its link, and on no gallery, profile, feed or jam list. Kept for the game's next publish, as `POST /api/v1/games/{id}/listing` keeps it. Refused with 409 `listing_jam_entry`, before anything is uploaded, for a game with a live jam entry. What `opengame deploy --unlisted` sends. A deploy never makes a game public."
+                  },
+                  "preview": {
+                    "type": "boolean",
+                    "const": true,
+                    "description": "Send `true` for a private preview: the build is checked and only its creator can play it. It never goes to review by itself and does not count toward deploys a day. Send it to review later from its deployment page, or with `POST /api/v1/submissions`.",
+                    "examples": [
+                      true
+                    ]
                   }
                 }
               }
@@ -18569,7 +18891,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited` (30 an hour per account, 30 per token), `deploy_day_limited` (5 in any 24 hours per account), `storage_budget_exhausted`, or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it, then send the same request with the same key. `storage_budget_exhausted` gives one only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited` (30 an hour per account, 30 per token), `deploy_day_limited` (5, 10 or 25 in any 24 hours per account, by its deploy tier), `deploy_token_day_limited` (the daily limit this token was given), `preview_day_limited` (25 private previews in any 24 hours per account), `storage_budget_exhausted`, or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it, then send the same request with the same key. `storage_budget_exhausted` gives one only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18866,7 +19188,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `deploy_token_day_limited`, `preview_day_limited`, `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21071,7 +21393,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `deploy_token_day_limited`, `preview_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21414,7 +21736,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `deploy_token_day_limited`, `preview_day_limited`, `scan_budget_exhausted` (a granted lane's own allowance, which counts asset bytes), `storage_budget_exhausted` or `rate_limited` for this token. Wait `retryAfterSeconds` when the body gives it: an allowance says when it frees up, and `storage_budget_exhausted` only when a failed deploy is waiting to be cleared. `publish_day_limited` or `publish_month_limited`: a deploy with no `gameId` would make one new game more than the account may publish in 24 hours or 30 days, so nothing was started. The body carries `limit`, `used` and `resetsAt`, and updates to live games still work. `rate_limited` for a GitHub deploy: this account asked for 30 GitHub repository checks in the last hour, the most it can, so nothing was uploaded. Wait `retryAfterSeconds`, or deploy the build with Drop or the CLI.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43360,7 +43682,7 @@
             }
           },
           "429": {
-            "description": "`deploy_rate_limited`, `deploy_day_limited`, `storage_budget_exhausted` or `rate_limited`. Wait `retryAfterSeconds` when the body gives it. The deploy inside the remix counts against the token's allowance a second time.",
+            "description": "`deploy_rate_limited`, `deploy_day_limited`, `deploy_token_day_limited`, `storage_budget_exhausted` or `rate_limited`. Wait `retryAfterSeconds` when the body gives it. The deploy inside the remix counts against the token's allowance a second time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -50377,7 +50699,7 @@
             }
           },
           "429": {
-            "description": "`rate_limited`: this token made too many requests. `submission_quota_exhausted`: the account used its 5 submissions for this UTC day, counting entries made on the website, so wait `retryAfterSeconds`, which runs to midnight UTC. `gpu_quota_exhausted`: the playtest runs for the last 24 hours are used, so wait `retryAfterSeconds`. Nothing was submitted in any of these cases.",
+            "description": "`rate_limited`: this token made too many requests. `submission_quota_exhausted`: the account used its 5 submissions for this UTC day, counting entries made on the website, so wait `retryAfterSeconds`, which runs to midnight UTC. `gpu_quota_exhausted`: the playtest runs for the last 24 hours are used, so wait `retryAfterSeconds`. `deploy_token_day_limited`: this release is a private preview, and the token has used the deploys a day its owner set for it. `deploy_day_limited`: the same, and the account has used its deploys for the last 24 hours. Nothing was submitted in any of these cases.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52078,14 +52400,45 @@
                     },
                     {
                       "key": "deploy_day",
-                      "limit": 5,
+                      "limit": 10,
                       "used": 2,
-                      "left": 3,
+                      "left": 8,
                       "resetsAt": "2027-01-12T19:30:00.000Z",
                       "exempt": false
                     }
                   ],
-                  "paused": null
+                  "paused": null,
+                  "deployTier": {
+                    "tier": "creator",
+                    "perDay": 10,
+                    "source": "earned",
+                    "next": {
+                      "tier": "experienced",
+                      "perDay": 25,
+                      "needs": [
+                        {
+                          "key": "days_published",
+                          "have": 9,
+                          "need": 14,
+                          "met": false
+                        },
+                        {
+                          "key": "clean_deploys",
+                          "have": 6,
+                          "need": 10,
+                          "met": false
+                        },
+                        {
+                          "key": "audience",
+                          "have": 31,
+                          "need": 50,
+                          "games": 1,
+                          "gamesNeed": 5,
+                          "met": false
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }

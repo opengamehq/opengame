@@ -1,4 +1,4 @@
-> Carried from `opengame-api` 1.0.11. Read it when: Call the OpenGame creator API directly over HTTPS. Covers the base URL, creator tokens and scopes, the OpenAPI document, the error shape and retry fields, deploying without the CLI, and checking whether OpenGame is open. Use when the person wants to deploy from their own tool or CI without the CLI, asks about the OpenGame REST API, api/v1, openapi.json or a creator token, or an API call returned an error code you need to read.
+> Carried from `opengame-api` 1.0.12. Read it when: Call the OpenGame creator API directly over HTTPS. Covers the base URL, creator tokens and scopes, the OpenAPI document, the error shape and retry fields, deploying without the CLI, and checking whether OpenGame is open. Use when the person wants to deploy from their own tool or CI without the CLI, asks about the OpenGame REST API, api/v1, openapi.json or a creator token, or an API call returned an error code you need to read.
 
 
 # Call the OpenGame creator API
@@ -75,7 +75,8 @@ details on the deploy's page, or `POST /api/v1/submissions/{id}/publish` does wi
 holding `submit`. An update of a game that is already live publishes by itself.
 
 An account may begin 5 deploys in any rolling 24
-hours (429 `deploy_day_limited`), and has an hourly allowance too (429
+hours before its first live game, 10 after it and 25 once it is
+Experienced (429 `deploy_day_limited`), and has an hourly allowance too (429
 `deploy_rate_limited`). A refused deploy uploads nothing; wait and try again.
 
 ## Players' cloud saves

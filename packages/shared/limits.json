@@ -1273,6 +1273,10 @@
       "min": 3,
       "max": 320
     },
+    "playLoadError": {
+      "min": 1,
+      "max": 500
+    },
     "gameRecordingTitle": {
       "min": 1,
       "max": 120
@@ -2316,6 +2320,14 @@
         ]
       },
       "perAccountPerDay": 5,
+      "tiers": {
+        "creator": {
+          "perAccountPerDay": 10
+        },
+        "experienced": {
+          "perAccountPerDay": 25
+        }
+      },
       "minimumUploadBytesPerSecond": 150000,
       "multipart": {
         "partBytes": 16777216,

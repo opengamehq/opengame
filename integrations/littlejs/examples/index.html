@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LittleJS target game</title>
+<style>canvas { max-width: 100%; height: auto; }</style>
+<main>
+  <h1>Target game</h1>
+  <p>Points: <output id="score">0</output></p>
+  <button id="point" type="button">Add a point</button>
+  <button id="record" type="button">Record score</button>
+  <p id="status" role="status"></p>
+  <div id="game" role="group" aria-label="Target game. Press Space or use Add a point to score."></div>
+</main>
+<!-- Copy the current SDK global here for local development; the platform injects it on hosted exports. -->
+<script src="./opengame-global.js"></script>
+<script type="module" src="./main.js"></script>
+</html>

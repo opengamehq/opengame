@@ -1,0 +1,1 @@
+{"name":"OpenGame.Editor","rootNamespace":"OpenGame.Editor","references":["OpenGame.Runtime"],"includePlatforms":["Editor"],"autoReferenced":true}

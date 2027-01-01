@@ -35,7 +35,7 @@ public sealed class Bridge : IDisposable
         ArgumentNullException.ThrowIfNull(handler);
         // The module is missing, or the SDK is not on the page: either way there is no platform here.
         try { await JSHost.ImportAsync("opengame-dotnet", moduleUrl); return new Bridge(handler); }
-        catch (JSException error) { throw new PlatformNotSupportedException("OpenGame is unavailable: load opengame-global.js and lifecycle.js first.", error); }
+        catch (JSException error) { throw new PlatformNotSupportedException("OpenGame is unavailable: load opengame-global.js and lifecycle.js first. " + error.Message, error); }
     }
 
     // The returned id matches a later Kind == "result" message. Json is the core

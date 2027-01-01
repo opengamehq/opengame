@@ -1,0 +1,21 @@
+[package]
+name = "bevy_opengame"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "OpenGame resources and events for Bevy 0.15"
+license = "MIT"
+
+[features]
+default = ["wasm-bindgen"]
+wasm-bindgen = ["opengame/wasm-bindgen"]
+raw-import = ["opengame/raw-import"]
+
+[dependencies]
+bevy_app = { version = "0.15.3", default-features = false }
+bevy_ecs = { version = "0.15.3", default-features = false }
+opengame = { path = "../rust", version = "0.1.0", default-features = false }
+serde_json = "1"
+
+futures-executor = "0.3"
+futures-util = "0.3"

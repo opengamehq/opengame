@@ -1,0 +1,529 @@
+{
+  "languageTag": "en-US",
+  "fileDescription": "OpenGame addon strings.",
+  "text": {
+    "plugins": {
+      "opengame_services": {
+        "name": "OpenGame",
+        "description": "OpenGame services for HTML5 exports.",
+        "help-url": "https://github.com/opengamehq/opengame/blob/main/integrations/construct/README.md",
+        "properties": {},
+        "aceCategories": {
+          "opengame": "OpenGame"
+        },
+        "conditions": {
+          "on-result": {
+            "list-name": "On result",
+            "display-text": "On result ({0})",
+            "description": "Runs once for a result with this exact correlation tag.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "on-any-result": {
+            "list-name": "On any result",
+            "display-text": "On any result",
+            "description": "Runs once for each completed request."
+          },
+          "on-event": {
+            "list-name": "On event",
+            "display-text": "On event ({0})",
+            "description": "Runs for a bridge event with this exact name.",
+            "params": {
+              "name": {
+                "name": "Name",
+                "desc": "Name."
+              }
+            }
+          },
+          "on-any-event": {
+            "list-name": "On any event",
+            "display-text": "On any event",
+            "description": "Runs for each SDK event."
+          },
+          "on-stats-changed": {
+            "list-name": "On stats changed",
+            "display-text": "On stats changed",
+            "description": "Runs after Watch stats when the stats have been read, and again whenever one changes: here, on another device or because your server changed it. EventJSON holds them under stats."
+          },
+          "result-ok": {
+            "list-name": "Result succeeded",
+            "display-text": "Result succeeded",
+            "description": "True when the current result has ok: true."
+          },
+          "is-available": {
+            "list-name": "Bridge attached",
+            "display-text": "Bridge attached",
+            "description": "True once Initialize has succeeded and while this addon owns the bridge. False after a failed Initialize."
+          },
+          "has-capability": {
+            "list-name": "Has capability",
+            "display-text": "Has capability ({0})",
+            "description": "Check a capability before using the related service.",
+            "params": {
+              "name": {
+                "name": "Name",
+                "desc": "Name."
+              }
+            }
+          },
+          "is-paused": {
+            "list-name": "Host paused",
+            "display-text": "Host paused",
+            "description": "True when the host has requested a pause."
+          },
+          "is-muted": {
+            "list-name": "Host muted",
+            "display-text": "Host muted",
+            "description": "True when the host has requested muted audio."
+          },
+          "is-fullscreen": {
+            "list-name": "Fullscreen active",
+            "display-text": "Fullscreen active",
+            "description": "True when fullscreen is active."
+          }
+        },
+        "actions": {
+          "initialize": {
+            "list-name": "Initialize",
+            "display-text": "Initialize ({0}, {1})",
+            "description": "Attach the single bridge handler and initialize the SDK. A repeated call reuses it.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "options": {
+                "name": "Options",
+                "desc": "JSON object encoded as a string."
+              }
+            }
+          },
+          "ready": {
+            "list-name": "Mark playable",
+            "display-text": "Mark playable ({0})",
+            "description": "Report that the first playable frame has been drawn. Call it after Initialize succeeds; one made while Initialize is pending waits for it.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "track": {
+            "list-name": "Track event",
+            "display-text": "Track event ({0}, {1}, {2})",
+            "description": "Record an SDK event with allowed property keys.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "name": {
+                "name": "Name",
+                "desc": "Name."
+              },
+              "props": {
+                "name": "Props",
+                "desc": "JSON object encoded as a string."
+              }
+            }
+          },
+          "open-link": {
+            "list-name": "Open link",
+            "display-text": "Open link ({0}, {1})",
+            "description": "Request a link from a direct click or key event.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "url": {
+                "name": "Url",
+                "desc": "Url."
+              }
+            }
+          },
+          "fullscreen": {
+            "list-name": "Request fullscreen",
+            "display-text": "Request fullscreen ({0})",
+            "description": "Request fullscreen from a direct click or key event.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "sign-in": {
+            "list-name": "Request sign-in",
+            "display-text": "Request sign-in ({0})",
+            "description": "Ask the host page to sign the player in.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "submit-score": {
+            "list-name": "Submit score",
+            "display-text": "Submit score ({0}, {1}, {2}, {3})",
+            "description": "Submit a game-reported score to a board declared in opengame.json.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Key."
+              },
+              "score": {
+                "name": "Score",
+                "desc": "Score."
+              },
+              "meta": {
+                "name": "Meta",
+                "desc": "JSON object encoded as a string."
+              }
+            }
+          },
+          "top-scores": {
+            "list-name": "Read top scores",
+            "display-text": "Read top scores ({0}, {1}, {2})",
+            "description": "Read scores from a declared board.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Key."
+              },
+              "limit": {
+                "name": "Limit",
+                "desc": "Limit."
+              }
+            }
+          },
+          "my-score": {
+            "list-name": "Read my score",
+            "display-text": "Read my score ({0}, {1})",
+            "description": "Read the current player score.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Key."
+              }
+            }
+          },
+          "around-me": {
+            "list-name": "Read scores around me",
+            "display-text": "Read scores around me ({0}, {1})",
+            "description": "Read scores surrounding the current player.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Key."
+              }
+            }
+          },
+          "unlock-achievement": {
+            "list-name": "Unlock achievement",
+            "display-text": "Unlock achievement ({0}, {1})",
+            "description": "Report that the player earned an achievement declared in opengame.json. The unlock is the game's claim.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "achievement": {
+                "name": "Achievement",
+                "desc": "Achievement ID declared in opengame.json."
+              }
+            }
+          },
+          "list-achievements": {
+            "list-name": "Read achievements",
+            "display-text": "Read achievements ({0})",
+            "description": "Read the declared achievements and which ones the current player has unlocked.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "load-save": {
+            "list-name": "Load save",
+            "display-text": "Load save ({0}, {1}, {2})",
+            "description": "Read the newest save. The value is null when there is none; its version is the one that wrote it.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "slot": {
+                "name": "Slot",
+                "desc": "Name of the save: lower case letters, digits, - and _."
+              },
+              "version": {
+                "name": "Version",
+                "desc": "Number of your own save format, from 1. Raise it when its shape changes."
+              }
+            }
+          },
+          "store-save": {
+            "list-name": "Save",
+            "display-text": "Save ({0}, {1}, {2}, {3}, {4})",
+            "description": "Keep this state in the browser at once and on OpenGame a moment later.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "slot": {
+                "name": "Slot",
+                "desc": "Name of the save: lower case letters, digits, - and _."
+              },
+              "version": {
+                "name": "Version",
+                "desc": "Number of your own save format, from 1. Raise it when its shape changes."
+              },
+              "data": {
+                "name": "Data",
+                "desc": "The save, as JSON."
+              },
+              "label": {
+                "name": "Label",
+                "desc": "Text for your own load screen. Empty for none."
+              }
+            }
+          },
+          "flush-save": {
+            "list-name": "Send save now",
+            "display-text": "Send save now ({0}, {1})",
+            "description": "Send the newest save and wait for OpenGame to have it.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "slot": {
+                "name": "Slot",
+                "desc": "Name of the save: lower case letters, digits, - and _."
+              }
+            }
+          },
+          "clear-save": {
+            "list-name": "Clear save",
+            "display-text": "Clear save ({0}, {1})",
+            "description": "Empty the slot, as a player deleting their save does.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "slot": {
+                "name": "Slot",
+                "desc": "Name of the save: lower case letters, digits, - and _."
+              }
+            }
+          },
+          "list-saves": {
+            "list-name": "List saves",
+            "display-text": "List saves ({0})",
+            "description": "Read every slot that holds a save.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "watch-save": {
+            "list-name": "Watch save",
+            "display-text": "Watch save ({0}, {1})",
+            "description": "Get the saveReplaced event for this slot when another save takes its place. Without it the page starts the game again instead.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "slot": {
+                "name": "Slot",
+                "desc": "Name of the save: lower case letters, digits, - and _."
+              }
+            }
+          },
+          "add-stat": {
+            "list-name": "Add to stat",
+            "display-text": "Add to stat ({0}, {1}, {2})",
+            "description": "Add to a stat declared with op add.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Stat key declared in opengame.json."
+              },
+              "value": {
+                "name": "Value",
+                "desc": "Finite number."
+              }
+            }
+          },
+          "max-stat": {
+            "list-name": "Raise stat to",
+            "display-text": "Raise stat to ({0}, {1}, {2})",
+            "description": "Keep the higher value of a stat declared with op max.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Stat key declared in opengame.json."
+              },
+              "value": {
+                "name": "Value",
+                "desc": "Finite number."
+              }
+            }
+          },
+          "min-stat": {
+            "list-name": "Lower stat to",
+            "display-text": "Lower stat to ({0}, {1}, {2})",
+            "description": "Keep the lower value of a stat declared with op min.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Stat key declared in opengame.json."
+              },
+              "value": {
+                "name": "Value",
+                "desc": "Finite number."
+              }
+            }
+          },
+          "set-stat": {
+            "list-name": "Set stat",
+            "display-text": "Set stat ({0}, {1}, {2})",
+            "description": "Replace the value of a stat declared with op set.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              },
+              "key": {
+                "name": "Key",
+                "desc": "Stat key declared in opengame.json."
+              },
+              "value": {
+                "name": "Value",
+                "desc": "Finite number."
+              }
+            }
+          },
+          "read-stats": {
+            "list-name": "Read stats",
+            "display-text": "Read stats ({0})",
+            "description": "Read the player's stats.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "watch-stats": {
+            "list-name": "Watch stats",
+            "display-text": "Watch stats ({0})",
+            "description": "Get On stats changed from now on. Call it once, after Initialize.",
+            "params": {
+              "tag": {
+                "name": "Tag",
+                "desc": "Correlation tag returned by On result. Use distinct tags for overlapping operations."
+              }
+            }
+          },
+          "dispose": {
+            "list-name": "Dispose",
+            "display-text": "Dispose",
+            "description": "Cancel pending requests and detach this addon handler."
+          }
+        },
+        "expressions": {
+          "environment-json": {
+            "translated-name": "EnvironmentJSON",
+            "description": "Current SDK environment JSON, including capabilities."
+          },
+          "player-json": {
+            "translated-name": "PlayerJSON",
+            "description": "Current player JSON, with the per-game player id."
+          },
+          "last-request-id": {
+            "translated-name": "LastRequestId",
+            "description": "Most recently started request. Negative values identify local or synchronous operations."
+          },
+          "result-id": {
+            "translated-name": "ResultId",
+            "description": "Completed request id for this result."
+          },
+          "result-tag": {
+            "translated-name": "ResultTag",
+            "description": "Correlation tag for this result."
+          },
+          "result-operation": {
+            "translated-name": "ResultOperation",
+            "description": "SDK operation for this result."
+          },
+          "result-json": {
+            "translated-name": "ResultJSON",
+            "description": "Complete result JSON including ok, value or error."
+          },
+          "value-json": {
+            "translated-name": "ValueJSON",
+            "description": "Successful value as JSON, or null."
+          },
+          "error-code": {
+            "translated-name": "ErrorCode",
+            "description": "Public SDK error code, or an empty string."
+          },
+          "error-reason": {
+            "translated-name": "ErrorReason",
+            "description": "Public SDK reason with error code fallback."
+          },
+          "event-name": {
+            "translated-name": "EventName",
+            "description": "Current bridge event name."
+          },
+          "event-json": {
+            "translated-name": "EventJSON",
+            "description": "Current bridge event value as JSON."
+          }
+        }
+      }
+    }
+  }
+}

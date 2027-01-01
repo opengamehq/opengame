@@ -1,10 +1,17 @@
 {
   "format": 1,
   "source": {
-    "commit": "0c1bdd0fb47bbcc57373697daac933761a2a44bb"
+    "commit": "55cbb9149951b80c0b3a96b6c2004a0e9e3a145c"
   },
-  "digest": "d4b020b7898fac228320f17f1d906e41fd5176b783e8b1b1bfdce6160f88c93a",
+  "digest": "574776ff8089b0670fe45cb66ed30fdf2782a7650bd0ecb1ddb9295b27a54d44",
   "skippedTests": [
+    {
+      "path": "integrations/dotnet/tests/consumer-assets.test.mjs",
+      "reaches": [
+        "../opengame-sdk/hosts/wasmoon.mjs",
+        "./main.js"
+      ]
+    },
     {
       "path": "packages/cli/tests/cli.test.ts",
       "reaches": [
@@ -178,8 +185,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2186,
-      "sha256": "fe1cf422af073464946e4df150cba671508eac82c3a5f5a587c1968bb6cb9bbb",
+      "bytes": 2287,
+      "sha256": "d307367ad46c2c2d16891d876a40240c4b6e5de6cfcc0f60f0555d465c2a355f",
       "executable": false
     },
     {
@@ -216,6 +223,1428 @@
       "path": "infra/worker/src/html-inject.ts",
       "bytes": 6469,
       "sha256": "46c8ff7838afced7eb47571c870c59083ef8d2174cd48d15fd26529143ea1340",
+      "executable": false
+    },
+    {
+      "path": "integrations/bevy/.gitignore",
+      "bytes": 21,
+      "sha256": "07d64eb09a56c853b7853a47276799b38d7d6d25a4314b0c1abc10432c214e17",
+      "executable": false
+    },
+    {
+      "path": "integrations/bevy/Cargo.toml",
+      "bytes": 560,
+      "sha256": "ad4dc0eb97d593cb1106d5e48fe0119acf46fcfee7e6af1560d9a094b32de63c",
+      "executable": false
+    },
+    {
+      "path": "integrations/bevy/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/bevy/README.md",
+      "bytes": 3714,
+      "sha256": "553fac26f5f67a3c4d229157ca346e0b98fedab0bde6cdb443c0b37272b366db",
+      "executable": false
+    },
+    {
+      "path": "integrations/bevy/src/lib.rs",
+      "bytes": 12942,
+      "sha256": "0fb4afa036cdafb7b15b4d2ade7c1a3b7eff87e5fa6e91ea28aa54cef8932e7b",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/.gitignore",
+      "bytes": 8,
+      "sha256": "020c2606e8ed484089c2083e0be438b9d0736bee1558a6b76af0d58bd23f69cf",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/README.md",
+      "bytes": 10011,
+      "sha256": "8d4f8a062941fa3fc47faa14d072746ac50fd4e0e054fad2f9938a3ab8c3c24f",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/build-example.sh",
+      "bytes": 749,
+      "sha256": "96f68f95250690e11f4a2fc547cadcc2e227f5832a59cbabaaf17fedaf175e08",
+      "executable": true
+    },
+    {
+      "path": "integrations/c/build-game.sh",
+      "bytes": 738,
+      "sha256": "11ef5eea4b4b11fb017d10758b5a6382e9508f2235f1d81a6b4a4cecf0f92a8c",
+      "executable": true
+    },
+    {
+      "path": "integrations/c/build.mjs",
+      "bytes": 2901,
+      "sha256": "5c7726c3bd5c28a385d720485c258dbd4af68d55c41da6bfa33586a20a03a7af",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/examples/game.c",
+      "bytes": 7693,
+      "sha256": "f087b340e488e7717b4c66da438a3506f42810726deccdc69b814cd950ee1344",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/examples/game.html",
+      "bytes": 672,
+      "sha256": "e20aa5cbb6700ce09bc1b9725ac51f46af1261ff2c8731161286fcd4cce378a7",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/examples/main.c",
+      "bytes": 488,
+      "sha256": "7a54d2a38c52c43227bd8014833987fcbfc402d10e3bb8278d188e3960f98cc0",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/examples/shell.html",
+      "bytes": 598,
+      "sha256": "065ab0f176595e4b8ace5b69c7365df02a77e88bed3f8693c0bbc6fe73de6bda",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/host.mjs",
+      "bytes": 2382,
+      "sha256": "70d632c0d1d0204e204f86e9bf4f446715ff1c1463d85f1bdba7111208b95e9f",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/imports.mjs",
+      "bytes": 1222,
+      "sha256": "d8408f4226b24e15538402bebb489d75a8aeaa5d18e14ed42162b2b1a23e3ca5",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/lifecycle.mjs",
+      "bytes": 1638,
+      "sha256": "188e35eec5c046b9e7072ddcd3e6ee1b3e2109aeb7bd44141a754f63d089d646",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/opengame.c",
+      "bytes": 13212,
+      "sha256": "e2e47ddcb7db9e1d7359eade459660db0c88305c77ff2457a409cf782b836e5f",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/opengame.h",
+      "bytes": 6122,
+      "sha256": "e255eea66d7d84dcde58d7d8a621d4a94b1f4f23500895877bc5d2852c792eeb",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/opengame.js",
+      "bytes": 8345,
+      "sha256": "5c4897f62ebb426d891476f2a17c505b3252a7d8d67674e526f58d34f508e29b",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/package.mjs",
+      "bytes": 1520,
+      "sha256": "ffb89df3991dc31da078ed60db7dc309e6c58b2f5cbeb454a8397bd8c77254c3",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/saves.mjs",
+      "bytes": 4261,
+      "sha256": "d8b4f8f8749ad64bf5c6100b6829cc4edb5abdf238fe3d9b080fe07a39c1b351",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/tests/host.test.mjs",
+      "bytes": 5202,
+      "sha256": "ff638f0fc1418849f0e4e47176fc0873cf280225cbb5eef30224dbcf95f70094",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/tests/lifecycle.test.mjs",
+      "bytes": 5113,
+      "sha256": "ccc2d0bdf1538b9433daccc4bca8e74d446dc27f5e2c3c0f28c6018e40b60fa6",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/tests/native.c",
+      "bytes": 7876,
+      "sha256": "662cfdff5b7655fe808ff76eb43aedb4a510a1ed04d52a2a0d9dbb1ca731a162",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/tests/native.test.mjs",
+      "bytes": 1024,
+      "sha256": "c90b1434913dc2ef2a89b00b20252ad97e3cc2a711b7a9967f505587dfd385d8",
+      "executable": false
+    },
+    {
+      "path": "integrations/c/tests/saves.test.mjs",
+      "bytes": 5788,
+      "sha256": "7148df3193cadea868b660565205869b7482d638fe28a315092ef0bde7809ecc",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/README.md",
+      "bytes": 6279,
+      "sha256": "b173693515d3136d7c1a1b9ef142869c1f0536f54022044594410fa81848e570",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/examples/OpenGameExample.ts",
+      "bytes": 1774,
+      "sha256": "2288aaca8dde7a67f1d39072e590cbb8257dfcadd73fa7ba9b1f04036bda9706",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/examples/opengame.json",
+      "bytes": 248,
+      "sha256": "2238b0b1754196f5f53e4fe56ad90fe61bc2fce50d17430f06d94d1583addd04",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/main.js",
+      "bytes": 1560,
+      "sha256": "8f3df0e8b72a9453d7f4f8270b66e1c7f724b8e010a83a0260bea23b41fa3d6a",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/package.json",
+      "bytes": 558,
+      "sha256": "c2d8a848775523799f1b53f7533214760251e74eb61bded32fc0e58fb81e5ff9",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/runtime/OpenGameComponent.ts",
+      "bytes": 1144,
+      "sha256": "fc2b1a00b4fbc1d18893205e06e52f38346c5c3108c4ad6111ea371916c4a8a2",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/runtime/OpenGameServices.ts",
+      "bytes": 8190,
+      "sha256": "fe89c0d0503af119451e4b54c4b74bb35f35d683bac879c083e988c08089f676",
+      "executable": false
+    },
+    {
+      "path": "integrations/cocos/runtime/types.ts",
+      "bytes": 4858,
+      "sha256": "c49e087ffdd841dc7ba438afe7254fbc59b24faba1b8971ed9c387c59dd495c3",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/README.md",
+      "bytes": 6717,
+      "sha256": "ce6fd586ab8ed8ac93681ac7d808ef0609fbb7b14bcf1ec1ec38bef69261b4e2",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/aces.json",
+      "bytes": 12065,
+      "sha256": "dd06b11e9f9ea681a085400cb0dacb395032ad0c37765ff9dac587c951eccdfc",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/addon.json",
+      "bytes": 941,
+      "sha256": "0788e640d6080de66578eedbf37cf7472aa8b47ce3bf7cab40e2b85dea95e9dd",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/actions.js",
+      "bytes": 2420,
+      "sha256": "c5a6b0a6074c171f486e53d16000ed5ca72204d9f5192c567851cca8eeb55103",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/conditions.js",
+      "bytes": 821,
+      "sha256": "788a032da842b88f0598ff6db5ea805d6d2d77a97eb9dddc2f1d24696a0b47a1",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/expressions.js",
+      "bytes": 824,
+      "sha256": "28b1b9ee733a230113ca87689a95bd74009b894b69000b975040f22b464622b0",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/instance.js",
+      "bytes": 6776,
+      "sha256": "dee7571d6780e618728318bbf3542e0bd883267e21de676127d14d65c8e4b0a3",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/main.js",
+      "bytes": 142,
+      "sha256": "da68d013d4b03bbccf49c2a271415459f1d02bdda15fe77ffb27f15312435dce",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/plugin.js",
+      "bytes": 131,
+      "sha256": "432629860fff31d6a9bd458ae0dc646d047d49f8500132618c0f9289d4d9b6f2",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/support.js",
+      "bytes": 654,
+      "sha256": "f725fe0d7bdb3135ebfe6b593b0fdd0cdddeca6043e9b7a3928544159afcccde",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/c3runtime/type.js",
+      "bytes": 138,
+      "sha256": "18240701c66cca6bc65ed90124d09dc320b926f668ed802b02ee99b329d3c2fe",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/examples/event-sheet.md",
+      "bytes": 1822,
+      "sha256": "6942b033e4ce07825a2bc29d1191e172010676296cf62f09364c5d5256950a32",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/icon.svg",
+      "bytes": 261,
+      "sha256": "3265a116ee63ca31adb494c4dd27bccb035b4518cf349996a942091f0a5a493b",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/instance.js",
+      "bytes": 186,
+      "sha256": "3d49d9587b32f9ef5b0fd934f9c101eaf44442b4838d5dc583e4693b850b7fae",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/lang/en-US.json",
+      "bytes": 20080,
+      "sha256": "0ece8ea29253f574cd8d7f0f87d2177f47d4e94aab52149e6db7deb149ac70f1",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/plugin.js",
+      "bytes": 795,
+      "sha256": "2dc91fb5e7dd90b08d212db5252876c98820569c3856dc91767d24d7f07a7e7c",
+      "executable": false
+    },
+    {
+      "path": "integrations/construct/type.js",
+      "bytes": 182,
+      "sha256": "9d3167b63f50a23a38fe6c68554daa3fbbe6e9ff8d45f50b67e723c1b81d8512",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/README.md",
+      "bytes": 3695,
+      "sha256": "bf83e71e6cf0503bfcb5330961286270f59ebca2634ac89b96614639c228af95",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/lib/opengame.dart",
+      "bytes": 106,
+      "sha256": "fac858840587b85b9b0cee6fc05a6a1c2b92b210f8c9156538a13f73384556b1",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/lib/src/browser.dart",
+      "bytes": 1792,
+      "sha256": "2c2885578dc4d94732d3eea0a0b53849f48ca41edaeb7b16e408dde6d2c129a9",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/lib/src/message.dart",
+      "bytes": 168,
+      "sha256": "c1081ea3c055db1b83a3b4ad520be2d55df45f8ed31a1bd9b0551b736a933a45",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/lib/src/unavailable.dart",
+      "bytes": 431,
+      "sha256": "b2c2139bd22d7c3e4881f655197bc9d7493c8000587b3d8be56ea47c0d87ae6d",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/pubspec.yaml",
+      "bytes": 176,
+      "sha256": "14e971bb1736fb7443aa9934c5442d71fb01d2fdc378c13a8de968e31bf7071a",
+      "executable": false
+    },
+    {
+      "path": "integrations/dart/web/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/README.md",
+      "bytes": 7130,
+      "sha256": "c8e989c5f52da8038933ed193e895f807dce5e082141709ffb01676be7987dd3",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/examples/opengame.json",
+      "bytes": 287,
+      "sha256": "9add69721db5ea2e915a2cf1ab3795c26208cd5a8091fe4e04efa0fbfa7bad91",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/examples/platform.script",
+      "bytes": 2500,
+      "sha256": "1a8784f330896b2b2586c86b57db780ecec42e204d0a8ae587d535ecadf2c0c4",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/game.project",
+      "bytes": 85,
+      "sha256": "f3e68c026c26ab0d5c7e324123b3dddd372a366b785ddfec5e82181def6b376d",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/opengame-native/ext.manifest",
+      "bytes": 17,
+      "sha256": "9f5d1c9b9484d60d1fc3bd39247037caac5737b7d518fedbf9d2970d9bc634e8",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/opengame-native/src/opengame.cpp",
+      "bytes": 5115,
+      "sha256": "cbb3555bec9ff1fb1582e244aac960499f23d47f5288ee7b335c954cc11f985f",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/opengame/opengame.lua",
+      "bytes": 7361,
+      "sha256": "a00fa11db6cc9e02e4abdba8c74af5be1b54e0e4b95d40e2653cd65cf426abf8",
+      "executable": false
+    },
+    {
+      "path": "integrations/defold/tests/encode.lua",
+      "bytes": 1814,
+      "sha256": "e8d524e6ff9eeb9b452b20a7a73e66fc0ad10e629eb4def355fdcaea59baae64",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/Bridge.cs",
+      "bytes": 3220,
+      "sha256": "ab6188e20b1d93fa3db179f8b468b3b7817587e79946ba7a4c4eb2f87714cd32",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/OpenGame.Sdk.csproj",
+      "bytes": 726,
+      "sha256": "1b2820b8eeb4da9bc77d742cf55044bd82e1e09f598df9ca1159fc08841519a9",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/README.md",
+      "bytes": 3831,
+      "sha256": "ff7aa72c9a5fd03046dd836a0ccfe6c56d47f493f67c5ecbf5301b0fe6dec02d",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/tests/harness.mjs",
+      "bytes": 1596,
+      "sha256": "afe7d6a2debafac8038977fce4ac974a07245ddf9392544fb524fef950ebf371",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/tests/lifecycle.test.mjs",
+      "bytes": 4168,
+      "sha256": "b9e5f400b364e1f27a6e1728e916df160ae6fbc0bb84c2a13824e277a227104c",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/wwwroot/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/dotnet/wwwroot/opengame.js",
+      "bytes": 682,
+      "sha256": "f2f2628cb1025f50427e4f567cd067e08a352437b24c251720d788ac982d0d7b",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/README.md",
+      "bytes": 8953,
+      "sha256": "24fca6035fbfe0e1af8dc0d0ae98b6211097e081f3b2be7c7c8a3821cb95324f",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/examples/CleanUp_0.gml",
+      "bytes": 118,
+      "sha256": "c4830a985fe6d92e3d7a8e3232b718424865d94ffc179397eb7b06f9ab7bd18d",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/examples/Create_0.gml",
+      "bytes": 467,
+      "sha256": "cf81a244d724a946093baa78636fde7d64c6b1486319a2dbc3586c8a152d6155",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/examples/Draw_64.gml",
+      "bytes": 267,
+      "sha256": "3318846d21a8faeab83839fa9a8fbf3e8523cd9155396c0086442dc89cfdadc2",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/examples/Step_0.gml",
+      "bytes": 2344,
+      "sha256": "3074165bf5216276fd19bd148efa12bbbbf7f97ae2e22e1b458cb31f39763500",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/examples/opengame.json",
+      "bytes": 292,
+      "sha256": "e60a99179df3fa34762fdac391c87431c7ede46a3d8276e6e8bc32576d1e3077",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/extensions/OpenGame/OpenGame.yy",
+      "bytes": 5893,
+      "sha256": "71ec078876d7340bfabc0a8bc137f6981f078d6d455b676011653fb0a1d68319",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/extensions/OpenGame/opengame.js",
+      "bytes": 3314,
+      "sha256": "bc3eaa3b1bb21317c11a6c47d8c658e5b23b5191abd31f2e03d6787cdb90e3b7",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/extensions/OpenGame/options.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/scripts/opengame/opengame.gml",
+      "bytes": 5769,
+      "sha256": "dce3dfca2bb61f8013e8a5c1bd41cdce27d756f57299f6b9110103c4c266fbef",
+      "executable": false
+    },
+    {
+      "path": "integrations/gamemaker/scripts/opengame/opengame.yy",
+      "bytes": 248,
+      "sha256": "b122f8217ac2b719a5e420cf2451bc31bc063414a3ffa66346e1ab1d0e58bae5",
+      "executable": false
+    },
+    {
+      "path": "integrations/gdevelop/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/gdevelop/OpenGame.json",
+      "bytes": 64796,
+      "sha256": "0120b5e4ffe5005b8a492ecc3f47b8eaf28fb4d5083c632816e393243418bfdf",
+      "executable": false
+    },
+    {
+      "path": "integrations/gdevelop/README.md",
+      "bytes": 7148,
+      "sha256": "6549ef47221bf727d6fd2885f0d352e38444f2eda231ef881cea8b31d5d3d0e6",
+      "executable": false
+    },
+    {
+      "path": "integrations/gdevelop/examples/event-sheet.md",
+      "bytes": 2111,
+      "sha256": "94f3a9ed16be1550445e4b339fdd60f455c2475a3f6b9710dda2b044d5127482",
+      "executable": false
+    },
+    {
+      "path": "integrations/gdevelop/runtime.js",
+      "bytes": 10350,
+      "sha256": "d889bc99fcd0ae5962e73fdeb0d85295b20784c83c7030c05042565b01434df4",
+      "executable": false
+    },
+    {
+      "path": "integrations/gdevelop/sync-runtime.mjs",
+      "bytes": 1224,
+      "sha256": "337ed21d91dffee26d486252927914793a919731db0bcc9e2244d18e3f855fe3",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/README.md",
+      "bytes": 4016,
+      "sha256": "2023393bb3a96addcbc27f12a2b2abc8df2d38b62867c687ddac6d6ba1e15ebe",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/bridge_js.go",
+      "bytes": 3522,
+      "sha256": "185132a1610ca47d6b7d9890e2cd42690711c64ccee05873a96d96ddfacb4a1f",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/bridge_js_test.go",
+      "bytes": 2563,
+      "sha256": "f6f8f46cffeef37f3169c745ab75b0f78ece2312a65a40552bf55d24064b3fa1",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/bridge_unavailable.go",
+      "bytes": 593,
+      "sha256": "5566a30bcc84a60a9106222deffca3ac04a99ebc5bf772159f1b2bf34b881a37",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/go.mod",
+      "bytes": 50,
+      "sha256": "ceba0ff0ab951b9457d9e3791425545cdf82fd528c312611c12f29ab1b6f42de",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/message.go",
+      "bytes": 321,
+      "sha256": "3d67144b131d0e728d141f5fed96b0aaae032585f417e20f9ce82667ef1f7342",
+      "executable": false
+    },
+    {
+      "path": "integrations/go/web/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/README.md",
+      "bytes": 5566,
+      "sha256": "50bd68f35d49bb8ea675d7d9b0874314ccd5ec8e2dac76d332b5090126f7c608",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/export_plugin.gd",
+      "bytes": 3252,
+      "sha256": "31b80839116b6d5acc839daafe5fca02610c29eaa7a73255216ad8e22a6b3e41",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/leaderboard.gd",
+      "bytes": 643,
+      "sha256": "a35e2bc2bcbdb5d6d4ddad85bebaae80dbe5c3b9ee2073332d04a76f20cd33de",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/opengame.gd",
+      "bytes": 7485,
+      "sha256": "c5b2ebaacf195bdf836668da91e3bce1783d3a38c6c49ea923a384a044a2bd5a",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/plugin.cfg",
+      "bytes": 173,
+      "sha256": "d6b7a35208e948104dabbb5de7d533f0c0097df667da954524e53fa179cea34d",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/plugin.gd",
+      "bytes": 2363,
+      "sha256": "9ba3fec55758d8a055161ab85f24343e5b1688da5179b360bffc799fa730c75c",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/request.gd",
+      "bytes": 243,
+      "sha256": "965b53921e756e58cbb655c5e351e5f42ffe842b72c302a17ac20f32af77794e",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/save_slot.gd",
+      "bytes": 1590,
+      "sha256": "45c68beaf0efde21efbb05d46f95f0a388b1b70256c1221a08d926694a0d5e2d",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/addons/opengame/shell.html",
+      "bytes": 1609,
+      "sha256": "a92d82bc485c9d02cfc510c692175d796b6c47d1e5aa768652051505c670db3d",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/package.py",
+      "bytes": 4526,
+      "sha256": "2db72237a2c81e838ff1bf893c15e376725388871cd53db6c8f22d7a0780301a",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/project.godot",
+      "bytes": 215,
+      "sha256": "45b5c9ef20cabac803a193bf9c8662768d81e097400929d41be64b867a603c0c",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/tests/export_notices.gd",
+      "bytes": 3282,
+      "sha256": "4def9bee4c3f2ec7207cb25c909ebcc1e11977d337696227704d36942c047ce6",
+      "executable": false
+    },
+    {
+      "path": "integrations/godot/tests/regressions.gd",
+      "bytes": 3879,
+      "sha256": "41a589c82d82db0334fc8ab8a0ccaa6582a496736fd2412209856f8c46fffb67",
+      "executable": false
+    },
+    {
+      "path": "integrations/haxe/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/haxe/README.md",
+      "bytes": 3426,
+      "sha256": "f90766ab89ba7b0df48c2a48de272d49888d2a8152f4ea532eabea318ac20256",
+      "executable": false
+    },
+    {
+      "path": "integrations/haxe/haxelib.json",
+      "bytes": 346,
+      "sha256": "74efbe5d2a80e946d827e01354fea51d50b69499802e6a7ad3bfaf1e08a92493",
+      "executable": false
+    },
+    {
+      "path": "integrations/haxe/src/opengame/Bridge.hx",
+      "bytes": 1863,
+      "sha256": "817764bc11ef7c3c9c27603b5198935d0c654cdb95e63e1350f0d04d7bca8361",
+      "executable": false
+    },
+    {
+      "path": "integrations/haxe/web/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/README.md",
+      "bytes": 4570,
+      "sha256": "b3170fd100378d725037aef11862cb19b9c55b2ea68c832dd6947050688aa973",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/examples/index.html",
+      "bytes": 766,
+      "sha256": "f060e0f34cb2ff0439b6af3a26d2a9cb78b230c3b1035d5d0afc8bd89aacaf30",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/examples/main.js",
+      "bytes": 2132,
+      "sha256": "ec0edc57e8c0fbe189c4fdc8d0ca30ff9314e95e8665ad878a2686ff8aab78a1",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/examples/opengame.json",
+      "bytes": 279,
+      "sha256": "6df2daa4ea92011bc34fa1ddcc5263b9e84dcbc6df7a2aebb9a43e8a0469bc0e",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/opengame.d.ts",
+      "bytes": 1163,
+      "sha256": "e02c1a2591d26533d32d727896b36a79feddd975b72ac4b1d2b6d3c97aba4453",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/opengame.js",
+      "bytes": 4064,
+      "sha256": "edae3b35fb570394a08752620819448b2efc322ee580810c223c89d715488549",
+      "executable": false
+    },
+    {
+      "path": "integrations/littlejs/package.json",
+      "bytes": 388,
+      "sha256": "af10c94dae9837e4cef052769fbffdd26c89c78c8ec2da5a0f024a4b5358fb7f",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/README.md",
+      "bytes": 6781,
+      "sha256": "44244e059f7be20eb1fca3606034592f6336f86a8c24c04c0aada0df2baea28e",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/love-host.js",
+      "bytes": 683,
+      "sha256": "3c01047d75b300c279fd29c39a6168a7f76736e58abc17d9896709921cdc03b3",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/love-native.c",
+      "bytes": 2695,
+      "sha256": "f4faff7c67d3cede30d4428b2459c6c8c95050ff3a4f1de2a80b2a210d9e59da",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/love.lua",
+      "bytes": 229,
+      "sha256": "c6255e901947637138cec9092ef1e3462a47ccb998f1ecd3d0ed02a2962c1514",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/opengame_solar2d.js",
+      "bytes": 825,
+      "sha256": "af889c0270ff3a6e1b4e683664108620c5f6b6fe9e5a07eb004621a2049c5e68",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/solar2d.lua",
+      "bytes": 142,
+      "sha256": "1e91792a90574286df2b6d8101966cee9f7c3f09ff7fb39ffa6bbffd1ba95a21",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/transport.js",
+      "bytes": 1037,
+      "sha256": "9d67ab0bd64a850c6669dbaa3a9d79a576801bb1af9d793dbbe7c8fb0e8a91b0",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/wasmoon.lua",
+      "bytes": 419,
+      "sha256": "e53500b00d18f0ca55f9bc543fafac5a50c06e6a88c5ca1fd43740cbf1658426",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/hosts/wasmoon.mjs",
+      "bytes": 521,
+      "sha256": "ad72e04c50504b6fe71d493fa7be898346b1fd9f85a5a79f77ca9754cc3737b9",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/opengame-0.1.0-1.rockspec",
+      "bytes": 505,
+      "sha256": "0bbfbb1c705e38aae1c554be6ba2e2fc72ac768db4453b4c645d60b7f610dfa3",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/package.json",
+      "bytes": 337,
+      "sha256": "fb76432e7ce824a0b7344ce075246b403b68d27e2c20b768a73ea7da7d3c5a03",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/src/opengame.lua",
+      "bytes": 1720,
+      "sha256": "f26162ed3ef7144838333b41b1f83842bc6f8fd539fc712256fe0007eb32784e",
+      "executable": false
+    },
+    {
+      "path": "integrations/lua/tests/poll.lua",
+      "bytes": 1197,
+      "sha256": "10303c54a9e0f746861a2334bd69b052a063e4b88b0035804e41518095ba8188",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/README.md",
+      "bytes": 8555,
+      "sha256": "ab88817048bf8307762da7bb96b102592c64e7f5ff86a3b3fe066163553cc455",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/example.p8",
+      "bytes": 730,
+      "sha256": "446d482024cb44ba43a7d616c4c1e0398deebabe74ac252f9161e129dac648cd",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/opengame-pico8.js",
+      "bytes": 5202,
+      "sha256": "bc440067b79c7aec2bf220e765d0b957490c0dbaa9777db3cdd6f12fe7a2900c",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/opengame.html",
+      "bytes": 2020,
+      "sha256": "82be9565eaf672c10c9e289c0fb8a724321ffa7e59c30f3d60339a3a22935722",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/opengame.json",
+      "bytes": 311,
+      "sha256": "d48b0f927761bbb6ec89fd9ae13ff9eaa967e38bdbbf9e41cc64eebc7caae5d1",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/opengame.lua",
+      "bytes": 1084,
+      "sha256": "509e801391b23c2ed42e5a6b3056567a9f2147db10b00810c8a8adfe3baceb58",
+      "executable": false
+    },
+    {
+      "path": "integrations/pico8/package.json",
+      "bytes": 304,
+      "sha256": "f7c67996b1c16cf2c22150f02c2eb705e766aa4a9137287d0658a3cac8c452db",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/OpenGameProvider.js",
+      "bytes": 2665,
+      "sha256": "472a2ace59c247b1d8feeab8c71af2ad0a96877cee71f097beb28fda0c2bd9f3",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/README.md",
+      "bytes": 4530,
+      "sha256": "7250ed7cf1900a3635cf3a411081c7a298591767554b7103198b46ff8b186485",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/context.js",
+      "bytes": 84,
+      "sha256": "300891f657583567319c19a63ab4595f325c4b2e1579d10ebfebba28019af3fd",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/examples/App.jsx",
+      "bytes": 1873,
+      "sha256": "d1cc135b048a7f11e253e7c30fa49238d42f14b7db91d8607dd0bcaa8e41ad11",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/examples/opengame.json",
+      "bytes": 250,
+      "sha256": "077e46fdaaf3dcc543e58df286c96c451644ce6907531e9afd41ef04592aefa4",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/hooks.js",
+      "bytes": 2446,
+      "sha256": "ab2ac4ae94ed14b72cf7871e905606bdd6f3d8c6ccb0336cac8e0427e34aad81",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/index.d.ts",
+      "bytes": 1292,
+      "sha256": "da54d71d469608856268118082fac2795f9683033e6c740075eedd9c111b4bb5",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/index.js",
+      "bytes": 150,
+      "sha256": "f781b7a691cce438badec5ec3fc1570531cb55000f32fc7985aeff7b22f53daf",
+      "executable": false
+    },
+    {
+      "path": "integrations/react/package.json",
+      "bytes": 414,
+      "sha256": "6045759cf2dca8ce2521c0d1bf91d453f56eead18c5029ac88cd131eb2b4589c",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/README.md",
+      "bytes": 3653,
+      "sha256": "6f9a1e1cef1db8ad06bfc15a1b677d92021c6e05c0abc1ad99e2a353451f482e",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/manifest.json",
+      "bytes": 259,
+      "sha256": "be085913369e54e99dc07b6bdc1b205cc8309ac5d9bf5399108cdb60ac8b015a",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/opengame.js",
+      "bytes": 910,
+      "sha256": "c0e05c384eb5db3fe08a409b6fad07931ced8e26c2d2dcf6d30006539d8da223",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/opengame.py",
+      "bytes": 2054,
+      "sha256": "502c47b1636fc5c5c2c4d18a87878a9b9eddd6013da103c486386f6f5f23f21b",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/opengame.rpy",
+      "bytes": 308,
+      "sha256": "c1a728c6f05844a3ea308046a579e043a81eaea8dab5be6caeffde45454ee520",
+      "executable": false
+    },
+    {
+      "path": "integrations/renpy/tests/test_poll.py",
+      "bytes": 1430,
+      "sha256": "885cf354cd49dc2f127b8d8f3b8376e21eb1919d0dd6201a51eef8b5961758e5",
+      "executable": false
+    },
+    {
+      "path": "integrations/rpgmaker/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/rpgmaker/README.md",
+      "bytes": 6556,
+      "sha256": "ffb9f9e268f67011525abfcfe9480640a0f3172754484fbbfc2ea1e5945a9c65",
+      "executable": false
+    },
+    {
+      "path": "integrations/rpgmaker/examples/opengame.json",
+      "bytes": 246,
+      "sha256": "c1613b5c5bf8110757f241681a1d400b7aa9a6df0b15ea6bd9749b881c1f3139",
+      "executable": false
+    },
+    {
+      "path": "integrations/rpgmaker/js/plugins/OpenGame.js",
+      "bytes": 14032,
+      "sha256": "b3dfee123302a824b7efcec6aaa2263d4afe7407670f84c0145df9d0f4670908",
+      "executable": false
+    },
+    {
+      "path": "integrations/rpgmaker/package.json",
+      "bytes": 250,
+      "sha256": "a887dbb752c65ea1bf2120d68dd3236b49398cac61582ee30150086608fbd73e",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/README.md",
+      "bytes": 9131,
+      "sha256": "d438d41e82e02a05ac2f19f239bb6d0489b05435091b780fc26b11db15b0f4c7",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/build.xml",
+      "bytes": 2273,
+      "sha256": "b767d18c157855f1eadc3e37965208f9bf10e2197f95a2bb5988d3070615e980",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/examples/Main.as",
+      "bytes": 3711,
+      "sha256": "3ea291a95a9333522bb80031ae3399f391949b76733b4c9cbfe39d05a9b6ea91",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/examples/boot.js",
+      "bytes": 1930,
+      "sha256": "4d096d2211b0a5c95ae0b445bd288e359509f3eb5f739c90dc1710be33304520",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/examples/index.html",
+      "bytes": 1015,
+      "sha256": "e17ad3e5adb50ff98fa28c6dff97ddb628725bc3a98b37923c91b52e648c2c37",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/examples/opengame.json",
+      "bytes": 269,
+      "sha256": "fc339bc7b49d5cce30a879403987a73c3e3c5a9d4661e3fcfcc1f5362acaf748",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/host/opengame-ruffle.js",
+      "bytes": 5184,
+      "sha256": "de730ea0b9dbf970985ed725e0f969e1d825499ad3e1026f917a7c2ef3c40537",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/package.json",
+      "bytes": 333,
+      "sha256": "59d30c0ef3c7a2cd2ebf266136e72fb3d592f43c5f0c2bc56a9e9c74bfd64da6",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/src/io/opengame/Leaderboard.as",
+      "bytes": 912,
+      "sha256": "fefa564d467fe12fb191411cec24be9fffd4c573dc0546904f3f8ec4316d6f90",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/src/io/opengame/OpenGame.as",
+      "bytes": 7779,
+      "sha256": "dbdcee369f65e2df5c2622c22534fbc533a55a77d5c15d52cf44840816b34b4a",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/src/io/opengame/OpenGameEvent.as",
+      "bytes": 778,
+      "sha256": "e6d919ba23f2dbfaa1a269838721a34843a8faa6022a045ff7bf35310de6a4b6",
+      "executable": false
+    },
+    {
+      "path": "integrations/ruffle/src/io/opengame/SaveSlot.as",
+      "bytes": 1667,
+      "sha256": "96e36337601cc9125f0b7d0965a1c3cb6726963eb709d03b7ff811c933b29f24",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/.gitignore",
+      "bytes": 27,
+      "sha256": "cab7591fca144ea7a7fe6a8dae2f76ab5999eefd45260103b10a643026dab12f",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/Cargo.toml",
+      "bytes": 546,
+      "sha256": "471d85319f8546ed6d6b7ad9f5c5c7e90c0cf0b5ec2ec70546f2556134a9473d",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/README.md",
+      "bytes": 5113,
+      "sha256": "0af57da5bd3f9578f39f692d8db167cae10c4015c2e9f7dd8cab659afa1a25ad",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/js/adapter.mjs",
+      "bytes": 748,
+      "sha256": "ee04563f2850476df68cde587ae73bebe00f117cc35d5965f76bdda234704baa",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/js/bridge.js",
+      "bytes": 2225,
+      "sha256": "d4ab3c80e8d0b8845d6c59aea6b38940c21f65fe2b35d3ac70f0ba0407860894",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/src/backend.rs",
+      "bytes": 5100,
+      "sha256": "b8d358852dcc24c30592553515bd1aca3d202bb4f26cbb7eb64f6412c51f4bc5",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/src/lib.rs",
+      "bytes": 17989,
+      "sha256": "1411a4381de9880a3368dc51200ee25d573612815b7db4c706f551c44ad82a53",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/src/types.rs",
+      "bytes": 6735,
+      "sha256": "198919e44fb2f6cb35d31f56ebae9ebcd028ae347a3be8d89ecc6ee4f9d3a2c9",
+      "executable": false
+    },
+    {
+      "path": "integrations/rust/tests/bridge.test.mjs",
+      "bytes": 3857,
+      "sha256": "d78825b535273e658303169c36de98310b3a479bdf71212e4bbb4ca5a0be2c0f",
+      "executable": false
+    },
+    {
+      "path": "integrations/swift/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/swift/Package.swift",
+      "bytes": 386,
+      "sha256": "8d4326acfae2c40c78b20e9b5163943bedaad98dd7f1a508c7f4c1a753bc2365",
+      "executable": false
+    },
+    {
+      "path": "integrations/swift/README.md",
+      "bytes": 4026,
+      "sha256": "c8950666b41e97bbcfe726209b963c0e67012564b886f08ba14f87a6410bf162",
+      "executable": false
+    },
+    {
+      "path": "integrations/swift/Sources/OpenGame/Bridge.swift",
+      "bytes": 2722,
+      "sha256": "5c799a819bcb1b2a6aa27cabf4c433d38c4f2cf701599521bfe2fa73dc4f02c3",
+      "executable": false
+    },
+    {
+      "path": "integrations/swift/Web/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Editor/AssemblyInfo.cs",
+      "bytes": 88,
+      "sha256": "d8b993d3bdbf9ea6245738be3aaad846cf5d226e74515f29583b8d0af03a9b0c",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Editor/BridgeCopy.cs",
+      "bytes": 3126,
+      "sha256": "dc7accb676e37dc9c83843e080548209c2bcb234acc203eaad25a40690e31826",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Editor/BuildValidator.cs",
+      "bytes": 1282,
+      "sha256": "7c421e53f69dc103371bdf185ac783629cf439ce2361b65318aca221f53375fe",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Editor/OpenGame.Editor.asmdef",
+      "bytes": 147,
+      "sha256": "de54e8455a74681b80999a74b2aadb5cb7f2f00526b7f0d5c081236768848d24",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Editor/TemplateInstaller.cs",
+      "bytes": 5308,
+      "sha256": "a14d673c741c85915b2a762773d43c71802df21769ae69b927d914ded48528d4",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/README.md",
+      "bytes": 4810,
+      "sha256": "e2252842ee85544ca740aeac2d9c3b50eb9192e469d29a058d357308b8b1ee39",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/AssemblyInfo.cs",
+      "bytes": 267,
+      "sha256": "0fec0dae192d7ed1b8ae2d647e6026c4f1d8c0afd4c366037a2bfe986d665310",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/Bridge/BridgeNative.cs",
+      "bytes": 1630,
+      "sha256": "54b911c6940e4d099a285d5b9e966092eb6df7192ab60377f373c28845d17a1e",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/Bridge/Dispatcher.cs",
+      "bytes": 5549,
+      "sha256": "53fed7ed7f05ac2d9431500f6eea42631259b93175e939fefb35317a1c6b5d44",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/Leaderboard.cs",
+      "bytes": 800,
+      "sha256": "476070b9d62f77cd20fd960458b5b91807dc45f7ce997e5b72167779a6e72b7f",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/OG.cs",
+      "bytes": 4543,
+      "sha256": "629a2c8afc7b52643f00ffc9f4d1c469f94c1e6351e72bc5f522ffd3d6a23066",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/OpenGame.Runtime.asmdef",
+      "bytes": 116,
+      "sha256": "435e08859ea1c87a29d757e955898019ae773088a5add249d7606d6fb8f9f926",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/Plugins/WebGL/OpenGame.jslib",
+      "bytes": 1881,
+      "sha256": "2ecea0ea20f80a9722fd38a587a584ee9afe789213a6ab5414b3d825e027015d",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/Saves.cs",
+      "bytes": 4138,
+      "sha256": "fd899be3f4c5544a45e9f267eb9602d1d08b86883a420edb471ca0ce1a65d04b",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Runtime/Types.cs",
+      "bytes": 2755,
+      "sha256": "e51d0f4cf592b55860e0dbec53302dfcf25abd582219ec97c3dbbbc330a872e4",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Tests/Editor/DispatcherTests.cs",
+      "bytes": 5715,
+      "sha256": "f0074388f122e189ce1400adacc858794dc3e1e77dd71dce8b6b37899a86a9d4",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Tests/Editor/NoticeExportTests.cs",
+      "bytes": 3828,
+      "sha256": "bd6ce513315993abc13d6d81a27fe0aac2213e616f0311fe4c231fdea01931c4",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Tests/Editor/OpenGame.Tests.asmdef",
+      "bytes": 354,
+      "sha256": "83ef56a36d395cf813d8a6e2f98f5e9e0058a3ba7b5c16417813d0871e61b251",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/Tests/Editor/TemplateTests.cs",
+      "bytes": 5070,
+      "sha256": "29bcbd5a270d2d68284938a99fb4272a48f2798a165f6bae9c6de5c4d558537a",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/WebGLTemplates~/OpenGame/index.html",
+      "bytes": 4561,
+      "sha256": "019c4fe69cb45ab954820f7936fbfb52859adc001b290c36daf4a48dec319cbe",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/com.opengame.sdk/package.json",
+      "bytes": 252,
+      "sha256": "cfbfa48e910f29bcd42133851f6b7d10c8ff34a5343886582b888ceb65da7999",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/package.py",
+      "bytes": 5430,
+      "sha256": "c85445fa4be1c1e30c33852cd8acfde80ff1157e34924399802734849b44cf2e",
+      "executable": false
+    },
+    {
+      "path": "integrations/unity/tests/test_package_notices.py",
+      "bytes": 4213,
+      "sha256": "41bbae0836c335a75764c55f5ff9027f6abe0fee0f1facf8ef6876af2dd38d77",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/LICENSE",
+      "bytes": 1065,
+      "sha256": "376f9410b9a0accb1aa99432d39802097617dfd3108d9962891710a6b7e3223c",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/README.md",
+      "bytes": 4826,
+      "sha256": "d90bffc3a99111654d7a6c3745558f98fcf92eb89d68b6923ef96ca9c86cdeda",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/build.zig",
+      "bytes": 209,
+      "sha256": "e14747b63aa5a9324f0c38a337ae414903b64892a7403e01c6a76ab1f599214c",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/build.zig.zon",
+      "bytes": 201,
+      "sha256": "6691c0823faddc4bf57835cb1fc91485ca320a2406632ecb23466f23b3155d36",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/lifecycle.js",
+      "bytes": 2032,
+      "sha256": "4d461bf5c64dc03fd427611d840c988b6c5a4906e5961bde9c9b7642d65cf853",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/opengame.mjs",
+      "bytes": 4260,
+      "sha256": "129163ae6480b5ca9fe7452d35b01683eb1bef75923bd62ac0c28b9d78d7f842",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/src/root.zig",
+      "bytes": 3457,
+      "sha256": "bf60b428aa385829d538eb5480ce01b7db94e6743aee73231260bd5d531ccf38",
+      "executable": false
+    },
+    {
+      "path": "integrations/zig/tests/host.test.mjs",
+      "bytes": 7251,
+      "sha256": "f2aceb5f750be0bca74e9330835753ec37e0a81bed84684a248fcb65908ad6b7",
       "executable": false
     },
     {
@@ -3688,8 +5117,8 @@
     },
     {
       "path": "packages/sdk/src/saves.ts",
-      "bytes": 72054,
-      "sha256": "d5dbd3b4a3a4ce826f95deec42c1ed63a02a93a5196ca9c23130c62a33020d89",
+      "bytes": 72193,
+      "sha256": "ea53545335521ec78983d106ece35de9fdba2ddbbc9ba2e7e07ded8781d783ca",
       "executable": false
     },
     {
@@ -3874,8 +5303,8 @@
     },
     {
       "path": "packages/sdk/tests/saves.test.mjs",
-      "bytes": 126302,
-      "sha256": "04909d3b25b788c9082d0ad06da7f4771f3690375d2892d619c5745a5802344e",
+      "bytes": 127741,
+      "sha256": "e303d7e07f4f84277826c0c45c3817ce587ea34303cc992ab529d26cc721ce2a",
       "executable": false
     },
     {
@@ -10426,8 +11855,8 @@
     },
     {
       "path": "templates/csharp/opengame-sdk/Bridge.cs",
-      "bytes": 3203,
-      "sha256": "1ade7446e75db37ee1d1f30579803a07571234932c038eb4ecbe59569225a67f",
+      "bytes": 3220,
+      "sha256": "ab6188e20b1d93fa3db179f8b468b3b7817587e79946ba7a4c4eb2f87714cd32",
       "executable": false
     },
     {
@@ -11506,8 +12935,8 @@
     },
     {
       "path": "templates/lua/opengame-sdk/src/opengame.lua",
-      "bytes": 1436,
-      "sha256": "4a13ff81c872e4fa74412fba635081b1dcd5dc33b17cf8a51133b33b49c4aaf4",
+      "bytes": 1720,
+      "sha256": "f26162ed3ef7144838333b41b1f83842bc6f8fd539fc712256fe0007eb32784e",
       "executable": false
     },
     {
@@ -12586,8 +14015,8 @@
     },
     {
       "path": "templates/zig/opengame-sdk/opengame.mjs",
-      "bytes": 4133,
-      "sha256": "f125fc103abc565488470b2fe099e5eb865c717477c6b6e1f9c73df924242593",
+      "bytes": 4260,
+      "sha256": "129163ae6480b5ca9fe7452d35b01683eb1bef75923bd62ac0c28b9d78d7f842",
       "executable": false
     },
     {

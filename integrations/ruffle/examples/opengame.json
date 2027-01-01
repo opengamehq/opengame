@@ -1,0 +1,7 @@
+{
+  "title": "Ruffle bridge example",
+  "description": "An ActionScript 3 source example demonstrating OpenGame scores through Ruffle.",
+  "genre": "puzzle-casual",
+  "controls": ["keyboard"],
+  "leaderboards": [{ "key": "score", "label": "Score", "order": "desc" }]
+}

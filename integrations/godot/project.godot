@@ -1,0 +1,6 @@
+; Minimal headless regression project; packaged addons do not include this file.
+config_version=5
+[application]
+config/name="OpenGame addon regression tests"
+[rendering]
+renderer/rendering_method="gl_compatibility"

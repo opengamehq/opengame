@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenGame C example</title></head>
+<body>
+  <pre id="output" role="log"></pre>
+  <script>
+    // Emscripten's stdout goes to the page, so the init result printed by main.c is readable.
+    var Module = { print: function (text) { document.getElementById('output').textContent += text + '\n'; } };
+  </script>
+  <!-- The SDK ships in the build, beside the game, and loads before it. -->
+  <script src="opengame-global.js"></script>
+  {{{ SCRIPT }}}
+</body>
+</html>

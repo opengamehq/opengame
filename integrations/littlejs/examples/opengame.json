@@ -1,0 +1,7 @@
+{
+  "title": "LittleJS target game",
+  "description": "Press Space or click the target, then record the score with OpenGame services.",
+  "genre": "puzzle-casual",
+  "controls": ["keyboard", "mouse"],
+  "leaderboards": [{ "key": "points", "order": "desc", "label": "Points" }]
+}

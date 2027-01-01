@@ -27,13 +27,18 @@ function M.connect(host, json)
         check()
         local messages, _, err = json.decode(host.poll())
         assert(not err, err)
-        local delivered = {}
+        local delivered, failed = {}, nil
         for _, message in ipairs(messages) do
-            if handler then handler(message) end
+            -- They are out of the host already, so one that a handler fails on does not take the rest with it.
+            if handler then
+                local ok, reason = pcall(handler, message)
+                if not ok then failed = failed or reason end
+            end
             -- A handler that closed the client has taken its last message.
             if closed then break end
             delivered[#delivered + 1] = message
         end
+        if failed then error(failed, 0) end
         return delivered
     end
     function client.close()

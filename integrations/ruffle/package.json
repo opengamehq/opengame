@@ -1,0 +1,10 @@
+{
+  "name": "@opengamehq/ruffle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ActionScript 3 services over the shared OpenGame browser bridge",
+  "type": "module",
+  "license": "MIT",
+  "exports": { "./host": "./host/opengame-ruffle.js" },
+  "files": ["src", "host", "examples", "build.xml", "README.md", "LICENSE"]
+}

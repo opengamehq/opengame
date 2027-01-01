@@ -1,5 +1,9 @@
 # opengame-api changelog
 
+## 1.0.12
+
+Deploys a day depend on the account: 5, 10 with a live game, 25 once Experienced. `GET /api/v1/limits` answers the tier in `deployTier`. (1 Jan 2027)
+
 ## 1.0.11
 
 Reading, opening and putting back players' cloud saves over the API. (29 Dec 2026)

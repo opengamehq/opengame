@@ -569,6 +569,60 @@ test("deploy --unlisted refuses to follow a recovered oversized upload that did 
   } finally { server.close(); await rm(root, { recursive: true, force: true }); }
 });
 
+/* An interrupted ordinary deploy was resumed under --preview with its saved request, which never asked
+   to be private, so the build went to review and an update to a live game could publish (launch review,
+   1 Jan 2027). The other way round, a saved preview made a plain deploy go nowhere. */
+test("an interrupted deploy is never resumed as the other kind, and identical bytes are not either", async () => {
+  const requests: { preview?: boolean; key: string }[] = [];
+  let origin = "", drop = true, next = 0;
+  const ops = new Map<string, string>();
+  const op = (id: string) => ({ id, state: ops.get(id), gameId: null, releaseId: null, error: null });
+  const server = createServer(async (req, res) => {
+    if (replyBootstrap(req, res, token)) return;
+    if (req.url === "/storage") { for await (const _ of req) { /* drained */ } if (drop) res.destroy(); else res.end(); return; }
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/v1/limits") { res.end(JSON.stringify(startupInformation())); return; }
+    if (req.url === "/api/v1/deploys") {
+      let data = ""; for await (const chunk of req) data += chunk;
+      const body = JSON.parse(data), id = `11111111-1111-4111-8111-${String(++next).padStart(12, "0")}`;
+      requests.push({ preview: body.preview, key: String(req.headers["idempotency-key"]) }); ops.set(id, "uploading");
+      res.end(JSON.stringify({ operation: op(id), upload: { url: `${origin}/storage`, headers: { "content-type": "application/zip", "content-length": String(body.byteSize), "if-none-match": "*" } } })); return;
+    }
+    const id = req.url!.split("/")[4]!;
+    if (req.url!.endsWith("/upload") && req.method === "POST") { res.statusCode = 503; res.end(JSON.stringify({ error: "unavailable", message: "Try again later." })); return; }
+    if (req.url!.endsWith("/upload") && req.method === "PUT") ops.set(id, "queued");
+    res.end(JSON.stringify({ operation: op(id) }));
+  });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const env = { ...process.env, OPENGAME_API_URL: origin, OPENGAME_TOKEN: token, NO_PROXY: "127.0.0.1", OPENGAME_UPLOAD_RESUME_ROUNDS: "0" };
+  const deploy = (root: string, ...flags: string[]) => run(process.execPath, [binary, "deploy", root, "--jsonl", "--no-wait", ...flags], { env })
+    .then(done => done.stdout, (error: { stdout: string }) => error.stdout);
+  const last = (stdout: string) => JSON.parse(stdout.trim().split("\n").at(-1)!);
+  try {
+    for (const [first, second] of [[[], ["--preview"]], [["--preview"], []]] as string[][][]) {
+      const root = await mkdtemp(join(tmpdir(), "og-deploy-kind-")), wants = second!.length > 0;
+      try {
+        await writeFile(join(root, "opengame.json"), JSON.stringify(manifest));
+        await writeFile(join(root, "index.html"), "<!doctype html><title>Original</title>");
+        drop = true; requests.length = 0;
+        assert.match(await deploy(root, ...first!), /upload_interrupted/);
+        drop = false;
+        const done = await deploy(root, ...second!);
+        assert.match(done, /upload_restarted/);
+        assert.equal(last(done).data?.state, "queued", done);
+        assert.deepEqual(requests.map(row => Boolean(row.preview)), [!wants, wants]);
+        assert.notEqual(requests[0]!.key, requests[1]!.key);
+        // The same bytes again, asked for as the first kind: refused, and nothing more is sent.
+        const again = await deploy(root, ...first!);
+        assert.equal(last(again).code, "conflicting_flags", again);
+        assert.match(last(again).message, wants ? /opengame submit/ : /--preview cannot make it private/);
+        assert.equal(requests.length, 2);
+      } finally { await rm(root, { recursive: true, force: true }); }
+    }
+  } finally { server.close(); }
+});
+
 /* 28 Oct 2026: a plain deploy returns once the upload is in. With 500 MB uploads the scan
    alone outlasted the five-minute watch, so the default held a session for five minutes and
    then exited 5 with nothing decided. These pin the new default, from both sides: it reads

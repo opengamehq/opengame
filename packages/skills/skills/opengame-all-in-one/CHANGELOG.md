@@ -1,5 +1,13 @@
 # opengame-all-in-one changelog
 
+## 1.0.58
+
+Includes deploy 1.1.36: how a private preview is sent to review. (1 Jan 2027)
+
+## 1.0.57
+
+Includes deploy 1.1.35 and API 1.0.12: deploy tiers and private previews. (1 Jan 2027)
+
 ## 1.0.56
 
 Cloud saves and stats in the SDK, deploy, CLI and API guides. (29 Dec 2026)

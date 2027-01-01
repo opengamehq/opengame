@@ -70,6 +70,29 @@ test("submission allowances preserve UTC limits and reset times while jam counts
     ["Storage: 5 GiB of 5 GiB left", "Uploads scanned in the last 24 hours: 512 MiB of 2 GiB left"]);
 });
 
+test("opengame limits says the deploy tier and only what is still to do for the next one", async () => {
+  const { tierLines } = await import("../src/allowance");
+  assert.deepEqual(tierLines({ tier: "creator", perDay: 10, source: "earned", next: { tier: "experienced", perDay: 25, needs: [
+    { key: "days_published", have: 14, need: 14, met: true }, { key: "clean_deploys", have: 6, need: 10, met: false },
+    { key: "audience", have: 31, need: 50, games: 2, gamesNeed: 5, met: false }] } }),
+  ["Deploy tier: Creator, 10 deploys in any 24 hours",
+    "Experienced gets 25. Still to do: 10 different builds that passed the checks (6 of 10); 50 different players, or 5 live games (31 players, 2 games)"]);
+  assert.deepEqual(tierLines({ tier: "experienced", perDay: 25, source: "role", next: null }), ["Deploy tier: Experienced, 25 deploys in any 24 hours"]);
+  assert.deepEqual([tierLines(null), tierLines(undefined)], [[], []]);
+});
+
+/* `usage` is a record of meters in every CLI already installed, which refuses the whole startup answer
+   for a row that is not one. So the tier travels beside it, and a shape this CLI does not know is ignored. */
+test("the deploy tier rides beside usage, and one this CLI cannot read never stops a command", async () => {
+  const { bootstrapSchema, platformUsageSchema } = await import("@opengame/protocol");
+  const answer = { apiVersion: "1", minimumCliVersion: "0.9.0", packagingContract: "1", bundle: { archiveBytesMax: 1, fileCountMax: 1 }, usage: { deploysPerDay: { used: 1, max: 10 } } };
+  const tier = { tier: "creator", perDay: 10, source: "earned", next: null };
+  assert.deepEqual(bootstrapSchema.safeParse({ ...answer, deployTier: tier }).data?.deployTier, tier);
+  const unknown = bootstrapSchema.safeParse({ ...answer, deployTier: { tier: "legend", perDay: 99 } });
+  assert.deepEqual([unknown.success, unknown.data?.deployTier], [true, undefined]);
+  assert.equal(platformUsageSchema.safeParse({ deployTier: tier }).success, false, "why it is not inside usage");
+});
+
 test("byte counts read in the limits' own binary units and never round up into room that is not there", async () => {
   const { readableBytes } = await import("../src/bytes");
   assert.equal(readableBytes(0), "0 bytes");

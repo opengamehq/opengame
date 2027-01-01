@@ -26,7 +26,7 @@ export interface DeploymentProgressInput {
   started?: Partial<Record<DeployStepId, string>>;
   elapsed?: Partial<Record<DeployStepId, number>>;
   problem?: string | null;
-  unsubmitted?: { sentence: string; settled: boolean } | null;
+  unsubmitted?: { sentence: string; settled: boolean; reason?: string } | null;
   cannotConfirm?: string | null;
   reviewReadFailed?: boolean;
   reviewAhead?: number;

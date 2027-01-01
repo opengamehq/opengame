@@ -1,4 +1,4 @@
-import { allowanceMeterSchema, utcInstant, type AllowanceMeter } from "@opengame/protocol";
+import { allowanceMeterSchema, DEPLOY_TIER_NAMES, deployTierNeed, deployTierSchema, utcInstant, type AllowanceMeter, type DeployTierWire } from "@opengame/protocol";
 import { Api } from "./http";
 import { activeToken } from "./credentials";
 import { readBootstrap } from "./bootstrap";
@@ -18,7 +18,7 @@ export function accountAllowance(value: unknown): AccountAllowance {
 
 // deploysPerDay is today's daily meter (20261105180200); scanBytesPerDay is the one it
 // replaced, kept so a CLI still reads a server from before it.
-const labels: Record<string, string> = { deploysPerHour: "Deploys this hour", deploysPerDay: "Deploys in the last 24 hours", scanBytesPerDay: "Uploads scanned in the last 24 hours",
+const labels: Record<string, string> = { deploysPerHour: "Deploys this hour", deploysPerDay: "Deploys in the last 24 hours", previewsPerDay: "Private previews in the last 24 hours", scanBytesPerDay: "Uploads scanned in the last 24 hours",
   heldBytes: "Storage", submissionsPerDay: "Submissions today (UTC)", playtestsPerDay: "Playtests in the last 24 hours", activeEntries: "Active jam entries",
   /* Game page media's daily checks across all the account's games (limits.json gallery.daily),
      from a server since 2 Dec 2026; an older one sends neither and nothing is printed. */
@@ -36,6 +36,16 @@ export function allowanceLines(allowance: AccountAllowance): string[] {
     if (row.max === null) return `${label}: ${amount(row.used)} used`;
     return `${label}: ${amount(row.remaining ?? 0)} of ${amount(row.max)} left${row.resetsAt ? `, more from ${utcInstant(row.resetsAt)}` : ""}`;
   });
+}
+
+/** Which deploy tier the account is in, and what the next one still asks. Nothing from a server
+ *  before 1 Jan 2027, or for an account with no daily limit. */
+export function tierLines(tier: DeployTierWire | null | undefined): string[] {
+  if (!tier) return [];
+  const own = `Deploy tier: ${DEPLOY_TIER_NAMES[tier.tier]}, ${tier.perDay} deploys in any 24 hours`;
+  if (!tier.next) return [own];
+  const left = tier.next.needs.filter(need => !need.met).map(deployTierNeed);
+  return [own, `${DEPLOY_TIER_NAMES[tier.next.tier]} gets ${tier.next.perDay}. Still to do: ${left.map(need => `${need.label} (${need.progress})`).join("; ")}`];
 }
 
 /** The bundle half of "bundle limits and your allowance", which the human output left out. */
@@ -63,8 +73,10 @@ export async function limitsCommand(flags: Record<string, string | boolean>, out
     api.tokenSource = active.source;
     const data = await readBootstrap(api, active.token, "limits");
     const allowance = accountAllowance(data.usage);
-    output.emit({ type: "result", command: "limits", data: { bundle: data.bundle, allowance,
-      message: [bundleLine(data.bundle), ...(Object.keys(allowance).length ? allowanceLines(allowance) : ["Your account allowance was not in the server's answer, so only the build limits are shown."])]
+    // Parsed here too: a server without the bootstrap route answers through the older one, unchecked.
+    const tier = deployTierSchema.safeParse(data.deployTier).data ?? null;
+    output.emit({ type: "result", command: "limits", data: { bundle: data.bundle, allowance, deployTier: tier,
+      message: [bundleLine(data.bundle), ...tierLines(tier), ...(Object.keys(allowance).length ? allowanceLines(allowance) : ["Your account allowance was not in the server's answer, so only the build limits are shown."])]
         .filter(Boolean).join("\n") } });
   } finally { await api.close(); }
 }

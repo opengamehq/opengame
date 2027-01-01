@@ -467,6 +467,8 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   release_not_promoted: { ...say(input, "That release has no public copy, so it cannot be served. Submit it for review instead.", 409),
     page: "That release has no public copy, so it cannot be served. Nothing changed. Deploy that build again to send it to review.",
     console: "That release has no public copy, so it cannot be served. Nothing changed." },
+  // Only an automatic rollback meets it: a fix or a release chosen by hand came first, and stands.
+  release_moved_on: say({ exit: 2, retry: "never" }, "Another release of this game went live first, so nothing was changed.", 409),
   release_bytes_deleted: say({ exit: 2, retry: "never" }, "That release’s files were cleaned up, so it cannot be served again.", 409),
   release_copy_changed: { ...say({ exit: 5, retry: "never" }, "That release’s public copy no longer matches the files that were checked, so it was not served again. Nothing changed. Submit it for review instead.", 409),
     page: "That release’s public copy no longer matches the files that were checked, so it was not served again. Nothing changed. Deploy that build again to send it to review.",
@@ -595,9 +597,13 @@ export const ERRORS: Readonly<Record<string, Row>> = {
   game_removed: say(input, "This folder is linked to a game that was removed, so it takes no new releases. It shows as Unavailable under Your games on the website.", 409),
   // Waiting is the fix.
   deploy_rate_limited: say(limited, "The hourly deploy allowance is used. Try again later.", 429),
-  /* Deploys in any 24 hours (20261105180200). The number is not in the sentence: it is ten until
-     Game Jam #1 closes and five after, and the refusal carries it as `limit` beside `used`. */
+  /* Deploys in any 24 hours (20261105180200). The number is not in the sentence: it depends on the
+     account's tier (20270101210717), and the refusal carries it as `limit` beside `used`. */
   deploy_day_limited: say(limited, "You have started the most deploys one account can in 24 hours. Nothing was uploaded. Try again later.", 429),
+  /* Private previews in any 24 hours (20270101210717): `opengame deploy --preview`. */
+  preview_day_limited: say(limited, "You have started the most private previews one account can in 24 hours. Nothing was uploaded. Try again later, or test on your own machine with opengame dev.", 429),
+  /* The limit its owner gave one token, inside the account's own (20270101210717). */
+  deploy_token_day_limited: say(limited, "This token has used the deploys a day its owner set for it in token settings. Nothing was uploaded. Your other tokens and the website can still deploy. Try again later, or raise the token's limit.", 429),
   /* Only a granted large-asset lane has a daily scan allowance since 4 Nov 2026. */
   scan_budget_exhausted: say(limited, "This lane's daily scan allowance is used. Try again tomorrow.", 429),
   // The platform's own daily ceiling on granted large-asset uploads (20261023129200), which

@@ -1,0 +1,1 @@
+{"name":"OpenGame.Runtime","rootNamespace":"OpenGame","references":["Unity.Newtonsoft.Json"],"autoReferenced":true}

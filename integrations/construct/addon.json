@@ -1,0 +1,39 @@
+{
+  "is-c3-addon": true,
+  "sdk-version": 2,
+  "min-construct-version": "r401",
+  "supports-worker-mode": false,
+  "type": "plugin",
+  "name": "OpenGame",
+  "id": "OpenGame_Services",
+  "version": "0.1.0.0",
+  "author": "OpenGame",
+  "website": "https://opengame.io",
+  "documentation": "https://github.com/opengamehq/opengame/blob/main/integrations/construct/README.md",
+  "description": "OpenGame services for HTML5 exports.",
+  "editor-scripts": [
+    "plugin.js",
+    "type.js",
+    "instance.js"
+  ],
+  "file-list": [
+    "LICENSE",
+    "README.md",
+    "aces.json",
+    "addon.json",
+    "c3runtime/actions.js",
+    "c3runtime/conditions.js",
+    "c3runtime/expressions.js",
+    "c3runtime/instance.js",
+    "c3runtime/main.js",
+    "c3runtime/plugin.js",
+    "c3runtime/support.js",
+    "c3runtime/type.js",
+    "examples/event-sheet.md",
+    "icon.svg",
+    "instance.js",
+    "lang/en-US.json",
+    "plugin.js",
+    "type.js"
+  ]
+}

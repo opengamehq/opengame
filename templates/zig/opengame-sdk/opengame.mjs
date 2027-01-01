@@ -31,8 +31,9 @@ export function createOpenGameImports(getInstance) {
   };
   const read = (pointer, length) => decoder.decode(view(pointer, length));
   const copyOut = (bytes, pointer, capacity) => {
-    const target = view(pointer, capacity);
-    if (target.length) {
+    // Zig gives a buffer of no length the address 0xaaaaaaaa, so when it asks how long the text is there is no pointer to check.
+    if (capacity) {
+      const target = view(pointer, capacity);
       if (target.length < bytes.length) throw new RangeError('OpenGame output buffer too small');
       target.set(bytes);
     }

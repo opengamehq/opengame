@@ -1,0 +1,11 @@
+{
+  "name": "opengame",
+  "url": "https://github.com/opengamehq",
+  "license": "MIT",
+  "tags": ["js", "game", "heaps"],
+  "description": "JavaScript-target bindings for OpenGame.bridge",
+  "version": "0.1.0",
+  "classPath": "src",
+  "releasenote": "Initial source adapter; engine fixture verification pending.",
+  "contributors": ["OpenGame"]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@opengamehq/littlejs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": { ".": { "types": "./opengame.d.ts", "import": "./opengame.js" } },
+  "files": ["opengame.js", "opengame.d.ts", "README.md", "LICENSE", "examples"],
+  "peerDependencies": { "littlejsengine": "^1.28.0", "@opengamehq/sdk": "^0.8.0" }
+}

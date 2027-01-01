@@ -1,0 +1,22 @@
+[package]
+name = "opengame"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "OpenGame browser SDK bindings for Rust"
+license = "MIT"
+include = ["src/**", "js/**", "Cargo.toml", "README.md", "examples/**", "LICENSE"]
+
+[features]
+default = ["wasm-bindgen"]
+wasm-bindgen = ["dep:wasm-bindgen"]
+raw-import = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures-channel = "0.3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "0.2.100", optional = true }
+

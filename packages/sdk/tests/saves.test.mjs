@@ -949,6 +949,20 @@ test('somebody else signs in at any moment of a load: they are given their own s
   assert.ok(waited >= 4, `${waited} of them were caught in the middle`);
 });
 
+test('a guest who signs in while a newer save is being brought in can go on saving, online or not', async () => {
+  for (const down of [false, true]) for (let at = 1; at <= 4; at++) {
+    const server = new Server(), name = `${down ? 'offline' : 'online'}, wait ${at}`; let n = 0, go = null, on = false;
+    const held = new Promise(done => { go = done; }), hold = async run => { if (on && ++n === at) await held; return run(); };
+    const page = await open(server, new Browser(), guest, { beforeLoad: context => { const { digest } = context.crypto.subtle; context.crypto.subtle.digest = (...args) => hold(() => digest(...args)); } }), slot = page.saves.slot('main'), given = [];
+    slot.onReplace(save => given.push(plain(save)?.data ?? null)); await loaded(slot); slot.save({ level: 1 }); await slot.flush();
+    const phone = await open(server, new Browser(), guest), theirs = phone.saves.slot('main'); await loaded(theirs); theirs.save({ level: 2 }); await theirs.flush(); phone.og.dispose();
+    page.hide(); page.advance(60_000); on = true; page.show(); await turn(6);
+    if (down) server.fault = () => 'down'; page.session(account); await turn(6); go(); await pass(page, 1000);
+    assert.equal(slot.save({ level: 3 }).ok, true, `${name}: ${JSON.stringify(given)}`);
+    server.fault = () => null; await pass(page, 400_000); await slot.flush(); assert.ok(server.kept('account-1').some(save => save?.level === 3), name);
+  }
+});
+
 test('a shared computer: nobody is given, or sent as, somebody else’s save', async () => {
   const server = new Server(), browser = new Browser(), other = { id: 'account-2', account: true };
   const page = await open(server, browser, { id: 'account-1', account: true }), slot = page.saves.slot('main'), given = [];

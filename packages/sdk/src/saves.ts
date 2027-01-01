@@ -817,7 +817,8 @@ class Slot implements SaveSlot<unknown> {
     const linked = this.all.link.same(this.owner, who);
     this.epoch++; this.waitUntil = 0; this.failures = 0; this.both = null; this.refusal = null; this.owner = who.id;
     if (this.hold !== 'newer_format' && this.hold !== 'upgrade_failed') this.hold = null;
-    if (linked) this.work(this.carry(who)); else void this.change();
+    // Theirs was making way for a newer one, which that left unfinished: they are given the newest under the new name.
+    if (linked && !this.replacing) this.work(this.carry(who)); else void this.change();
   }
 
   /** The same person under another id. What they are playing goes on, and `base` is found again among

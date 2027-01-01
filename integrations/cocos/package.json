@@ -1,0 +1,16 @@
+{
+  "name": "opengame-cocos",
+  "version": "0.1.0",
+  "private": true,
+  "package_version": 2,
+  "description": "Install OpenGame platform services into a Cocos Creator 3 web project.",
+  "author": "OpenGame",
+  "license": "MIT",
+  "editor": ">=3.8.0 <4.0.0",
+  "main": "./main.js",
+  "files": ["main.js", "runtime", "examples", "README.md", "LICENSE"],
+  "contributions": {
+    "menu": [{ "path": "OpenGame", "label": "Install runtime scripts", "message": "install-runtime" }],
+    "messages": { "install-runtime": { "methods": ["installRuntime"] } }
+  }
+}

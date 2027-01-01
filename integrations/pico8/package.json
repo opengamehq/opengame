@@ -1,0 +1,8 @@
+{
+  "name": "@opengamehq/pico8",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PICO-8 HTML export plate and GPIO leaderboard mailbox for OpenGame",
+  "license": "MIT",
+  "files": ["opengame.html", "opengame-pico8.js", "opengame.lua", "example.p8", "opengame.json", "README.md", "LICENSE"]
+}

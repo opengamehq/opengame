@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenGame Ruffle example</title>
+  <style>
+    :root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; background: #111; color: #fff; }
+    body { margin: 0 auto; max-width: 60rem; padding: 1rem; }
+    h1 { font-size: 1.5rem; }
+    button { font: inherit; min-height: 44px; padding: .5rem 1rem; }
+    #game { aspect-ratio: 4 / 3; max-width: 640px; }
+    ruffle-player { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>OpenGame Ruffle example</h1>
+    <p>Focus the game. Space adds a point; S submits your score.</p>
+    <button id="start" type="button">Start game</button>
+    <div id="game" aria-label="Ruffle game"></div>
+    <p id="status" role="status"></p>
+    <p id="error" role="alert"></p>
+  </main>
+  <script src="./opengame-global.js"></script>
+  <script type="module" src="./boot.js"></script>
+</body>
+</html>

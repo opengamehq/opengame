@@ -1,0 +1,10 @@
+{
+  "name": "com.opengame.sdk",
+  "version": "0.2.0",
+  "displayName": "OpenGame",
+  "description": "Unity Web facade over the shared OpenGame browser SDK.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  }
+}

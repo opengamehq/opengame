@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+
+- A guest who signed in at the moment a newer save from another device was being brought in, with
+  no connection, could not save or clear that slot again until the page was loaded again. They can.
+
 ## 0.8.0
 
 - `@opengamehq/sdk/saves` is new, and is `OpenGame.saves` and `OpenGame.stats` in the injected

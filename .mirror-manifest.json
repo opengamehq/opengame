@@ -1,9 +1,9 @@
 {
   "format": 1,
   "source": {
-    "commit": "9a34a6a036fc3c2253c993e633c1afb8089c79f9"
+    "commit": "741335566f28dfd53796b3597a703c36570eb3a1"
   },
-  "digest": "8cdd4fcb13e02e15ffbabe04d1cadcaffe07eeb2cbe3645b643746b1cf78ca40",
+  "digest": "1d21cafd9d87085d1c86028cb9f51a71468805312b58031d26920303196860cb",
   "skippedTests": [
     {
       "path": "integrations/dotnet/tests/consumer-assets.test.mjs",
@@ -4332,7 +4332,7 @@
     {
       "path": "packages/preflight/src/engine-registry.json",
       "bytes": 38993,
-      "sha256": "14baf084fd3ffc84ebcc38079af3453356c85ba73675f5b1f82f8a113842fca6",
+      "sha256": "aa045650352226829ef93de290290e1dd6cf9123b7dbef5c6deaad5a739272b7",
       "executable": false
     },
     {
@@ -4488,7 +4488,7 @@
     {
       "path": "packages/preflight/tests/engines.test.ts",
       "bytes": 65852,
-      "sha256": "2ea470b2ea758223f4807cb70cb71da2a6146b5c82189c6ecc68d2de47e4008a",
+      "sha256": "7df90706592aeeb5053b07d7b7f17315f6ea3e72317a6c913e3f760c6b4948aa",
       "executable": false
     },
     {
@@ -4554,7 +4554,7 @@
     {
       "path": "packages/preflight/tests/fixtures/engine-signatures.json",
       "bytes": 46636,
-      "sha256": "027927a173bbef90c48e90ef6e5e5ae27d9ac3a7ab85a7103c84c5041b9bd004",
+      "sha256": "3b0279247161391cd437fff8ec379c8cae26be6fd9ca1cd22fa018606ad2f1c8",
       "executable": false
     },
     {
@@ -12858,13 +12858,13 @@
     {
       "path": "templates/littlejs/package-lock.json",
       "bytes": 36102,
-      "sha256": "ef93e016f6ccc944b6531a55bdcc7fb2c37f45b71d14f454f4c050f1d1a64214",
+      "sha256": "f182edfcf904e58b2d55d6f63a9b98bf08fea9c0377d5628d7423600c3e39d04",
       "executable": false
     },
     {
       "path": "templates/littlejs/package.json",
       "bytes": 354,
-      "sha256": "5b817d6a7110bff00b6fe06712090a5365185f0380ab74fbb032059c27c5fdee",
+      "sha256": "8ff42f44a5206624f72ad47aebf9e84e9671c742e036920f950ad19f87a21b1c",
       "executable": false
     },
     {
@@ -13044,7 +13044,7 @@
     {
       "path": "templates/melonjs/README.md",
       "bytes": 961,
-      "sha256": "6af254fec8d9b18baa85f338ac7545e7c374b00e70c273de2c9cc0511151a69f",
+      "sha256": "d8de15e435ebcb5a04aef6bb50f14fa7f614f9d13d2b3be46c7c19db708ecdf8",
       "executable": false
     },
     {
@@ -13062,13 +13062,13 @@
     {
       "path": "templates/melonjs/package-lock.json",
       "bytes": 35570,
-      "sha256": "2d34e4be0dd2405c6d6a803be390816dc101b9649e897d3eeb563222bd3ee279",
+      "sha256": "be03e69a0492cd5d2f916acd23b1043162d7065f6d03c5cd6047cf89edb123a0",
       "executable": false
     },
     {
       "path": "templates/melonjs/package.json",
       "bytes": 346,
-      "sha256": "d6646927b64452dc08c7b4921a2999333964d5840727825a9c9f88f064c6a5f8",
+      "sha256": "a20bdec9f022db48a61ba6fa3103ab8fa02a57b5dbb399f88835b3a649a1df81",
       "executable": false
     },
     {
